@@ -19,6 +19,13 @@
 #define HVS5_DISPECTRL                      0x0000000cu
 #define HVS5_DISPECTRL_DSP2_MUX             (UINT32_C(1) << 31)
 
+#define HVS5_DISPDITHER                     0x00000014u
+#define HVS5_DISPEOLN                       0x00000018u
+#define HVS5_OUTPUT_MUX_MASK                UINT32_C(0xc0000000)
+#define HVS5_OUTPUT_MUX_SHIFT               30u
+#define HVS5_DSP3_MUX_MASK                  UINT32_C(0x000c0000)
+#define HVS5_DSP3_MUX_SHIFT                 18u
+
 #define HVS5_DISPLIST0                      0x00000020u
 #define HVS5_DISPCTRL0                      0x00000040u
 #define HVS5_DISPBKGND0                     0x00000044u
@@ -82,6 +89,8 @@ struct hvs5_snapshot_s
 {
   uint32_t global_control;
   uint32_t global_mux;
+  uint32_t global_eoln;
+  uint32_t global_dither;
   uint32_t channel_control;
   uint32_t channel_background;
   uint32_t channel_dlist;
@@ -94,6 +103,27 @@ static bool hvs_linked(const struct bcm2711_hvs_s *hvs)
          hvs->ops.read32 != NULL && hvs->ops.write32 != NULL &&
          hvs->ops.barrier != NULL && hvs->config.channel <
          BCM2711_HVS_CHANNEL_COUNT;
+}
+
+static bool hvs_config_valid(const struct bcm2711_hvs_config_s *config)
+{
+  if (config == NULL || config->channel >= BCM2711_HVS_CHANNEL_COUNT)
+    {
+      return false;
+    }
+  switch (config->output)
+    {
+      case BCM2711_HVS_OUTPUT_0:
+        return config->channel == 0u;
+      case BCM2711_HVS_OUTPUT_1:
+        return config->channel == 1u;
+      case BCM2711_HVS_OUTPUT_3:
+      case BCM2711_HVS_OUTPUT_4:
+      case BCM2711_HVS_OUTPUT_5:
+        return true;
+      default:
+        return false;
+    }
 }
 
 static uint32_t hvs_channel_registers(uint32_t first, uint32_t channel)
@@ -198,6 +228,14 @@ static int hvs_read_snapshot(struct bcm2711_hvs_s *hvs,
     }
   if (ret == 0)
     {
+      ret = hvs_read(hvs, HVS5_DISPEOLN, &snapshot->global_eoln);
+    }
+  if (ret == 0)
+    {
+      ret = hvs_read(hvs, HVS5_DISPDITHER, &snapshot->global_dither);
+    }
+  if (ret == 0)
+    {
       ret = hvs_read(
         hvs, hvs_channel_registers(HVS5_DISPCTRL0, hvs->config.channel),
         &snapshot->channel_control);
@@ -229,6 +267,8 @@ static void hvs_install_snapshot(struct bcm2711_hvs_s *hvs,
 {
   hvs->saved_global_control = snapshot->global_control;
   hvs->saved_global_mux = snapshot->global_mux;
+  hvs->saved_global_eoln = snapshot->global_eoln;
+  hvs->saved_global_dither = snapshot->global_dither;
   hvs->saved_channel_control = snapshot->channel_control;
   hvs->saved_channel_background = snapshot->channel_background;
   hvs->saved_channel_dlist = snapshot->channel_dlist;
@@ -318,11 +358,31 @@ static int hvs_program_global(struct bcm2711_hvs_s *hvs, uint32_t control)
     HVS5_COB_BASE0, HVS5_COB_BASE1, HVS5_COB_BASE2
   };
   uint32_t channel;
+  uint32_t eoln;
+  uint32_t dither;
   int ret;
 
   ret = hvs_write_verify(hvs, HVS5_DISPECTRL,
                          hvs->saved_global_mux &
                          ~HVS5_DISPECTRL_DSP2_MUX);
+  eoln = hvs->config.output == BCM2711_HVS_OUTPUT_4 ?
+         hvs->config.channel : 3u;
+  dither = hvs->config.output == BCM2711_HVS_OUTPUT_5 ?
+           hvs->config.channel : 3u;
+  if (ret == 0)
+    {
+      ret = hvs_write_verify(
+        hvs, HVS5_DISPEOLN,
+        (hvs->saved_global_eoln & ~HVS5_OUTPUT_MUX_MASK) |
+        (eoln << HVS5_OUTPUT_MUX_SHIFT));
+    }
+  if (ret == 0)
+    {
+      ret = hvs_write_verify(
+        hvs, HVS5_DISPDITHER,
+        (hvs->saved_global_dither & ~HVS5_OUTPUT_MUX_MASK) |
+        (dither << HVS5_OUTPUT_MUX_SHIFT));
+    }
   for (channel = 0; ret == 0 && channel < BCM2711_HVS_CHANNEL_COUNT;
        channel++)
     {
@@ -447,6 +507,16 @@ static int hvs_restore(struct bcm2711_hvs_s *hvs)
     {
       ret = hvs_write_verify(hvs, HVS5_DISPECTRL, hvs->saved_global_mux);
     }
+  if (ret == 0)
+    {
+      ret = hvs_write_verify(hvs, HVS5_DISPEOLN,
+                             hvs->saved_global_eoln);
+    }
+  if (ret == 0)
+    {
+      ret = hvs_write_verify(hvs, HVS5_DISPDITHER,
+                             hvs->saved_global_dither);
+    }
   for (channel = 0; ret == 0 && channel < BCM2711_HVS_CHANNEL_COUNT;
        channel++)
     {
@@ -478,7 +548,7 @@ int bcm2711_hvs_initialize(
       ops->write32 == NULL || ops->barrier == NULL || config == NULL ||
       base == 0u || (base & 3u) != 0u ||
       base > UINTPTR_MAX - (HVS5_DLIST_START + HVS5_DLIST_BYTES - 1u) ||
-      config->channel >= BCM2711_HVS_CHANNEL_COUNT ||
+      !hvs_config_valid(config) ||
       config->dlist_dword < BCM2711_HVS_BOOTLOADER_DLIST_END ||
       config->dlist_dword >
         BCM2711_HVS_DLIST_DWORDS - BCM2711_HVS_PLANE_DLIST_DWORDS)
@@ -537,8 +607,11 @@ int bcm2711_hvs_start(struct bcm2711_hvs_s *hvs,
   hvs_build_plane(words, framebuffer);
   global_control = (snapshot.global_control &
                     ~(HVS5_DISPCTRL_INTERRUPT_MASK |
-                      HVS5_DISPCTRL_PANIC_MASK)) |
+                      HVS5_DISPCTRL_PANIC_MASK |
+                      HVS5_DSP3_MUX_MASK)) |
                    HVS5_DISPCTRL_PANIC_MODE2 | HVS5_DISPCTRL_ENABLE;
+  global_control |= (hvs->config.output == BCM2711_HVS_OUTPUT_3 ?
+                     hvs->config.channel : 3u) << HVS5_DSP3_MUX_SHIFT;
 
   ret = hvs_program_global(hvs, global_control);
   if (ret == 0)

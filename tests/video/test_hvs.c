@@ -14,6 +14,8 @@
 
 #define DISPCTRL                       0x0000u
 #define DISPECTRL                      0x000cu
+#define DISPDITHER                     0x0014u
+#define DISPEOLN                       0x0018u
 #define DISPLIST0                      0x0020u
 #define DISPCTRL0                      0x0040u
 #define DISPBKGND0                     0x0044u
@@ -164,7 +166,10 @@ static struct bcm2711_hvs_ops_s make_ops(void)
 
 static struct bcm2711_hvs_config_s make_config(void)
 {
-  struct bcm2711_hvs_config_s config = { 0u, 32u };
+  struct bcm2711_hvs_config_s config =
+  {
+    0u, 32u, BCM2711_HVS_OUTPUT_0
+  };
 
   return config;
 }
@@ -301,6 +306,8 @@ static void test_exact_programming(
   reset_model();
   g_regs[DISPCTRL / 4u] = global_baseline;
   g_regs[DISPECTRL / 4u] = mux_baseline;
+  g_regs[DISPEOLN / 4u] = UINT32_C(0x12345678);
+  g_regs[DISPDITHER / 4u] = UINT32_C(0x23456789);
   g_regs[DISPBKGND0 / 4u] = UINT32_C(0x12340000);
   g_regs[DISPLIST0 / 4u] = UINT32_C(0x77);
   g_regs[DISPBASE0 / 4u] = UINT32_C(0x11223344);
@@ -310,24 +317,32 @@ static void test_exact_programming(
   assert(bcm2711_hvs_start(hvs, &framebuffer) == 0);
   assert(hvs->active && !hvs->fault && g_writes > 20u && g_barriers == g_writes);
   assert(g_write_offsets[0] == DISPECTRL &&
-         g_write_offsets[1] == DISPBASE0 &&
-         g_write_offsets[2] == DISPBASE0 + 0x10u &&
-         g_write_offsets[3] == DISPBASE0 + 0x20u &&
-         g_write_offsets[4] == DISPCTRL &&
-         g_write_offsets[5] == DISPCTRL0 &&
-         g_write_offsets[6] == DISPCTRL0 && (g_write_values[6] & CONTROL_RESET) &&
+         g_write_offsets[1] == DISPEOLN &&
+         g_write_offsets[2] == DISPDITHER &&
+         g_write_offsets[3] == DISPBASE0 &&
+         g_write_offsets[4] == DISPBASE0 + 0x10u &&
+         g_write_offsets[5] == DISPBASE0 + 0x20u &&
+         g_write_offsets[6] == DISPCTRL &&
          g_write_offsets[7] == DISPCTRL0 &&
-         g_write_offsets[8] == DISPCTRL0 &&
-         (g_write_values[8] & CONTROL_ENABLE) == 0u &&
-         g_write_offsets[19] == DISPLIST0 &&
-         g_write_offsets[20] == DISPCTRL0 &&
-         g_write_values[20] ==
+         g_write_offsets[8] == DISPCTRL0 && (g_write_values[8] & CONTROL_RESET) &&
+         g_write_offsets[9] == DISPCTRL0 &&
+         g_write_offsets[10] == DISPCTRL0 &&
+         (g_write_values[10] & CONTROL_ENABLE) == 0u &&
+         g_write_offsets[21] == DISPLIST0 &&
+         g_write_offsets[22] == DISPCTRL0 &&
+         g_write_values[22] ==
            (CONTROL_ENABLE | (framebuffer.width << 16) |
             framebuffer.height));
   assert(g_regs[DISPCTRL / 4u] ==
          ((global_baseline & ~UINT32_C(0x3f03ffff)) |
-          UINT32_C(0x2a000000) | CONTROL_ENABLE));
+          UINT32_C(0x2a000000) | CONTROL_ENABLE | (3u << 18)));
   assert(g_regs[DISPECTRL / 4u] == 0u);
+  assert(g_regs[DISPEOLN / 4u] ==
+         ((UINT32_C(0x12345678) & ~UINT32_C(0xc0000000)) |
+          (3u << 30)));
+  assert(g_regs[DISPDITHER / 4u] ==
+         ((UINT32_C(0x23456789) & ~UINT32_C(0xc0000000)) |
+          (3u << 30)));
   assert(g_regs[DISPBASE0 / 4u] == UINT32_C(0xad806010));
   assert(g_regs[(DISPBASE0 + 0x10u) / 4u] == UINT32_C(0x60003010));
   assert(g_regs[(DISPBASE0 + 0x20u) / 4u] == UINT32_C(0x30000000));
@@ -382,6 +397,8 @@ static void test_exact_programming(
   assert(g_regs[DISPSTAT0 / 4u] == (MODE_DISABLED | STATUS_EMPTY));
   assert(g_regs[DISPCTRL / 4u] == global_baseline);
   assert(g_regs[DISPECTRL / 4u] == mux_baseline);
+  assert(g_regs[DISPEOLN / 4u] == UINT32_C(0x12345678));
+  assert(g_regs[DISPDITHER / 4u] == UINT32_C(0x23456789));
   assert(g_regs[DISPBKGND0 / 4u] == UINT32_C(0x12340000));
   assert(g_regs[DISPLIST0 / 4u] == UINT32_C(0x77));
   assert(g_regs[DISPBASE0 / 4u] == UINT32_C(0x11223344));
@@ -421,7 +438,7 @@ static void test_fault_recovery(
   g_regs[DISPCTRL / 4u] = baseline;
   g_regs[DISPECTRL / 4u] = mux;
   assert(bcm2711_hvs_initialize(hvs, ops, BASE, &config) == 0);
-  g_corrupt_after_write = 21u;
+  g_corrupt_after_write = 23u;
   assert(bcm2711_hvs_start(hvs, &framebuffer) == -EUCLEAN);
   assert(hvs->active && hvs->fault);
   g_corrupt_after_write = 0u;
@@ -456,6 +473,66 @@ static void test_fault_recovery(
   assert(bcm2711_hvs_uninitialize(hvs) == 0);
 }
 
+static void test_output_routing(void)
+{
+  static const struct
+  {
+    enum bcm2711_hvs_output_e output;
+    uint32_t channel;
+    uint32_t dsp3;
+    uint32_t eoln;
+    uint32_t dither;
+  } cases[] =
+  {
+    { BCM2711_HVS_OUTPUT_0, 0u, 3u, 3u, 3u },
+    { BCM2711_HVS_OUTPUT_1, 1u, 3u, 3u, 3u },
+    { BCM2711_HVS_OUTPUT_3, 2u, 2u, 3u, 3u },
+    { BCM2711_HVS_OUTPUT_4, 1u, 3u, 1u, 3u },
+    { BCM2711_HVS_OUTPUT_5, 0u, 3u, 3u, 0u }
+  };
+  struct bcm2711_hvs_ops_s ops = make_ops();
+  struct bcm2711_hvs_framebuffer_s framebuffer =
+    make_framebuffer(BCM2711_HVS_FORMAT_XRGB8888);
+  struct bcm2711_hvs_config_s config;
+  struct bcm2711_hvs_s hvs;
+  unsigned int index;
+
+  for (index = 0; index < sizeof(cases) / sizeof(cases[0]); index++)
+    {
+      reset_model();
+      g_regs[DISPCTRL / 4u] = UINT32_C(0x00080000);
+      g_regs[DISPEOLN / 4u] = UINT32_C(0x00000001);
+      g_regs[DISPDITHER / 4u] = UINT32_C(0x00000002);
+      config.channel = cases[index].channel;
+      config.dlist_dword = 32u;
+      config.output = cases[index].output;
+      memset(&hvs, 0, sizeof(hvs));
+      assert(bcm2711_hvs_initialize(&hvs, &ops, BASE, &config) == 0);
+      assert(bcm2711_hvs_start(&hvs, &framebuffer) == 0);
+      assert(((g_regs[DISPCTRL / 4u] >> 18) & 3u) ==
+             cases[index].dsp3);
+      assert((g_regs[DISPEOLN / 4u] >> 30) == cases[index].eoln);
+      assert((g_regs[DISPDITHER / 4u] >> 30) == cases[index].dither);
+      assert(bcm2711_hvs_stop(&hvs) == 0);
+      assert(g_regs[DISPCTRL / 4u] == UINT32_C(0x00080000));
+      assert(g_regs[DISPEOLN / 4u] == UINT32_C(0x00000001));
+      assert(g_regs[DISPDITHER / 4u] == UINT32_C(0x00000002));
+      assert(bcm2711_hvs_uninitialize(&hvs) == 0);
+    }
+
+  config.channel = 1u;
+  config.dlist_dword = 32u;
+  config.output = BCM2711_HVS_OUTPUT_0;
+  memset(&hvs, 0, sizeof(hvs));
+  assert(bcm2711_hvs_initialize(&hvs, &ops, BASE, &config) == -EINVAL);
+  config.channel = 0u;
+  config.output = BCM2711_HVS_OUTPUT_1;
+  assert(bcm2711_hvs_initialize(&hvs, &ops, BASE, &config) == -EINVAL);
+  config.channel = 0u;
+  config.output = (enum bcm2711_hvs_output_e)2;
+  assert(bcm2711_hvs_initialize(&hvs, &ops, BASE, &config) == -EINVAL);
+}
+
 int main(void)
 {
   struct bcm2711_hvs_ops_s ops = make_ops();
@@ -474,6 +551,7 @@ int main(void)
   test_exact_programming(&hvs, &ops, BCM2711_HVS_FORMAT_XRGB8888);
   test_exact_programming(&hvs, &ops, BCM2711_HVS_FORMAT_ARGB8888);
   test_fault_recovery(&hvs, &ops);
+  test_output_routing();
   puts("BCM2711 HVS5 core tests passed.");
   return 0;
 }

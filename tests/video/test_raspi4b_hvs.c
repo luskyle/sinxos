@@ -274,7 +274,8 @@ static void bind_ok(struct raspi4b_hvs_s *session)
   struct firmware_clock_s clock = make_clock();
 
   memset(session, 0, sizeof(*session));
-  assert(raspi4b_hvs_bind(session, &g_resource, &clock, 0u, 32u) == 0);
+  assert(raspi4b_hvs_bind(session, &g_resource, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) == 0);
   assert(session->identity == session && session->ready &&
          !session->clock_initialized && !session->clock_acquired &&
          !session->fault && g_hvs_reads == 0u && g_hvs_writes == 0u &&
@@ -291,22 +292,30 @@ static void test_bind_initialize_and_window(void)
 
   reset_model();
   memset(&session, 0, sizeof(session));
-  assert(raspi4b_hvs_bind(NULL, &g_resource, &clock, 0u, 32u) == -EINVAL);
-  assert(raspi4b_hvs_bind(&session, NULL, &clock, 0u, 32u) == -EINVAL);
-  assert(raspi4b_hvs_bind(&session, &g_resource, NULL, 0u, 32u) ==
+  assert(raspi4b_hvs_bind(NULL, &g_resource, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) == -EINVAL);
+  assert(raspi4b_hvs_bind(&session, NULL, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) == -EINVAL);
+  assert(raspi4b_hvs_bind(&session, &g_resource, NULL,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) ==
          -EINVAL);
   bad = g_resource;
   bad.active = false;
-  assert(raspi4b_hvs_bind(&session, &bad, &clock, 0u, 32u) == -ENODEV);
+  assert(raspi4b_hvs_bind(&session, &bad, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) == -ENODEV);
   bad = g_resource;
   bad.base++;
-  assert(raspi4b_hvs_bind(&session, &bad, &clock, 0u, 32u) == -ENODEV);
-  assert(raspi4b_hvs_bind(&session, &g_resource, &clock, 3u, 32u) ==
+  assert(raspi4b_hvs_bind(&session, &bad, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) == -ENODEV);
+  assert(raspi4b_hvs_bind(&session, &g_resource, &clock,
+                           BCM2711_HVS_OUTPUT_0, 3u, 32u) ==
          -EINVAL);
-  assert(raspi4b_hvs_bind(&session, &g_resource, &clock, 0u, 31u) ==
+  assert(raspi4b_hvs_bind(&session, &g_resource, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 31u) ==
          -EINVAL);
   bind_ok(&session);
-  assert(raspi4b_hvs_bind(&session, &g_resource, &clock, 0u, 32u) ==
+  assert(raspi4b_hvs_bind(&session, &g_resource, &clock,
+                           BCM2711_HVS_OUTPUT_0, 0u, 32u) ==
          -EBUSY);
 
   ops = session.controller.ops;
@@ -325,11 +334,13 @@ static void test_bind_initialize_and_window(void)
   reset_model();
   memset(&session, 0, sizeof(session));
   g_resource.active = false;
-  assert(raspi4b_hvs_initialize(&session, 0u, 32u) == -ENODEV);
+  assert(raspi4b_hvs_initialize(&session, BCM2711_HVS_OUTPUT_0,
+                                 0u, 32u) == -ENODEV);
   assert(g_provider_calls == 0u && g_hvs_reads == 0u &&
          g_hvs_writes == 0u);
   g_resource.active = true;
-  assert(raspi4b_hvs_initialize(&session, 0u, 32u) == 0);
+  assert(raspi4b_hvs_initialize(&session, BCM2711_HVS_OUTPUT_0,
+                                 0u, 32u) == 0);
   assert(g_provider_calls == 1u && session.ready && g_hvs_reads == 0u &&
          g_hvs_writes == 0u);
   assert(raspi4b_hvs_close(&session) == 0);
@@ -410,7 +421,7 @@ static void test_hvs_and_stop_recovery(void)
 
   reset_model();
   bind_ok(&session);
-  g_skip_write = 9u;
+  g_skip_write = 11u;
   assert(raspi4b_hvs_start(&session, &framebuffer) == -EUCLEAN);
   assert(session.fault && session.controller.active &&
          session.controller.fault && session.clock_acquired);

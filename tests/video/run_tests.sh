@@ -1323,6 +1323,27 @@ hvs_mutations = {
         '                             hvs->saved_global_control);',
         '      ret = 0;',
     ),
+    'omit-dsp3-output-route': (
+        '  global_control |= (hvs->config.output == BCM2711_HVS_OUTPUT_3 ?\n'
+        '                     hvs->config.channel : 3u) << HVS5_DSP3_MUX_SHIFT;',
+        '  global_control |= 3u << HVS5_DSP3_MUX_SHIFT;',
+    ),
+    'omit-dsp4-output-route': (
+        '  eoln = hvs->config.output == BCM2711_HVS_OUTPUT_4 ?\n'
+        '         hvs->config.channel : 3u;',
+        '  eoln = 3u;',
+    ),
+    'omit-dsp5-output-route': (
+        '  dither = hvs->config.output == BCM2711_HVS_OUTPUT_5 ?\n'
+        '           hvs->config.channel : 3u;',
+        '  dither = 3u;',
+    ),
+    'accept-channel-wrong-fixed-output': (
+        '      case BCM2711_HVS_OUTPUT_0:\n'
+        '        return config->channel == 0u;',
+        '      case BCM2711_HVS_OUTPUT_0:\n'
+        '        return true;',
+    ),
 }
 for name, (old, new) in hvs_mutations.items():
     if hvs_source.count(old) != 1:

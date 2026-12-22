@@ -40,6 +40,8 @@ static bool hvs_native_offset(uint32_t offset)
     {
       case 0x00u:
       case 0x0cu:
+      case 0x14u:
+      case 0x18u:
       case 0x20u:
       case 0x24u:
       case 0x28u:
@@ -120,6 +122,7 @@ static int hvs_fault(struct raspi4b_hvs_s *session, int error)
 int raspi4b_hvs_bind(struct raspi4b_hvs_s *session,
                      const struct raspi4b_hvs_resources_s *resources,
                      const struct firmware_clock_s *firmware_clock,
+                     enum bcm2711_hvs_output_e output,
                      uint32_t channel, uint32_t dlist_dword)
 {
   struct bcm2711_hvs_ops_s ops = g_hvs_native_ops;
@@ -150,6 +153,7 @@ int raspi4b_hvs_bind(struct raspi4b_hvs_s *session,
   session->core_clock = resources->core_clock;
   config.channel = channel;
   config.dlist_dword = dlist_dword;
+  config.output = output;
   ops.context = session;
   ret = bcm2711_hvs_initialize(&session->controller, &ops,
                                session->base, &config);
@@ -164,6 +168,7 @@ int raspi4b_hvs_bind(struct raspi4b_hvs_s *session,
 }
 
 int raspi4b_hvs_initialize(struct raspi4b_hvs_s *session,
+                           enum bcm2711_hvs_output_e output,
                            uint32_t channel, uint32_t dlist_dword)
 {
   struct raspi4b_hvs_resources_s resources;
@@ -190,7 +195,7 @@ int raspi4b_hvs_initialize(struct raspi4b_hvs_s *session,
       return ret;
     }
   return raspi4b_hvs_bind(session, &resources, &firmware_clock,
-                          channel, dlist_dword);
+                          output, channel, dlist_dword);
 }
 
 int raspi4b_hvs_start(struct raspi4b_hvs_s *session,

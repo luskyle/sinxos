@@ -21,10 +21,20 @@ enum bcm2711_hvs_format_e
   BCM2711_HVS_FORMAT_ARGB8888 = 1
 };
 
+enum bcm2711_hvs_output_e
+{
+  BCM2711_HVS_OUTPUT_0 = 0,
+  BCM2711_HVS_OUTPUT_1 = 1,
+  BCM2711_HVS_OUTPUT_3 = 3,
+  BCM2711_HVS_OUTPUT_4 = 4,
+  BCM2711_HVS_OUTPUT_5 = 5
+};
+
 struct bcm2711_hvs_config_s
 {
   uint32_t channel;
   uint32_t dlist_dword;
+  enum bcm2711_hvs_output_e output;
 };
 
 struct bcm2711_hvs_framebuffer_s
@@ -70,6 +80,8 @@ struct bcm2711_hvs_s
   uintptr_t base;
   uint32_t saved_global_control;
   uint32_t saved_global_mux;
+  uint32_t saved_global_eoln;
+  uint32_t saved_global_dither;
   uint32_t saved_channel_control;
   uint32_t saved_channel_background;
   uint32_t saved_channel_dlist;

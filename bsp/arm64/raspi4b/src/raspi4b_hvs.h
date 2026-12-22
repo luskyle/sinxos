@@ -32,11 +32,13 @@ struct raspi4b_hvs_s
 int raspi4b_hvs_bind(struct raspi4b_hvs_s *session,
                      const struct raspi4b_hvs_resources_s *resources,
                      const struct firmware_clock_s *firmware_clock,
+                     enum bcm2711_hvs_output_e output,
                      uint32_t channel, uint32_t dlist_dword);
 
 /* Parse the current DTB, require an active HVS node and copy the validated
  * firmware clock provider. Neither this nor bind accesses hardware. */
 int raspi4b_hvs_initialize(struct raspi4b_hvs_s *session,
+                           enum bcm2711_hvs_output_e output,
                            uint32_t channel, uint32_t dlist_dword);
 
 /* Acquire the exclusive firmware core-clock state session, preserve its
