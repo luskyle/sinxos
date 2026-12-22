@@ -247,6 +247,24 @@ config RASPI4B_DSI_NATIVE
 	  read-only. A separate board provider must establish clock/power ownership
 	  and connect a panel or KMS consumer.
 
+config RASPI4B_DSI
+	bool "Run explicit Pi 4B DSI power and clock transactions"
+	depends on RASPI4B_CSI_DSI_RESOURCES && RASPI4B_DSI_NATIVE
+	depends on BCM2711_DSI && RASPI4B_FIRMWARE && FIRMWARE_CLOCK
+	depends on RASPI4B_PM && RASPI_FIRMWARE_POWER && BCM2711_CPRMAN
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind one explicitly selected active DSI0/DSI1 resource to its firmware
+	  power domain, PLLD-DSI/escape/pixel clocks, allowlisted MMIO and generic
+	  video/DCS controller. Start checkpoints and enables the domain, acquires
+	  all three clocks, identifies the controller and only enables the video
+	  port when requested. Stop disables video and restores clocks and power in
+	  reverse order; failures retain FAULT for forward-only recovery. No boot
+	  call, panel reset/backlight, interrupt handler or display pipeline is
+	  supplied.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

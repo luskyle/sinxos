@@ -324,3 +324,11 @@ variant RX头；long响应或不匹配头返回ENXIO且不发布部分输出。�
 1/2字节读、错误中断、错误响应、FIFO复用和清理；真实面板命令仍待板级provider。
 
 Pi 4B侧新增默认关闭的`RASPI4B_DSI_NATIVE`，只接纳已由运行时解析器确认的活动DSI0/1，精确核对基址、窗口、IRQ132/140、PLLD-DSI clock34/35、escape47/48、pixel49/50及power domain17/18，再用白名单get/put回调绑定通用DSI核心。初始化无MMIO；ID寄存器只读，DSI1的ID位于DT reg长度0x8c的紧邻后一字，仅对该只读访问放行，其余越界写入仍拒绝。尚无串接CPRMAN、PM、GPIO或panel的完整板级事务。
+
+板级`raspi4b_dsi.c`现以默认关闭的`RASPI4B_DSI`把上述组件组成显式会话：
+start先核对PHY/escape范围，再快照并开启电源域、取得三路CPRMAN时钟、识别
+控制器；视频端口只在调用者显式请求时使用实测PHY速率启动。stop先停视频、
+再还三钟、最后还电源；任何部分失败保留所有权与FAULT，recover_close只继续
+清理，不重放上电/取钟/视频编程。DCS封装只允许在活动视频上转发，核心FAULT
+同步为会话FAULT。该阶段仍无面板复位/供电/背光、真实panel命令与响应、TE、
+DSI IRQ、HVS/PixelValve/KMS或真机显示验收。

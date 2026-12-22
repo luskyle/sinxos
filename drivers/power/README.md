@@ -20,3 +20,7 @@ raspi_firmware_power_session_* 提供显式单域生命周期：调用者须给�
 漂移时还原原状态；recover_close 显式恢复原状态并重新读取核对，不重放 set。
 RASPI4B_PM_POWER_SESSION 默认关闭，只封装已初始化的 Pi 4B firmware power
 provider；没有 boot 调用或默认域切换，也不能替代具体功耗与消费者验收。
+
+Pi 4B的Unicam与DSI板级provider现已显式使用该会话：各自只允许对应的
+domain12/13或17/18，停止时在时钟/视频已静止后恢复原状态，故障恢复不重放
+上电请求。它们仍须经过真实板卡功耗、顺序和恢复验收。

@@ -75,7 +75,7 @@ usage() {
   printf 'Use --genet-rgmii-test to temporarily configure and restore stopped RGMII-RXID on real hardware.\n'
   printf 'Use --rng200 to enable the raw /dev/hwrng0 device on real hardware.\n'
   printf 'Use --rng200-test to also test the device during startup.\n'
-  printf 'Use --dsi to build the generic DSI video controller core without boot access.\n'
+  printf 'Use --dsi to build the explicit DSI0/1 power, clock, video and DCS session without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -843,7 +843,21 @@ if [[ "${DSI}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-dsi"
   CONFIG_LINES+=("CONFIG_BCM2711_DSI=y"
                  "CONFIG_RASPI4B_CSI_DSI_RESOURCES=y"
-                 "CONFIG_RASPI4B_DSI_NATIVE=y")
+                 "CONFIG_RASPI4B_DSI_NATIVE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_RASPI4B_PM=y"
+                 "CONFIG_BCM2835_PM_WDT=y"
+                 "CONFIG_BCM2835_PM_WDT_DEV=y"
+                 "CONFIG_BCM2835_PM_WDT_GUARD=y"
+                 "CONFIG_RASPI_FIRMWARE_POWER=y"
+                 "CONFIG_RASPI4B_DSI=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

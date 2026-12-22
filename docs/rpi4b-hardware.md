@@ -10720,3 +10720,16 @@ DSI三钟阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-clocks-20261223-arm64`，强制ELF/raw SHA-256为
 `bf01baa1fe0a159b586a9d643d01b3a1fc6544f948ac9e5b4c0c15c7f408018e` /
 `eeb69e74ca331d629c21bd4bbbec9ddfc60bd6f65b40b747140d0c2dba0fb8a8`，`hardware_verified=false`。
+
+2026-12-23 DSI板级会话：新增默认关闭的`RASPI4B_DSI`，将活动DSI0/1资源、
+固件电源域17/18、PLLD-DSI/escape/pixel三路CPRMAN、原生MMIO白名单和通用
+DSI/DCS核心接入同一个显式事务。初始化和绑定不访问硬件；start先核对时钟
+范围，再快照/开启电源、初始化并取得三钟、识别控制器，只有调用者请求时才用
+实测PHY频率开启视频端口。任一阶段失败都保留已取得的资源与FAULT；stop严格
+执行停视频→释放三钟→恢复电源，recover_close只继续清理，不重放启动动作。
+模型覆盖DSI0/1、可选视频、DCS收发封装、中断上下文拒绝、电源/时钟/ID/视频
+阶段故障、失败后保留的时钟租约、三阶段停止失败及重试重启；7份源码反向
+控制全部拒绝。完整video回归、`--dsi` 864对象ARM64镜像和强制28 API ELF
+零未解析通过，默认镜像无DSI provider/native/core入口。当前仍缺面板GPIO
+复位/供电/背光、真实初始化序列与响应、TE、DSI IRQ消费、HVS/KMS及真机
+显示验收，`hardware_verified=false`，全部20类硬件目标保持未完成。

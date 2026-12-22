@@ -443,3 +443,13 @@ abort队列并排空READY；故障恢复恢复IRQ、关闭并重建Unicam/模式
 反向控制；完整ARM64配置881对象，强制服务/流/字符节点API ELF零未解析。
 `--camera-boot`专用镜像已包含IRQ/stream配置但仍只在显式read后开始采集。
 尚无真机持续帧、GIC/DMA时序或像素验收，`hardware_verified=false`。
+
+DSI板级会话阶段（2026-12-23）：新增默认关闭的`raspi4b_dsi`。
+`raspi4b_dsi_bind/initialize`只校验活动DSI0/1、格式/lane、电源域及三路时钟
+坐标，不访问硬件。显式start先验证范围并快照电源，随后开启域、取得三路
+CPRMAN时钟、读ID；视频端口仅在`enable_video`为真时使用刚取得的PHY频率
+启动。任何失败保留已取得资源与FAULT；stop按视频→时钟→电源恢复，
+`recover_close`只清理已失败层而不重放。模型覆盖两variant、DCS封装、可选
+视频、各阶段失败、retained clock lease、停止失败和重启；新增7份反向控制
+全部拒绝。完整video回归、`--dsi` 864对象ARM64镜像及强制28 API ELF零未
+解析；当前没有面板GPIO/背光/TE/DSI IRQ/HVS/KMS或真机显示验收。

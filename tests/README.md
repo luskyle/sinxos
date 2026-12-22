@@ -4212,3 +4212,13 @@ PLLD DSI通道时钟回归（2026-12-23）：`tests/clock/test_cprman_dsi_clock.
 Pi 4B DSI原生适配回归（2026-12-23）：`tests/video/test_dsi_native.c`验证活动DSI0/1精确窗口、IRQ、三路时钟ID、PM域、lane/非连续时钟、错误资源拒绝与无MMIO初始化；白名单只允许核心使用的寄存器，ID只读、全1读拒绝，并显式允许DSI1的0x8c只读ID越出DT长度一字，其他越界拒绝。通用DSI start/stop通过真实原生ops，4份反向控制全部被拒绝；完整video回归、`--dsi` ARM64配置与强制API ELF零未解析。尚无真实clock/power/GPIO/panel provider验收。
 
 DSI三路时钟回归（2026-12-23）：`test_cprman_dsi_clock.c`扩展双CM寄存器模型，构造540MHz PLLD_PER，验证escape 4.8分数分频、pixel DSI-byte mux、两路CM运行态拒绝、escape窄区间ERANGE、三钟成功/回滚、CM漂移保留及释放重试、DSI0/1寄存器镜像。PLLD DSI反向控制增至8份并全部拒绝，完整clock回归与ARM64强制四API ELF零未解析；尚无power/GPIO/panel provider或真实时钟验收。
+
+DSI板级会话回归（2026-12-23）：新增`tests/video/test_raspi4b_dsi.c`，直接
+链接真实板级provider、native和通用DSI核心，以电源/CPRMAN会话桩及双variant
+MMIO模型验证：bind/initialize无硬件访问；start顺序为电源快照→时钟初始化→
+上电→三钟→ID→可选视频；视频DCS短写及1/2字节读只在活动端口转发；电源、
+时钟、ID和视频各阶段失败保留FAULT/租约；stop三阶段失败均可由只读恢复链
+继续，保留的CPRMAN lease会先归还且不重放获取；停止后可重新开始，IRQ上下文
+无副作用。新增7份编译成功反向控制全部被拒绝；完整video回归、`--dsi`
+864对象ARM64镜像及强制28 API ELF零未解析，默认镜像无DSI provider/native/
+core入口。尚无真实panel、GPIO背光或显示验收。
