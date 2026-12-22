@@ -2277,6 +2277,11 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid IRAP随机接入入口：CRA与BLA I-slice在DPB作为重置点，
+独立入口无历史TID0时以POC LSB建立当前POC，清除旧DPB后提交当前参考；IDR作业与
+phase-2接受SPS 16..21的I-slice，PCM/缩放不再在phase-2被二次拒绝。定向CRA DPB
+用例通过；RASL隐藏输出与真机仍未实现，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid POC LSB宽度修正：slice与DPB从错误的12位上限放宽到
 SPS允许的16位，60000 POC LSB解析用例通过；真机未验收，`hardware_verified=false`。
 

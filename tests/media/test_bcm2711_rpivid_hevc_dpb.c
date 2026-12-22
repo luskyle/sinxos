@@ -255,7 +255,7 @@ int main(int argc, char **argv)
   next.slice_type = 3;
   expect_plan_reject(&dpb, &sps, &pps, &next, -ENOTSUP);
   next = p;
-  next.nal_unit_type = 21;
+  next.nal_unit_type = 22;
   expect_plan_reject(&dpb, &sps, &pps, &next, -ENOTSUP);
   next = p;
   next.first_slice_segment_in_pic = false;
@@ -332,6 +332,16 @@ int main(int argc, char **argv)
          bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
          bcm2711_rpivid_hevc_dpb_release_output(&dpb, plan.current_slot) == 0 &&
          !dpb.slot[plan.current_slot].present);
+  next = idr;
+  next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_CRA;
+  next.pic_order_cnt_lsb = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next,
+                                         &plan) == 0 &&
+         plan.reset_dpb && plan.rps_count == 0 && plan.rps_mask == 0 &&
+         plan.current_reference &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         dpb.slot[plan.current_slot].reference &&
+         !dpb.slot[plan.current_slot].long_term);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }

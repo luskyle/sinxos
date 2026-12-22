@@ -83,7 +83,6 @@ static int rpivid_phase2_prepare_internal(
     }
   if (!slice->first_slice_segment_in_pic ||
       slice->dependent_slice_segment ||
-      sps->scaling_list_enabled || sps->pcm_enabled ||
       sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
@@ -91,12 +90,11 @@ static int rpivid_phase2_prepare_internal(
     {
       return -ENOTSUP;
     }
-  if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL ||
-      slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP)
+  if (slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+      slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_CRA)
     {
       if (slice->slice_type != 2u ||
-          (references != NULL &&
-           (references->valid_mask != 0 || references->current_poc != 0)))
+          (references != NULL && references->valid_mask != 0))
         {
           return slice->slice_type != 2u ? -ENOTSUP : -EINVAL;
         }

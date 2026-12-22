@@ -15,6 +15,12 @@
 #include "bcm2711_rpivid_hevc_job.h"
 #include "bcm2711_rpivid_hevc_prob.h"
 
+static bool rpivid_irap_i(unsigned int type)
+{
+  return type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+         type <= BCM2711_RPIVID_HEVC_NAL_CRA;
+}
+
 static int rpivid_idr_command_check(
   const struct bcm2711_rpivid_command_s *command, uint32_t needed)
 {
@@ -747,8 +753,7 @@ static int rpivid_picture_validate(
         {
           return -EINVAL;
         }
-      if ((slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
-           slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP))
+      if (!rpivid_irap_i(slice->nal_unit_type))
         {
           return -ENOTSUP;
         }
@@ -920,8 +925,7 @@ static int rpivid_tile_picture_validate(
         {
           return -EINVAL;
         }
-      if ((slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
-           slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP) ||
+      if (!rpivid_irap_i(slice->nal_unit_type) ||
           (!slice->dependent_slice_segment && slice->slice_type != 2u))
         {
           return -ENOTSUP;
@@ -1888,8 +1892,7 @@ int bcm2711_rpivid_hevc_idr_job_append(
     {
       return -EINVAL;
     }
-  if (slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
-      slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP)
+  if (!rpivid_irap_i(slice->nal_unit_type))
     {
       return -ENOTSUP;
     }

@@ -45,6 +45,12 @@ static bool rpivid_dpb_idr(unsigned int type)
          type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP;
 }
 
+static bool rpivid_dpb_irap(unsigned int type)
+{
+  return type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+         type <= BCM2711_RPIVID_HEVC_NAL_CRA;
+}
+
 static bool rpivid_dpb_reference_nal(unsigned int type)
 {
   return (type & ~0x0eu) != 0u;
@@ -161,6 +167,11 @@ static int rpivid_dpb_poc(
     }
   if (!dpb->have_tid0)
     {
+      if (rpivid_dpb_irap(slice->nal_unit_type))
+        {
+          *poc = slice->pic_order_cnt_lsb;
+          return 0;
+        }
       return -ENODATA;
     }
   maximum_lsb = 1u << sps->log2_max_pic_order_cnt_lsb;
@@ -388,7 +399,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
       return -EINVAL;
     }
   idr = rpivid_dpb_idr(slice->nal_unit_type);
-  if (!idr && slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
+  if (!rpivid_dpb_irap(slice->nal_unit_type) &&
+      slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
       slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R)
     {
       return -ENOTSUP;
@@ -423,8 +435,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
   local.max_reorder_pics =
     sps->max_num_reorder_pics[slice->temporal_id_plus1 - 1u];
   local.current_reference = rpivid_dpb_reference_nal(slice->nal_unit_type);
-  local.reset_dpb = idr;
-  if (!idr)
+  local.reset_dpb = rpivid_dpb_irap(slice->nal_unit_type);
+  if (!local.reset_dpb)
     {
       ret = rpivid_dpb_populate_rps(dpb, slice, current_poc, &rps_mask,
                                     &local);
@@ -548,7 +560,7 @@ int bcm2711_rpivid_hevc_dpb_prepare(
       return -ENOTSUP;
     }
 
-  if (idr && slice->no_output_of_prior_pics)
+  if (local.reset_dpb)
     {
       for (uint32_t index = 0; index < dpb->surface_count; index++)
         {
@@ -571,7 +583,7 @@ int bcm2711_rpivid_hevc_dpb_prepare(
         }
     }
   ret = rpivid_dpb_select_slot(
-    dpb, rps_mask, idr && slice->no_output_of_prior_pics,
+    dpb, rps_mask, local.reset_dpb,
     &local.current_slot);
   if (ret < 0)
     {
