@@ -2277,6 +2277,13 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 PWM控制镜像：新增`--pwm-cli`，组合PWM core/resources/bus/clock/
+device/board/session/CLI、pinctrl、CPRMAN和firmware，ARM64镜像包含PWM session
+控制入口与`pwm status|open|...`命令字符串且零未解析符号；证据ELF/raw为
+`d2e763f8decd525387d6e9a0f944abadc21447c88a627b8d2ebde1c6b9531bca` /
+`dc1369a533e13535f1fb81b020769b4996e8536a28eeea54fc39039a93bfd228`。
+启动不自动开启输出，QEMU拒绝，真机电气输出未验收。
+
 2026-12-23 BCM2711 UART manager启动镜像：新增`--uart-manager-boot`，启用PL011、
 RX环、GIC153、CPRMAN、firmware与UART resources/bus/clock/board/manager/boot。
 ARM64镜像包含UART manager启动路径和`/dev/ttyS2..5`，零未解析符号；证据

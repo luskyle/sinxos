@@ -186,6 +186,7 @@ I2S_BOOT=0
 RNG_BOOT=0
 THERMAL_BOOT=0
 UART_MANAGER_BOOT=0
+PWM_CLI=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -242,6 +243,7 @@ while [[ $# -gt 0 ]]; do
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
+    --pwm-cli) PWM_CLI=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -501,6 +503,10 @@ if [[ "${THERMAL_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${UART_MANAGER_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'UART manager boot is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${PWM_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'PWM control is not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1133,6 +1139,27 @@ if [[ "${UART_MANAGER_BOOT}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_UART_RX_IRQ=y"
                  "CONFIG_RASPI4B_UART_MANAGER=y"
                  "CONFIG_RASPI4B_UART_MANAGER_BOOT=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${PWM_CLI}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-pwm-cli"
+  CONFIG_LINES+=("CONFIG_BCM2711_PWM=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_PWM_RESOURCES=y"
+                 "CONFIG_RASPI4B_PWM_BUS=y"
+                 "CONFIG_RASPI4B_PWM_CLOCK=y"
+                 "CONFIG_RASPI4B_PWM_DEVICE=y"
+                 "CONFIG_RASPI4B_PWM_BOARD=y"
+                 "CONFIG_RASPI4B_PWM_SESSION=y"
+                 "CONFIG_RASPI4B_PWM_CLI=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FIRMWARE_GPIO=y"

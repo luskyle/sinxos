@@ -1816,6 +1816,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER_BOOT=y' "${uart_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pwm-cli \
+  >"${TMP_DIR}/pwm-cli.log" 2>&1
+pwm_cli_config="${TEST_ROOT}/_build/raspi4b-cli-pwm-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PWM_CLI=y' "${pwm_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PWM_SESSION=y' "${pwm_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_PWM_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --pwm-cli \
+     >"${TMP_DIR}/pwm-cli-qemu.log" 2>&1; then
+  printf 'PWM CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

@@ -844,3 +844,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RNG-001 | H | 新增`--rng-boot`真机flat镜像，启用RNG200 session/random和ChaCha20并注册`/dev/random`、`/dev/urandom`；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | THERMAL-001 | H | 新增`--thermal-boot`真机flat镜像，组合thermal worker/guard与CPU频率1.5/1.0/0.6 GHz策略；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | UART-001 | H | 新增`--uart-manager-boot`真机flat镜像，注册FDT已启用UART2..5为原始独占`/dev/ttyS2..5`；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
+| PWM-001 | H | 新增`--pwm-cli`真机flat镜像，注册显式PWM session控制命令且不自动输出；ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
