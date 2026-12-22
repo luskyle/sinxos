@@ -17,6 +17,19 @@ struct raspi4b_uart_rx_config_s
   void *argument;
   int (*tx_notify)(void *argument);  /* IRQ-safe FIFO-space wakeup. */
   void *tx_argument;
+  int (*modem_notify)(void *argument); /* IRQ-safe CTS-change wakeup. */
+  void *modem_argument;
+};
+
+struct raspi4b_uart_rx_counters_s
+{
+  unsigned int cts;
+  unsigned int rx;
+  unsigned int frame;
+  unsigned int overrun;
+  unsigned int parity;
+  unsigned int brk;
+  unsigned int buf_overrun;
 };
 
 struct raspi4b_uart_rx_s
@@ -27,8 +40,15 @@ struct raspi4b_uart_rx_s
   struct pl011_rx_s receiver;
   int (*tx_notify)(void *argument);
   void *tx_argument;
+  int (*modem_notify)(void *argument);
+  void *modem_argument;
+  struct pl011_rx_counters_s completed;
+  unsigned int cts_changes;
+  bool modem_cts;
   bool started;
   bool tx_waiting;
+  bool tx_cts_waiting;
+  bool modem_waiting;
   bool fault;
   int last_error;
 };
@@ -71,6 +91,26 @@ int raspi4b_uart_rx_flush(struct raspi4b_uart_rx_s *rx);
  * after TXIM is disabled, so a writer rechecks FIFO/CTS and re-arms. */
 int raspi4b_uart_rx_tx_arm(struct raspi4b_uart_rx_s *rx);
 int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx);
+
+/* Query the route-filtered modem status and fold the current CTS sample into
+ * the change count. Two-pin routes remain -ENOTSUP. */
+int raspi4b_uart_rx_modem_status(struct raspi4b_uart_rx_s *rx,
+                                 struct pl011_uart_modem_s *modem);
+
+/* Snapshot CTS and arm its shared interrupt for a later transition. Returns 1
+ * when armed, 0 when a transition occurred during the arm window and the
+ * caller must re-read status, or a negative fault. A TX waiter may own the
+ * same CTSMIM bit; in that case the source stays enabled and both waiters
+ * receive their own notification when it fires. */
+int raspi4b_uart_rx_modem_arm(struct raspi4b_uart_rx_s *rx,
+                              struct pl011_uart_modem_s *modem);
+int raspi4b_uart_rx_modem_disarm(struct raspi4b_uart_rx_s *rx);
+
+/* Copy cumulative counters from completed receiver sessions plus the live
+ * receiver. Flush and reconfiguration do not erase the counters; owner close
+ * and recover_close reset them with the receiver object. */
+int raspi4b_uart_rx_counters(struct raspi4b_uart_rx_s *rx,
+                             struct raspi4b_uart_rx_counters_s *counters);
 
 /* Healthy close requires no started receiver. */
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx);

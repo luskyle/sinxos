@@ -29,6 +29,7 @@ struct uart_model_s
   bool tx_full;
   bool cts;
   bool cts_pending;
+  bool cts_change_on_enable;
 };
 
 struct time_model_s
@@ -62,6 +63,12 @@ static unsigned int g_source_size;
 static bool g_interrupt;
 static unsigned int g_notifications;
 static unsigned int g_tx_notifications;
+static unsigned int g_modem_notifications;
+static int g_modem_notify_error;
+static unsigned int g_board_modem_calls;
+static int g_board_modem_result;
+static bool g_board_rts_known;
+static bool g_board_rts;
 static int g_notify_error;
 
 bool up_interrupt_context(void) { return g_interrupt; }
@@ -144,6 +151,12 @@ void putreg32(uint32_t value, unsigned long address)
   if (offset == 0x38u)
     {
       model->imsc = value;
+      if ((value & (1u << 1)) != 0 && model->cts_change_on_enable)
+        {
+          model->cts = !model->cts;
+          model->cts_pending = true;
+          model->cts_change_on_enable = false;
+        }
       if (model->stuck_after_enable && (value & 0x50u) != 0)
         {
           model->stuck = true;
@@ -210,6 +223,26 @@ static int tx_notify(void *argument)
 {
   assert(argument == NULL);
   g_tx_notifications++;
+  return 0;
+}
+
+static int modem_notify(void *argument)
+{
+  assert(argument == NULL);
+  g_modem_notifications++;
+  return g_modem_notify_error;
+}
+
+int raspi4b_uart_board_modem_status(
+  struct raspi4b_uart_board_s *board, struct pl011_uart_modem_s *modem)
+{
+  assert(board != NULL && board->identity == board && modem != NULL &&
+         board->uart >= 2u && board->uart <= 5u);
+  g_board_modem_calls++;
+  if (g_board_modem_result != 0) return g_board_modem_result;
+  modem->cts = g_uart[board->uart - 2u].cts;
+  modem->rts = g_board_rts;
+  modem->rts_known = g_board_rts_known;
   return 0;
 }
 
@@ -297,6 +330,12 @@ static void reset(void)
   g_interrupt = false;
   g_notifications = 0;
   g_tx_notifications = 0;
+  g_modem_notifications = 0;
+  g_modem_notify_error = 0;
+  g_board_modem_calls = 0;
+  g_board_modem_result = 0;
+  g_board_rts_known = false;
+  g_board_rts = false;
   g_notify_error = 0;
   g_time.now = 100u;
   initialize_board(&g_board[0], 2u);
@@ -308,12 +347,14 @@ static void initialize_receivers(unsigned int mask)
   initialize_owner(mask);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == 0);
   if ((mask & 0x02u) != 0)
     {
       assert(raspi4b_uart_rx_initialize(&g_rx[1],
                &(struct raspi4b_uart_rx_config_s)
-               { &g_board[1], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
+               { &g_board[1], &g_owner, notify, NULL, tx_notify, NULL,
+                 modem_notify, NULL }) == 0);
     }
 }
 
@@ -351,30 +392,37 @@ int main(int argc, char **argv)
   initialize_owner(0x03u);
   assert(raspi4b_uart_rx_initialize(NULL,
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == -EINVAL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0], NULL) == -EINVAL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, NULL, NULL, tx_notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, NULL, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == -EINVAL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, NULL, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, NULL, NULL,
+             modem_notify, NULL }) == -EINVAL);
   g_board[0].ready = false;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == -EINVAL);
   g_board[0].ready = true;
   g_board[0].uart = 4u;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EINVAL);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == -EINVAL);
   g_board[0].uart = 2u;
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == 0);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == -EBUSY);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == -EBUSY);
   uint8_t bytes[4] = { 0xaa, 0xaa, 0xaa, 0xaa };
   assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 10) == -EINVAL);
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
@@ -382,7 +430,8 @@ int main(int argc, char **argv)
          g_rx[0].identity == NULL);
   assert(raspi4b_uart_rx_initialize(&g_rx[0],
            &(struct raspi4b_uart_rx_config_s)
-           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL }) == 0);
+           { &g_board[0], &g_owner, notify, NULL, tx_notify, NULL,
+             modem_notify, NULL }) == 0);
   g_board[0].bus.uart.active = false;
   assert(raspi4b_uart_rx_start(&g_rx[0]) == -EINVAL);
   g_board[0].bus.uart.active = true;
@@ -576,6 +625,160 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
   assert(g_uart[0].imsc == 0 && !g_rx[0].tx_waiting);
   assert(raspi4b_uart_irq_close(&g_owner) == 0);
+
+  reset();
+  initialize_receivers(0x01u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
+  struct pl011_uart_modem_s modem = { false, false, false };
+  struct raspi4b_uart_rx_counters_s counts;
+  assert(raspi4b_uart_rx_modem_status(NULL, &modem) == -ENODEV);
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], NULL) == -EINVAL);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], NULL) == -EINVAL);
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], &modem) == 0 &&
+         modem.cts && g_board_modem_calls == 1u);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.cts == 0 && counts.rx == 0 &&
+         counts.buf_overrun == 0);
+  g_board_modem_result = -ENOTSUP;
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], &modem) == -ENOTSUP);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == -ENOTSUP);
+  g_board_modem_result = 0;
+  g_rx[0].modem_notify = NULL;
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == -ENOTSUP);
+  g_rx[0].modem_notify = modem_notify;
+
+  g_uart[0].cts = false;
+  g_uart[0].cts_pending = true;
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1 &&
+         !modem.cts && g_rx[0].modem_waiting &&
+         g_uart[0].imsc == 0x52u && !g_uart[0].cts_pending);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == -EBUSY);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.cts == 1u);
+  g_uart[0].cts = true;
+  g_uart[0].cts_pending = true;
+  unsigned int modem_before = g_modem_notifications;
+  assert(dispatch() == 0 && g_modem_notifications == modem_before + 1u &&
+         !g_rx[0].modem_waiting && g_uart[0].imsc == 0x50u &&
+         !g_uart[0].cts_pending && g_owner.enabled && !g_owner.fault);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.cts == 2u);
+  g_uart[0].cts = false;
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], &modem) == 0 && !modem.cts);
+  g_uart[0].cts = true;
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], &modem) == 0 && modem.cts);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.cts == 4u);
+
+  /* A transition in the sample-to-enable window is reported as an immediate
+   * retry instead of being hidden by the pending-bit clear. */
+  g_uart[0].cts = true;
+  g_uart[0].cts_change_on_enable = true;
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 0 &&
+         modem.cts && !g_uart[0].cts && !g_rx[0].modem_waiting &&
+         g_uart[0].imsc == 0x50u && !g_uart[0].cts_pending);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.cts == 5u);
+
+  /* TX backpressure and a modem waiter can share CTSMIM without consuming
+   * each other's event. */
+  g_board[0].bus.uart.flow_control = true;
+  g_uart[0].cts = false;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 &&
+         g_rx[0].tx_waiting && g_rx[0].tx_cts_waiting &&
+         g_uart[0].imsc == 0x52u);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1 &&
+         g_rx[0].modem_waiting && g_uart[0].imsc == 0x52u);
+  g_uart[0].cts = true;
+  g_uart[0].cts_pending = true;
+  unsigned int tx_shared = g_tx_notifications;
+  modem_before = g_modem_notifications;
+  assert(dispatch() == 0 && g_tx_notifications == tx_shared + 1u &&
+         g_modem_notifications == modem_before + 1u &&
+         !g_rx[0].tx_waiting && !g_rx[0].tx_cts_waiting &&
+         !g_rx[0].modem_waiting && g_uart[0].imsc == 0x50u);
+
+  g_uart[0].tx_full = true;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 &&
+         g_uart[0].imsc == 0x70u && !g_rx[0].tx_cts_waiting);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1 &&
+         g_uart[0].imsc == 0x72u);
+  g_uart[0].cts = false;
+  g_uart[0].cts_pending = true;
+  modem_before = g_modem_notifications;
+  assert(dispatch() == 0 && g_modem_notifications == modem_before + 1u &&
+         g_rx[0].tx_waiting && !g_rx[0].modem_waiting &&
+         g_uart[0].imsc == 0x70u);
+  g_uart[0].tx_full = false;
+  unsigned int tx_later = g_tx_notifications;
+  assert(dispatch() == 0 && g_tx_notifications == tx_later + 1u &&
+         !g_rx[0].tx_waiting && g_uart[0].imsc == 0x50u);
+
+  g_uart[0].cts = false;
+  assert(raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1 &&
+         raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1);
+  assert(raspi4b_uart_rx_modem_disarm(&g_rx[0]) == 0 &&
+         !g_rx[0].modem_waiting && g_rx[0].tx_waiting &&
+         g_uart[0].imsc == 0x52u);
+  assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == 0 &&
+         !g_rx[0].tx_waiting && g_uart[0].imsc == 0x50u);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1 &&
+         raspi4b_uart_rx_tx_arm(&g_rx[0]) == 1);
+  assert(raspi4b_uart_rx_tx_disarm(&g_rx[0]) == 0 &&
+         !g_rx[0].tx_waiting && g_rx[0].modem_waiting &&
+         g_uart[0].imsc == 0x52u);
+  assert(raspi4b_uart_rx_modem_disarm(&g_rx[0]) == 0 &&
+         !g_rx[0].modem_waiting && g_uart[0].imsc == 0x50u);
+  assert(raspi4b_uart_rx_modem_disarm(&g_rx[0]) == 0);
+
+  model_push(2u, 0x100u | 'e');
+  model_push(2u, 0x200u | 'p');
+  model_push(2u, 0x400u | 'b');
+  model_push(2u, 0x800u | 'o');
+  model_push(2u, 'x');
+  assert(dispatch() == 0);
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 100) == -EIO);
+  assert(pl011_rx_pop(&g_rx[0].receiver, &one) == 1 && one == 'x');
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.rx == 1u && counts.frame == 1u && counts.parity == 1u &&
+         counts.brk == 1u && counts.overrun == 1u);
+  unsigned int cts_total = counts.cts;
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0 &&
+         !g_rx[0].modem_waiting && g_uart[0].imsc == 0);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.rx == 1u && counts.cts == cts_total);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0);
+  model_push(2u, 'z');
+  assert(dispatch() == 0);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.rx == 2u && counts.frame == 1u &&
+         counts.cts == cts_total);
+  assert(raspi4b_uart_rx_stop(&g_rx[0]) == 0);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
+         counts.rx == 2u && counts.frame == 1u &&
+         counts.cts == cts_total);
+  g_interrupt = true;
+  assert(raspi4b_uart_rx_modem_status(&g_rx[0], &modem) == -EPERM);
+  assert(raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == -EPERM);
+  assert(raspi4b_uart_rx_modem_disarm(&g_rx[0]) == -EPERM);
+  assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_uart_irq_close(&g_owner) == 0);
+
+  reset();
+  initialize_receivers(0x01u);
+  assert(raspi4b_uart_rx_start(&g_rx[0]) == 0 &&
+         raspi4b_uart_rx_modem_arm(&g_rx[0], &modem) == 1);
+  g_modem_notify_error = -EIO;
+  g_uart[0].cts = !g_uart[0].cts;
+  g_uart[0].cts_pending = true;
+  assert(dispatch() == -EIO && g_owner.fault &&
+         g_owner.last_error == -EIO && !g_owner.enabled &&
+         !g_irq.enabled);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == -EUCLEAN);
+  assert(raspi4b_uart_irq_recover_close(&g_owner) == 0);
+  assert(raspi4b_uart_rx_recover_close(&g_rx[0]) == 0);
 
   puts("Pi 4B PL011 shared RX IRQ tests passed.");
   return 0;

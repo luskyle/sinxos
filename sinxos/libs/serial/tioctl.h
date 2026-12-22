@@ -224,6 +224,27 @@ struct serial_rs485
   uint32_t delay_rts_after_send;   /* Delay after send (milliseconds) */
 };
 
+/* Linux-compatible modem-change and line-error counters used by
+ * TIOCGICOUNT.  A driver leaves counters for unsupported input lines at
+ * zero rather than manufacturing activity for lines that are not wired.
+ */
+
+struct serial_icounter_struct
+{
+  int cts;
+  int dsr;
+  int rng;
+  int dcd;
+  int rx;
+  int tx;
+  int frame;
+  int overrun;
+  int parity;
+  int brk;
+  int buf_overrun;
+  int reserved[9];
+};
+
 /****************************************************************************
  * Public Function Prototypes
  ****************************************************************************/

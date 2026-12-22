@@ -85,6 +85,10 @@ int main(void)
   assert(pl011_rx_prepare(&rx, BASE, notify, fifo) == 0);
   assert(pl011_rx_enable(&rx) == 0 && mask == 0x50);
   struct pl011_rx_s no_rx = { 0 };
+  struct pl011_rx_counters_s counts;
+  assert(pl011_rx_counters(NULL, &counts) == -EINVAL);
+  assert(pl011_rx_counters(&no_rx, &counts) == -EINVAL);
+  assert(pl011_rx_counters(&rx, NULL) == -EINVAL);
   assert(pl011_rx_tx_mask(NULL, true) == -EINVAL);
   assert(pl011_rx_tx_mask(&no_rx, true) == -EINVAL);
   assert(pl011_rx_cts_mask(NULL, true) == -EINVAL);
@@ -131,10 +135,14 @@ int main(void)
 
   produced = 2;
   consumed = 0;
-  fifo[0] = 0x100 | 'x';
+  fifo[0] = 0x100u | 0x200u | 0x400u | 0x800u | 'x';
   fifo[1] = 'y';
   assert(pl011_rx_interrupt(&rx) == 0 && rx.errors == 1);
   assert(error_clears == 1);
+  assert(pl011_rx_counters(&rx, &counts) == 0 &&
+         counts.rx == 1256u && counts.frame == 1u &&
+         counts.parity == 1u && counts.brk == 1u &&
+         counts.overrun == 1u && counts.buf_overrun == 45u);
   assert(pl011_rx_pop(&rx, &byte) == -EIO);
   assert(pl011_rx_pop(&rx, &byte) == 1 && byte == 'y');
 
@@ -150,6 +158,8 @@ int main(void)
   assert(pl011_rx_flush(&rx) == 0 && consumed == 5 &&
          rx.head == 0 && rx.tail == 0 && rx.error == 0 &&
          !pl011_rx_ready(&rx));
+  assert(pl011_rx_counters(&rx, &counts) == 0 &&
+         counts.rx == 1256u && counts.buf_overrun == 45u);
   rx.head = 1u;
   rx.tail = 0u;
   rx.error = -EOVERFLOW;

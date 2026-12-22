@@ -590,3 +590,49 @@ BSP ARM64普通ELF保留核心、总线、板级和管理器桥接调用链，`g
 尚无真实四针接线、CTS/RTS电平/波形、对端握手或故障恢复验收；DTR/DSR/
 DCD/RI、软件流控、canonical/回显/信号、DMA、UART PWM/调制及真实启用
 UART2..5的DTB仍未完成，`hardware_verified=false`。
+
+## PL011 modem 变化等待与中断计数（2026-12-22）
+
+`pl011_rx`新增临界区快照的`pl011_rx_counters`，累计已送入软件环的正常字节，
+并分别统计DR.FE/PE/BE/OE与软件环溢出；`TIOCGICOUNT`映射为
+Linux兼容的`struct serial_icounter_struct`，发送计数由字符层累计成功写入
+FIFO的字节，32位计数在ioctl边界饱和为INT_MAX。接收计数在停止/重启间由
+板级对象保留，flush不擦除累计值，整组关闭或`recover_close`才随对象释放。
+Pi 4B四针路线只有CTS输入，因此dsr/rng/dcd明确保持0，不虚构未接线状态。
+
+共享GIC153处理把TX背压与modem等待分成两个独立所有者。TX等待记录自己等待
+TXIM还是CTSMIM；modem等待单独记录`modem_waiting`。两者共享CTSMIM时，事件
+只关闭一次源、清ICR并核对MIS，然后分别调用`tx_notify`和`modem_notify`；
+仅等待TX FIFO或仅等待modem时不会误清另一路状态。arm modem先在临界区读取
+CTS基线、清旧pending、开CTSMIM并复读FR；若变化发生在采样与开中断窗口，
+返回0要求调用者立即重读而不是吞掉事件。任何软件状态更新都在临界区与ISR
+串行化，quiesce统一撤销两个等待和掩码。
+
+板级RX新增`raspi4b_uart_rx_modem_status`、`modem_arm`、`modem_disarm`与
+`counters`，管理器把通知接至`pl011_uart_dev_modem_signal`，并把四个操作桥接
+到字符设备回调。两针路线仍由原板级modem检查返回`-ENOTSUP`。TX背压与modem
+等待并发、互不接管、分路通知、共享取消、停止清理以及接收会话累计均纳入
+模型测试。
+
+字符设备新增独立`modem_wait`信号量和`modem_waiters`。`TIOCMIWAIT`按值接收
+modem位掩码，只接受`TIOCM_CTS`，空掩码返回`-EINVAL`，包含未支持位返回
+`-ENOTSUP`；以当前CTS为基线，释放设备互斥锁后有界等待，长度沿用configured
+timeout。arm返回的即时快照已变化时无需睡眠，超时后仍复核最终CTS，避免把
+超时边界上的变化误报为`-ETIMEDOUT`；信号中断先cancel再返回，下层cancel
+失败锁存FAULT。等待期间拒绝close、注销和其他ioctl修改，poll/读写仍按正常
+设备锁串行化。`TIOCGICOUNT`校验空指针、回绕和与设备对象重叠，未配置返回
+`-EAGAIN`，缺回调返回`-ENOTSUP`，硬件错误按既有策略锁存。
+
+`test_pl011_rx`、`test_uart_rx_irq`、`test_pl011_uart_dev`和
+`test_uart_manager`覆盖四类DR错误、环溢出、计数饱和、CTS采样/开中断竞态、
+arm即时变化、超时瞬间变化、EINTR、告警通知/取消失败、TX与modem共享掩码、
+停止清理、跨启停累计和并发ioctl拒绝。完整串口、video和Pi 4B配置隔离通过；
+34份反向控制均编译成功并被断言拒绝。真实BSP ARM64配置编入897个唯一源文件，
+普通ELF含`g_bridge_ops`、共享中断arm/cancel、`TIOCMIWAIT`/`TIOCGICOUNT`
+路径且`nm -u`为空，强制6个新API/7符号ELF也无未解析符号；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-reverse`。
+尚无真实四针握手、快速CTS脉冲、长时间并发等待或GIC153 modem中断真机验收；
+两个采样点之间的多次快速翻转可能合并为一次观察，软件流控、DTR/DSR/DCD/RI、
+canonical/信号、DMA和UART PWM/调制仍未完成，`hardware_verified=false`。

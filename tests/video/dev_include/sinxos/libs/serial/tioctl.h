@@ -16,6 +16,8 @@
 #define TIOCMSET _TIOC(0x0020)
 #define TIOCMBIC _TIOC(0x0021)
 #define TIOCMBIS _TIOC(0x0022)
+#define TIOCMIWAIT _TIOC(0x0029)
+#define TIOCGICOUNT _TIOC(0x002a)
 
 #define TIOCM_LE  (1 << 0)
 #define TIOCM_DTR (1 << 1)
@@ -26,3 +28,19 @@
 #define TIOCM_CAR (1 << 6)
 #define TIOCM_RNG (1 << 7)
 #define TIOCM_DSR (1 << 8)
+
+struct serial_icounter_struct
+{
+  int cts;
+  int dsr;
+  int rng;
+  int dcd;
+  int rx;
+  int tx;
+  int frame;
+  int overrun;
+  int parity;
+  int brk;
+  int buf_overrun;
+  int reserved[9];
+};

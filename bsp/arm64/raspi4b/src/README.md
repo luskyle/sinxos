@@ -227,3 +227,22 @@ error后释放槽；`bt discard JOB`只取消未提交项。CLI不创建额外�
 当前没有真机BCM4345固件、配对、GATT或重连验收。Runtime 37份、Worker 74份、
 Shell 56份反向控制、完整蓝牙回归和配置隔离通过；真实BSP ARM64库/普通ELF/
 镜像/强制二十API ELF通过，普通镜像包含`g_raspi4b_bt_command`和全部worker调用链。
+
+PL011 modem等待与计数桥接（2026-12-22）：`raspi4b_uart_rx`在RX/RT/TX共享
+GIC153处理上增加独立modem等待状态，不与TX背压争用单一等待位。
+`raspi4b_uart_rx_modem_arm`先经板级modem路径确认四针路线和CTS，再在临界区
+清旧pending、读取基线、打开CTSMIM并复读FR；窗口内翻转返回0供上层立即
+重读。`raspi4b_uart_rx_modem_disarm`仅在TX未共享CTSMIM时关闭掩码；
+`raspi4b_uart_rx_modem_status`在同一临界区采样并累计CTS翻转，
+`raspi4b_uart_rx_counters`汇总跨启停的PL011接收/错误/环溢出和CTS计数。
+停止、失败quiesce和recover_close先撤销两路等待；TX与modem并发时handler
+分别唤醒，modem-only CTS不会清除TXIM，通知失败仍使共享owner进入FAULT。
+
+UART管理器的bridge ops新增`modem_wait`/`modem_cancel`/`modem_counters`，
+modem通知直接投递到字符设备独立信号量，正返回的armed状态不按旧健康API
+规则误归一为`-EIO`。`test_uart_rx_irq`覆盖四针拒绝、尚未启动/中断上下文、
+重复arm、CTS采样/开中断竞态、TX与modem双向共享、分路通知、各自disarm
+不破坏另一所有者、停止清理、错误分类、跨启停累计和通知失败恢复；
+`test_uart_manager`覆盖三个桥接回调、正返回透传与故障归一。启用管理器boot
+的真实BSP ARM64镜像保留完整调用链，强制API ELF无未解析符号。尚无真实
+四针接线/GIC153 CTS边沿或控制器侧软件流控验收，`hardware_verified=false`。

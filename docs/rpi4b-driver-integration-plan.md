@@ -1881,3 +1881,20 @@ GIC145/146边沿事件、任务信号实机投递或长期并发验收，`hardwa
 源文件。尚无真实排针接线、GIC145/146边沿或任务信号实机投递，
 `hardware_verified=false`，全部20类硬件目标仍未完成。下一步在受控接线板上
 执行`gpio open`、设备读写/信号注册与边沿触发验收，确认恢复和电气边界。
+
+2026-12-22 PL011 modem变化等待与计数：`pl011_rx_counters`在临界区快照
+正常接收、FE/PE/BE/OE和软件环溢出；字符设备新增Linux兼容
+`serial_icounter_struct`/`TIOCGICOUNT`，发送计数由成功写入FIFO的字节累计并
+饱和到INT_MAX。板级RX在共享GIC153上分开维护TX背压与modem等待：两者可
+共用CTSMIM但分别通知、分别disarm，CTS arm覆盖清旧pending→取基线→开中断→
+复读FR窗口，quiesce统一撤销，软件观察与ISR更新串行，接收累计跨stop/start
+保留。管理器桥接`modem_wait/cancel/counters`，正armed状态保持为1。设备新增
+独立信号量，`TIOCMIWAIT`只接受CTS并按configured timeout有界等待，处理即时
+快照变化、超时边界复核、EINTR、取消失败与关闭/ioctl隔离。
+
+34份反向控制全部编译成功并被断言拒绝，完整serial/video和Pi 4B配置隔离
+通过；真实BSP ARM64普通ELF保留共享中断arm/cancel、管理器桥接和字符ioctl
+路径，普通及强制6个新API ELF的`nm -u`均为空，编译记录897个唯一源文件。
+尚无真实四针握手、GIC153 CTS边沿、快速连续翻转或长期并发等待验收；两次
+采样间可能合并翻转，软件流控、DTR/DSR/DCD/RI、canonical/信号、DMA及UART
+PWM/调制仍未完成，`hardware_verified=false`，全部20类硬件目标仍未完成。

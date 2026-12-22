@@ -8969,6 +8969,35 @@ ARM64构建编入896个唯一源文件；普通镜像无新增入口，强制16�
 尚无真实排针接线、GIC145/146边沿中断、任务信号实机投递或长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+2026-12-22 PL011 modem变化等待与计数：`pl011_rx`新增临界区计数的
+`pl011_rx_counters`，分别捕获正常接收字节、DR帧/校验/break/过收错误和软件
+环溢出；`TIOCGICOUNT`以Linux兼容布局返回，发送计数统计字符层成功写入FIFO
+的字节，32位值在ioctl边界饱和INT_MAX。板级RX把TX背压和modem等待拆成独立
+所有者：modem arm在临界区清旧pending、取CTS基线、开CTSMIM并复读FR，窗口
+内翻转返回立即重试；两者共享CTSMIM时事件分别通知，任一方disarm不破坏
+另一方掩码，quiesce统一撤销。CTS状态采样与ISR计数串行化，接收计数跨停止/
+重启累计，整组关闭才释放。
+
+字符设备新增独立modem信号量，`TIOCMIWAIT`只接受CTS，按configured timeout
+有界等待，覆盖即时快照变化、超时边界复核、EINTR、取消失败和另一等待者
+隔离；`TIOCGICOUNT`校验输出边界、未配置/FAULT/缺回调和饱和。Pi 4B四针
+路线只有CTS，dsr/rng/dcd保持0；软件流控、DTR/DSR/DCD/RI、canonical/信号、
+DMA及UART PWM/调制仍未完成。
+
+`tests/serial/run_tests.sh`覆盖PL011核心、共享GIC153、设备字符层、管理器
+及boot回归；`tests/video/run_tests.sh`和Pi 4B配置隔离通过。34份反向控制
+均编译成功并被断言拒绝。启用UART管理器boot的真实BSP ARM64配置编入897个
+唯一源文件；普通ELF实际保留`g_bridge_ops`、`bridge_modem_wait/cancel/
+counters`、`raspi4b_uart_rx_modem_arm/disarm`、`pl011_rx_counters`、
+`TIOCMIWAIT`与`TIOCGICOUNT`路径，`nm -u`为空；强制6个新API的独立ELF
+也无未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-reverse`。
+尚未执行真实四针握手、GIC153 CTS边沿、快速连续翻转或长时间并发等待验收；
+两次采样之间可能合并快速翻转，不能把模型/链接结果当作真机完成，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 2026-12-22：GPIO显式shell会话。新增默认关闭的`RASPI4B_GPIO_CLI`并注册
 `gpio status|open|close|recover`。open显式接受GPIO2..27、模式及可选原隐藏
 latch断言，支持float/up/down、output-low/output-high及rising/falling/both；

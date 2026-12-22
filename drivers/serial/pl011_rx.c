@@ -19,7 +19,11 @@
 #define UART_CTSMIM   (1u << 1)
 #define UART_RTIM     (1u << 6)
 #define UART_RX_IRQS  (UART_RXIM | UART_RTIM)
-#define UART_DR_ERROR 0x0f00u
+#define UART_DR_FE    (1u << 8)
+#define UART_DR_PE    (1u << 9)
+#define UART_DR_BE    (1u << 10)
+#define UART_DR_OE    (1u << 11)
+#define UART_DR_ERROR (UART_DR_FE | UART_DR_PE | UART_DR_BE | UART_DR_OE)
 #define UART_IRQ_BUDGET 256u
 
 static int pl011_rx_mask(struct pl011_rx_s *rx, int enable)
@@ -103,6 +107,25 @@ int pl011_rx_prepare(struct pl011_rx_s *rx, uintptr_t base,
 int pl011_rx_ready(const struct pl011_rx_s *rx)
 {
   return rx != NULL && (rx->error != 0 || rx->head != rx->tail);
+}
+
+int pl011_rx_counters(const struct pl011_rx_s *rx,
+                      struct pl011_rx_counters_s *counters)
+{
+  if (rx == NULL || counters == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+
+  irqstate_t flags = enter_critical_section();
+  counters->rx = rx->received;
+  counters->frame = rx->frame_errors;
+  counters->overrun = rx->overrun_errors;
+  counters->parity = rx->parity_errors;
+  counters->brk = rx->break_errors;
+  counters->buf_overrun = rx->overflow;
+  leave_critical_section(flags);
+  return 0;
 }
 
 int pl011_rx_pop(struct pl011_rx_s *rx, unsigned char *byte)
@@ -190,6 +213,22 @@ int pl011_rx_interrupt(struct pl011_rx_s *rx)
       if ((value & UART_DR_ERROR) != 0)
         {
           rx->errors++;
+          if ((value & UART_DR_FE) != 0)
+            {
+              rx->frame_errors++;
+            }
+          if ((value & UART_DR_PE) != 0)
+            {
+              rx->parity_errors++;
+            }
+          if ((value & UART_DR_BE) != 0)
+            {
+              rx->break_errors++;
+            }
+          if ((value & UART_DR_OE) != 0)
+            {
+              rx->overrun_errors++;
+            }
           rx->error = rx->error != 0 ? rx->error : -EIO;
           putreg32(0, rx->base + UART_ECR);
           continue;

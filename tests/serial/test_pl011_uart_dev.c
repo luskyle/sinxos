@@ -34,13 +34,16 @@ static int g_semaphore_count;
 static int g_semaphore_init_error;
 static unsigned int g_tickwait_calls;
 static unsigned int g_write_wait_calls;
+static unsigned int g_modem_wait_calls;
 static uint32_t g_last_write_wait_ticks;
+static uint32_t g_last_modem_wait_ticks;
 static uint32_t g_last_wait_ticks;
 static clock_t g_ticks;
 static struct pl011_uart_dev_s *g_wait_device;
 static int g_wait_mode;
 static int g_write_wake_after;
 static int g_write_event_wake;
+static int g_modem_wait_mode;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -144,6 +147,14 @@ struct model_s
   int break_error;
   int modem_status_error;
   int set_rts_error;
+  int modem_wait_error;
+  int modem_cancel_error;
+  int modem_counters_error;
+  struct pl011_uart_dev_counters_s modem_counts;
+  unsigned int modem_wait_calls;
+  unsigned int modem_cancel_calls;
+  unsigned int modem_counters_calls;
+  bool modem_armed;
   int discard_error;
   int restore_error;
   int recover_error;
@@ -203,6 +214,32 @@ int nxsem_tickwait(sem_t *sem, uint32_t delay)
           g_model.tx_ready_state = 1;
           g_model.tx_quota = 0;
         }
+      return -ETIMEDOUT;
+    }
+  if (sem == &g_wait_device->modem_wait)
+    {
+      assert(g_wait_device->modem_waiters == 1);
+      g_modem_wait_calls++;
+      g_last_modem_wait_ticks = delay;
+      if (g_modem_wait_mode == 1)
+        {
+          g_model.modem_cts = !g_model.modem_cts;
+          assert(pl011_uart_dev_modem_signal(g_wait_device) == 0);
+          assert(*sem == 1 && g_semaphore_count == 1);
+          *sem = 0;
+          g_semaphore_count = 0;
+          return 0;
+        }
+      if (g_modem_wait_mode == 2)
+        {
+          return -EINTR;
+        }
+      if (g_modem_wait_mode == 5)
+        {
+          g_model.modem_cts = !g_model.modem_cts;
+          return -ETIMEDOUT;
+        }
+      g_ticks += delay;
       return -ETIMEDOUT;
     }
   g_tickwait_calls++;
@@ -402,6 +439,68 @@ static int model_set_rts(void *context, bool asserted)
   return 0;
 }
 
+static int model_modem_wait(void *context,
+                            struct pl011_uart_modem_s *modem)
+{
+  assert(context == &g_model && g_model.configured && modem != NULL);
+  g_model.modem_wait_calls++;
+  if (g_model.modem_wait_error != 0)
+    {
+      int ret = g_model.modem_wait_error;
+      g_model.modem_wait_error = 0;
+      return ret;
+    }
+  modem->cts = g_model.modem_cts;
+  modem->rts = g_model.modem_rts;
+  modem->rts_known = g_model.modem_known;
+  if (g_modem_wait_mode == 3)
+    {
+      g_model.modem_cts = !g_model.modem_cts;
+      return 0;
+    }
+  if (g_modem_wait_mode == 4)
+    {
+      g_model.modem_cts = !g_model.modem_cts;
+      modem->cts = g_model.modem_cts;
+      return 1;
+    }
+  if (g_modem_wait_mode == 6)
+    {
+      return 2;
+    }
+  g_model.modem_armed = true;
+  return 1;
+}
+
+static int model_modem_cancel(void *context)
+{
+  assert(context == &g_model);
+  g_model.modem_cancel_calls++;
+  if (g_model.modem_cancel_error != 0)
+    {
+      int ret = g_model.modem_cancel_error;
+      g_model.modem_cancel_error = 0;
+      return ret;
+    }
+  g_model.modem_armed = false;
+  return 0;
+}
+
+static int model_modem_counters(
+  void *context, struct pl011_uart_dev_counters_s *counters)
+{
+  assert(context == &g_model && g_model.configured && counters != NULL);
+  g_model.modem_counters_calls++;
+  if (g_model.modem_counters_error != 0)
+    {
+      int ret = g_model.modem_counters_error;
+      g_model.modem_counters_error = 0;
+      return ret;
+    }
+  *counters = g_model.modem_counts;
+  return 0;
+}
+
 static int model_discard(void *context)
 {
   assert(context == &g_model && g_model.configured);
@@ -467,6 +566,7 @@ static const struct pl011_uart_dev_ops_s g_ops =
   model_configure, model_configure_format, model_write_ready,
   model_write_byte, model_write_wait, model_write_cancel, model_read,
   model_flush, model_set_break, model_modem_status, model_set_rts,
+  model_modem_wait, model_modem_cancel, model_modem_counters,
   model_discard, model_restore, model_recover, model_ready, &g_model
 };
 
@@ -491,13 +591,16 @@ static void reset(void)
   g_semaphore_init_error = 0;
   g_tickwait_calls = 0;
   g_write_wait_calls = 0;
+  g_modem_wait_calls = 0;
   g_last_write_wait_ticks = 0;
+  g_last_modem_wait_ticks = 0;
   g_last_wait_ticks = 0;
   g_ticks = 1u;
   g_wait_device = NULL;
   g_wait_mode = 0;
   g_write_wake_after = 0;
   g_write_event_wake = 0;
+  g_modem_wait_mode = 0;
 }
 
 static struct pl011_uart_dev_config_s config(uint32_t baud, bool flow)
@@ -516,6 +619,167 @@ static struct termios raw_termios(uint8_t vmin, uint8_t vtime)
   return result;
 }
 
+static void test_modem_wait(void)
+{
+  struct pl011_uart_dev_s dev;
+  struct inode inode = { 0 };
+  struct file file = { 0 };
+  struct pl011_uart_dev_config_s cfg = config(115200u, false);
+  struct serial_icounter_struct counts;
+  uint8_t byte = 'm';
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  file.f_inode = &inode;
+  file.f_oflags = O_RDWR;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  assert(g_registered_ops->open(&file) == 0);
+  g_wait_device = &dev;
+
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_DSR) == -ENOTSUP);
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EAGAIN);
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT, 0) == -EINVAL);
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&dev) == -EINVAL);
+  memset(&counts, 0xaa, sizeof(counts));
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == -EAGAIN);
+
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_model.modem_counts =
+    (struct pl011_uart_dev_counters_s){ 3, 10, 1, 2, 3, 4, 5 };
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == 0 &&
+         counts.cts == 3 && counts.rx == 10 && counts.tx == 0 &&
+         counts.dsr == 0 && counts.rng == 0 && counts.dcd == 0 &&
+         counts.frame == 1 && counts.overrun == 2 &&
+         counts.parity == 3 && counts.brk == 4 &&
+         counts.buf_overrun == 5);
+  for (unsigned int i = 0; i < sizeof(counts.reserved) /
+                                      sizeof(counts.reserved[0]); i++)
+    {
+      assert(counts.reserved[i] == 0);
+    }
+  assert(g_registered_ops->write(&file, (char *)&byte, 0) == 0);
+  assert(g_registered_ops->write(&file, (char *)&byte, 1) == 1);
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == 0 && counts.tx == 1);
+  g_model.modem_counts.cts = UINT32_MAX;
+  g_model.modem_counts.rx = UINT32_MAX - 1u;
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == 0 &&
+         counts.cts == 2147483647 && counts.rx == 2147483647);
+  g_model.modem_counts =
+    (struct pl011_uart_dev_counters_s){ 3, 10, 1, 2, 3, 4, 5 };
+
+  g_model.modem_counters_error = -EBUSY;
+  memset(&counts, 0xaa, sizeof(counts));
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == -EBUSY && !dev.fault &&
+         counts.cts == (int)0xaaaaaaaa);
+  g_model.modem_counters_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == -EIO && dev.fault);
+  assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
+           (unsigned long)&counts) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+
+  g_modem_wait_mode = 1;
+  unsigned int wait_calls = g_model.modem_wait_calls;
+  unsigned int cancel_calls = g_model.modem_cancel_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == 0 && !g_model.modem_cts &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         g_model.modem_cancel_calls == cancel_calls + 1u &&
+         !g_model.modem_armed && dev.modem_waiters == 0 &&
+         !dev.fault && !g_lock_held);
+  g_modem_wait_mode = 3;
+  wait_calls = g_model.modem_wait_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == 0 && g_model.modem_cts &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         dev.modem_waiters == 0 && !dev.fault);
+  g_modem_wait_mode = 4;
+  g_ticks = 1u;
+  wait_calls = g_model.modem_wait_calls;
+  cancel_calls = g_model.modem_cancel_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == 0 && !g_model.modem_cts &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         g_model.modem_cancel_calls == cancel_calls + 1u &&
+         !g_model.modem_armed && dev.modem_waiters == 0 &&
+         !dev.fault && !g_lock_held && g_ticks == 1u);
+  g_modem_wait_mode = 0;
+  g_ticks = 1u;
+  wait_calls = g_model.modem_wait_calls;
+  cancel_calls = g_model.modem_cancel_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -ETIMEDOUT &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         g_model.modem_cancel_calls == cancel_calls + 1u &&
+         g_last_modem_wait_ticks == USEC2TICK(cfg.timeout_us) &&
+         !g_model.modem_armed && !dev.fault);
+  g_modem_wait_mode = 5;
+  g_ticks = 1u;
+  wait_calls = g_model.modem_wait_calls;
+  cancel_calls = g_model.modem_cancel_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == 0 && g_model.modem_cts &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         g_model.modem_cancel_calls == cancel_calls + 1u &&
+         !g_model.modem_armed && dev.modem_waiters == 0 &&
+         !dev.fault);
+  g_modem_wait_mode = 2;
+  wait_calls = g_model.modem_wait_calls;
+  cancel_calls = g_model.modem_cancel_calls;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EINTR &&
+         g_model.modem_wait_calls == wait_calls + 1u &&
+         g_model.modem_cancel_calls == cancel_calls + 1u &&
+         !g_model.modem_armed && !dev.fault);
+
+  dev.ops.modem_wait = NULL;
+  dev.ops.modem_cancel = NULL;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -ENOTSUP);
+  dev.ops.modem_wait = model_modem_wait;
+  dev.ops.modem_cancel = model_modem_cancel;
+  dev.modem_waiters = 1;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EBUSY);
+  dev.modem_waiters = 0;
+
+  g_modem_wait_mode = 0;
+  g_modem_wait_mode = 6;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EIO && dev.fault &&
+         dev.modem_waiters == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_modem_wait_mode = 0;
+  g_model.modem_wait_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EIO && dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  g_modem_wait_mode = 1;
+  g_model.modem_cancel_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, TIOCMIWAIT,
+           TIOCM_CTS) == -EIO && dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
+  assert(g_registered_ops->close(&file) == 0);
+  assert(pl011_uart_dev_unregister(&dev) == 0);
+}
+
 int main(void)
 {
   struct pl011_uart_dev_s dev;
@@ -530,6 +794,7 @@ int main(void)
   int modem_bits;
   int modem_request;
 
+  test_modem_wait();
   reset();
   memset(&dev, 0, sizeof(dev));
   inode.i_private = &dev;
@@ -563,6 +828,10 @@ int main(void)
   bad = g_ops; bad.flush = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.set_break = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.modem_wait = NULL;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
+  bad = g_ops; bad.modem_cancel = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
   bad = g_ops; bad.discard = NULL;
   assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &bad) == -EINVAL);
@@ -871,6 +1140,21 @@ int main(void)
          g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
            (unsigned long)&status) == -EBUSY);
   dev.write_waiters = 0;
+  dev.modem_waiters = 1;
+  dev.modem_wait = 0;
+  g_semaphore_count = 0;
+  assert(g_registered_ops->close(&file) == -EBUSY && dev.opens == 1 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_STATUS,
+           (unsigned long)&status) == -EBUSY);
+  assert(pl011_uart_dev_modem_signal(&dev) == 0 &&
+         g_semaphore_count == 1 && dev.modem_wait == 1);
+  assert(pl011_uart_dev_modem_signal(&dev) == 0 &&
+         g_semaphore_count == 1 && dev.modem_wait == 1);
+  dev.modem_waiters = 0;
+  dev.modem_wait = 0;
+  g_semaphore_count = 0;
+  assert(pl011_uart_dev_modem_signal(&dev) == 0 &&
+         g_semaphore_count == 0 && dev.modem_wait == 0);
   file.f_oflags = O_RDONLY;
   pollfd.revents = POLLERR;
   assert(g_registered_ops->poll(&file, &pollfd, true) == 0 &&

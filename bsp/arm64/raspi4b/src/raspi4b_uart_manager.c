@@ -84,6 +84,16 @@ static int slot_tx_notify(void *argument)
   return pl011_uart_dev_tx_signal(&slot->stream);
 }
 
+static int slot_modem_notify(void *argument)
+{
+  struct raspi4b_uart_manager_slot_s *slot = argument;
+  if (slot == NULL || slot->manager == NULL)
+    {
+      return -EINVAL;
+    }
+  return pl011_uart_dev_modem_signal(&slot->stream);
+}
+
 static int bridge_configure_common(
   void *context, uint32_t baud_hz, bool flow_control,
   const struct pl011_uart_format_s *format)
@@ -213,7 +223,7 @@ static int bridge_modem_status(void *context,
                                struct pl011_uart_modem_s *modem)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
-  int ret = normal(raspi4b_uart_board_modem_status(&slot->board, modem));
+  int ret = normal(raspi4b_uart_rx_modem_status(&slot->rx, modem));
   return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
          -EUCLEAN : ret;
 }
@@ -223,6 +233,44 @@ static int bridge_set_rts(void *context, bool asserted)
   struct raspi4b_uart_manager_slot_s *slot = context;
   int ret = normal(raspi4b_uart_board_set_rts(&slot->board, asserted));
   return ret < 0 && (board_faulted(slot) || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_modem_wait(void *context,
+                             struct pl011_uart_modem_s *modem)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = raspi4b_uart_rx_modem_arm(&slot->rx, modem);
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_modem_cancel(void *context)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_rx_modem_disarm(&slot->rx));
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
+static int bridge_modem_counters(void *context,
+                                 struct pl011_uart_dev_counters_s *counters)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  struct raspi4b_uart_rx_counters_s local;
+  memset(&local, 0, sizeof(local));
+  int ret = normal(raspi4b_uart_rx_counters(&slot->rx, &local));
+  if (ret == 0)
+    {
+      counters->cts = local.cts;
+      counters->rx = local.rx;
+      counters->frame = local.frame;
+      counters->overrun = local.overrun;
+      counters->parity = local.parity;
+      counters->brk = local.brk;
+      counters->buf_overrun = local.buf_overrun;
+    }
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
          -EUCLEAN : ret;
 }
 
@@ -313,6 +361,9 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .set_break = bridge_set_break,
   .modem_status = bridge_modem_status,
   .set_rts = bridge_set_rts,
+  .modem_wait = bridge_modem_wait,
+  .modem_cancel = bridge_modem_cancel,
+  .modem_counters = bridge_modem_counters,
   .discard = bridge_discard,
   .restore = bridge_restore,
   .recover = bridge_recover,
@@ -506,7 +557,7 @@ static int setup_lower(struct raspi4b_uart_manager_s *manager)
         }
       struct raspi4b_uart_rx_config_s rx =
         { &slot->board, &manager->irq, slot_notify, slot,
-          slot_tx_notify, slot };
+          slot_tx_notify, slot, slot_modem_notify, slot };
       ret = normal(raspi4b_uart_rx_initialize(&slot->rx, &rx));
       if (ret < 0)
         {

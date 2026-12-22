@@ -16,6 +16,7 @@
 
 #define PL011_TERMIOS_CBAUD 0010017u
 #define PL011_TERMIOS_BOTHER 0010000u
+#define PL011_SERIAL_COUNT_MAX 2147483647u
 
 static struct pl011_uart_dev_s *device(struct file *file)
 {
@@ -37,6 +38,12 @@ static bool overlaps(const void *a, size_t asize,
 {
   return (uintptr_t)a < (uintptr_t)b + bsize &&
          (uintptr_t)b < (uintptr_t)a + asize;
+}
+
+static int serial_count(uint32_t value)
+{
+  return (int)(value > PL011_SERIAL_COUNT_MAX ?
+               PL011_SERIAL_COUNT_MAX : value);
 }
 
 static int lock_device(struct pl011_uart_dev_s *dev)
@@ -111,6 +118,32 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev)
       if (count < 1)
         {
           ret = nxsem_post(&dev->write_wait);
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+    }
+  return 0;
+}
+
+int pl011_uart_dev_modem_signal(struct pl011_uart_dev_s *dev)
+{
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return -ENODEV;
+    }
+  if (dev->modem_waiters != 0)
+    {
+      int count;
+      int ret = nxsem_get_value(&dev->modem_wait, &count);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (count < 1)
+        {
+          ret = nxsem_post(&dev->modem_wait);
           if (ret < 0)
             {
               return ret;
@@ -483,7 +516,7 @@ static int interface_close(struct file *file)
       ret = -EUCLEAN;
     }
   else if (dev->poll != NULL || dev->waiters != 0 ||
-           dev->write_waiters != 0)
+           dev->write_waiters != 0 || dev->modem_waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -499,6 +532,175 @@ static int interface_close(struct file *file)
   return unlock_error(dev, ret);
 }
 
+static int modem_status_locked(struct pl011_uart_dev_s *dev,
+                               struct pl011_uart_modem_s *modem)
+{
+  if (dev->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!dev->configured)
+    {
+      return -EAGAIN;
+    }
+  if (dev->ops.modem_status == NULL)
+    {
+      return -ENOTSUP;
+    }
+  memset(modem, 0, sizeof(*modem));
+  int ret = dev->ops.modem_status(dev->ops.context, modem);
+  if (ret < 0 && ret != -ENOTSUP && ret != -EBUSY)
+    {
+      fail_device(dev);
+    }
+  return ret;
+}
+
+/* Called with dev->lock held and returns with it held. The configured
+ * timeout bounds an otherwise indefinite hardware line wait. */
+static int wait_modem_change_locked(struct pl011_uart_dev_s *dev,
+                                    uint32_t mask, bool *lock_held)
+{
+  if (mask == 0)
+    {
+      return -EINVAL;
+    }
+  if ((mask & ~TIOCM_CTS) != 0)
+    {
+      return -ENOTSUP;
+    }
+  if (dev->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!dev->configured)
+    {
+      return -EAGAIN;
+    }
+  if (dev->ops.modem_wait == NULL || dev->ops.modem_cancel == NULL)
+    {
+      return -ENOTSUP;
+    }
+
+  struct pl011_uart_modem_s initial;
+  int ret = modem_status_locked(dev, &initial);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  int baseline = initial.cts ? TIOCM_CTS : 0;
+  uint32_t total = USEC2TICK(dev->config.timeout_us);
+  if (total == 0)
+    {
+      total = 1;
+    }
+  clock_t start = clock_systime_ticks();
+  unsigned int immediate = 0;
+
+  for (;;)
+    {
+      int waited = 0;
+      bool timed_out = false;
+      uint32_t elapsed = (uint32_t)(clock_systime_ticks() - start);
+      if (elapsed >= total)
+        {
+          return -ETIMEDOUT;
+        }
+
+      struct pl011_uart_modem_s snapshot;
+      dev->modem_waiters++;
+      ret = dev->ops.modem_wait(dev->ops.context, &snapshot);
+      if (ret < 0)
+        {
+          dev->modem_waiters--;
+          if (ret != -ENOTSUP && ret != -EBUSY)
+            {
+              fail_device(dev);
+            }
+          return ret;
+        }
+      if (ret > 1)
+        {
+          dev->modem_waiters--;
+          fail_device(dev);
+          return -EIO;
+        }
+      if ((snapshot.cts ? TIOCM_CTS : 0) != baseline)
+        {
+          if (ret == 1)
+            {
+              int cancel = dev->ops.modem_cancel(dev->ops.context);
+              dev->modem_waiters--;
+              if (cancel < 0)
+                {
+                  fail_device(dev);
+                  return cancel;
+                }
+            }
+          else
+            {
+              dev->modem_waiters--;
+            }
+          return 0;
+        }
+      if (ret == 0)
+        {
+          dev->modem_waiters--;
+          if (++immediate >= 1024u)
+            {
+              return -EIO;
+            }
+        }
+      else if (ret == 1)
+        {
+          ret = unlock_error(dev, 0);
+          if (ret < 0)
+            {
+              (void)dev->ops.modem_cancel(dev->ops.context);
+              dev->modem_waiters--;
+              return ret;
+            }
+          waited = nxsem_tickwait(&dev->modem_wait, total - elapsed);
+          ret = lock_device(dev);
+          if (ret < 0)
+            {
+              (void)dev->ops.modem_cancel(dev->ops.context);
+              dev->modem_waiters--;
+              *lock_held = false;
+              return ret;
+            }
+          int cancel = dev->ops.modem_cancel(dev->ops.context);
+          dev->modem_waiters--;
+          if (cancel < 0)
+            {
+              fail_device(dev);
+              return cancel;
+            }
+          if (waited < 0 && waited != -ETIMEDOUT)
+            {
+              return waited;
+            }
+          timed_out = waited == -ETIMEDOUT;
+          immediate = 0;
+        }
+
+      struct pl011_uart_modem_s current;
+      ret = modem_status_locked(dev, &current);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if ((current.cts ? TIOCM_CTS : 0) != baseline)
+        {
+          return 0;
+        }
+      if (timed_out)
+        {
+          return -ETIMEDOUT;
+        }
+    }
+}
+
 static int interface_ioctl(struct file *file, int command,
                            unsigned long argument)
 {
@@ -512,12 +714,13 @@ static int interface_ioctl(struct file *file, int command,
     {
       return ret;
     }
+  bool lock_held = true;
   if (!dev->registered || dev->opens == 0)
     {
       ret = -ENODEV;
       goto out;
     }
-  if (dev->write_waiters != 0)
+  if (dev->write_waiters != 0 || dev->modem_waiters != 0)
     {
       ret = -EBUSY;
       goto out;
@@ -742,6 +945,34 @@ static int interface_ioctl(struct file *file, int command,
             {
               ret = -EINVAL;
             }
+          else
+            {
+              ret = modem_status_locked(dev, &modem);
+              if (ret == 0)
+                {
+                  *bits = (modem.cts ? TIOCM_CTS : 0) |
+                          (modem.rts_known && modem.rts ?
+                           TIOCM_RTS : 0);
+                }
+            }
+        }
+        break;
+
+      case TIOCMIWAIT:
+        ret = wait_modem_change_locked(dev, (uint32_t)argument, &lock_held);
+        break;
+
+      case TIOCGICOUNT:
+        {
+          struct serial_icounter_struct *counters =
+            (struct serial_icounter_struct *)(uintptr_t)argument;
+          struct pl011_uart_dev_counters_s lower;
+          if (counters == NULL ||
+              wraps(counters, sizeof(*counters)) ||
+              overlaps(counters, sizeof(*counters), dev, sizeof(*dev)))
+            {
+              ret = -EINVAL;
+            }
           else if (dev->fault)
             {
               ret = -EUCLEAN;
@@ -750,23 +981,30 @@ static int interface_ioctl(struct file *file, int command,
             {
               ret = -EAGAIN;
             }
-          else if (dev->ops.modem_status == NULL)
+          else if (dev->ops.modem_counters == NULL)
             {
               ret = -ENOTSUP;
             }
           else
             {
-              memset(&modem, 0, sizeof(modem));
-              ret = dev->ops.modem_status(dev->ops.context, &modem);
+              memset(&lower, 0, sizeof(lower));
+              ret = dev->ops.modem_counters(dev->ops.context, &lower);
               if (ret < 0 && ret != -ENOTSUP && ret != -EBUSY)
                 {
                   fail_device(dev);
                 }
               else if (ret == 0)
                 {
-                  *bits = (modem.cts ? TIOCM_CTS : 0) |
-                          (modem.rts_known && modem.rts ?
-                           TIOCM_RTS : 0);
+                  struct serial_icounter_struct output = { 0 };
+                  output.cts = serial_count(lower.cts);
+                  output.rx = serial_count(lower.rx);
+                  output.tx = serial_count(dev->tx_count);
+                  output.frame = serial_count(lower.frame);
+                  output.overrun = serial_count(lower.overrun);
+                  output.parity = serial_count(lower.parity);
+                  output.brk = serial_count(lower.brk);
+                  output.buf_overrun = serial_count(lower.buf_overrun);
+                  memcpy(counters, &output, sizeof(output));
                 }
             }
         }
@@ -910,7 +1148,7 @@ static int interface_ioctl(struct file *file, int command,
     }
 
 out:
-  return unlock_error(dev, ret);
+  return lock_held ? unlock_error(dev, ret) : ret;
 }
 
 static uint32_t ticks_remaining(clock_t start, uint32_t total);
@@ -946,6 +1184,10 @@ static ssize_t write_raw_locked(struct pl011_uart_dev_s *dev,
           int ret = dev->ops.write_byte(dev->ops.context, buffer[count]);
           if (ret == 0)
             {
+              if (dev->tx_count != UINT32_MAX)
+                {
+                  dev->tx_count++;
+                }
               count++;
               continue;
             }
@@ -1399,6 +1641,10 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
     {
       return -EINVAL;
     }
+  if ((ops->modem_wait == NULL) != (ops->modem_cancel == NULL))
+    {
+      return -EINVAL;
+    }
   if (wraps(ops, sizeof(*ops)) ||
       overlaps(ops, sizeof(*ops), dev, sizeof(*dev)) ||
       overlaps(path, strlen(path) + 1u, dev, sizeof(*dev)))
@@ -1436,6 +1682,15 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
       memset(dev, 0, sizeof(*dev));
       return ret;
     }
+  ret = nxsem_init(&dev->modem_wait, 0, 0);
+  if (ret < 0)
+    {
+      (void)nxsem_destroy(&dev->write_wait);
+      (void)nxsem_destroy(&dev->read_wait);
+      (void)nxmutex_destroy(&dev->lock);
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
   ret = register_driver(dev->path, &g_pl011_uart_dev_fops, 0666, dev);
   if (ret > 0)
     {
@@ -1443,6 +1698,7 @@ int pl011_uart_dev_register(struct pl011_uart_dev_s *dev, const char *path,
     }
   if (ret < 0)
     {
+      (void)nxsem_destroy(&dev->modem_wait);
       (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
@@ -1464,7 +1720,8 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
       return ret;
     }
   if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0 ||
-      dev->write_waiters != 0 || dev->configured || dev->fault)
+      dev->write_waiters != 0 || dev->modem_waiters != 0 ||
+      dev->configured || dev->fault)
     {
       ret = -EBUSY;
     }
@@ -1483,6 +1740,7 @@ int pl011_uart_dev_unregister(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->modem_wait);
       (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);
@@ -1503,7 +1761,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
       return ret;
     }
   if (dev->opens != 0 || dev->poll != NULL || dev->waiters != 0 ||
-      dev->write_waiters != 0)
+      dev->write_waiters != 0 || dev->modem_waiters != 0)
     {
       ret = -EBUSY;
     }
@@ -1522,6 +1780,7 @@ int pl011_uart_dev_recover_close(struct pl011_uart_dev_s *dev)
   ret = unlock_error(dev, ret);
   if (ret == 0)
     {
+      (void)nxsem_destroy(&dev->modem_wait);
       (void)nxsem_destroy(&dev->write_wait);
       (void)nxsem_destroy(&dev->read_wait);
       (void)nxmutex_destroy(&dev->lock);

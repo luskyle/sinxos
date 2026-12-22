@@ -46,6 +46,17 @@ struct pl011_uart_dev_status_s
   uint8_t reserved[4];
 };
 
+struct pl011_uart_dev_counters_s
+{
+  uint32_t cts;
+  uint32_t rx;
+  uint32_t frame;
+  uint32_t overrun;
+  uint32_t parity;
+  uint32_t brk;
+  uint32_t buf_overrun;
+};
+
 struct pl011_uart_dev_ops_s
 {
   /* Lower-half calls are serialized by this device and must return zero or
@@ -80,6 +91,14 @@ struct pl011_uart_dev_ops_s
    * control with -EBUSY. Both reject two-pin routes with -ENOTSUP. */
   int (*modem_status)(void *context, struct pl011_uart_modem_s *modem);
   int (*set_rts)(void *context, bool asserted);
+  /* Snapshot CTS and arm a future change. Returns 1 when armed, 0 when a
+   * change occurred during the arm window and the caller must reread status,
+   * or a negative errno. cancel is idempotent. counters reports cumulative
+   * input-line and receive error counts; tx is supplied by this layer. */
+  int (*modem_wait)(void *context, struct pl011_uart_modem_s *modem);
+  int (*modem_cancel)(void *context);
+  int (*modem_counters)(void *context,
+                        struct pl011_uart_dev_counters_s *counters);
   int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);
@@ -96,13 +115,16 @@ struct pl011_uart_dev_s
   mutex_t lock;
   sem_t read_wait;
   sem_t write_wait;
+  sem_t modem_wait;
   struct pollfd *poll;
   char path[PL011_UART_DEV_PATH_MAX];
   struct pl011_uart_dev_config_s config;
   struct termios termios;
   unsigned int opens;
+  uint32_t tx_count;
   volatile unsigned int waiters;
   volatile unsigned int write_waiters;
+  volatile unsigned int modem_waiters;
   bool registered;
   bool configured;
   bool fault;
@@ -125,6 +147,9 @@ int pl011_uart_dev_signal(struct pl011_uart_dev_s *dev, bool fault);
 /* IRQ-safe FIFO-space/CTS wakeup from the lower TX interrupt path. It posts
  * write_wait and polls POLLOUT without locking or calling lower callbacks. */
 int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
+/* IRQ-safe modem-line-change wakeup from the shared CTS interrupt path. It
+ * posts modem_wait without locking or calling lower callbacks. */
+int pl011_uart_dev_modem_signal(struct pl011_uart_dev_s *dev);
 
 /* 0666 exclusive UART character device. SET_CONFIG is explicit and accepts a
  * complete 8N1 + optional flow configuration plus timeout 1..1000000us; an
@@ -145,7 +170,9 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev);
  * TCSETS(and W/F)/TCFLSH/TCDRN, TIOCSBRK/TIOCCBRK and bounded TCSBRK/TCSBRKP;
  * TIOCMGET reports CTS and manual RTS when observable, and TIOCMSET/BIC/BIS
  * control only manual RTS when the four-pin route is present and automatic
- * flow control is off. Unsupported modem bits are rejected. Line discipline
+ * flow control is off. TIOCMIWAIT accepts CTS, bounded by the configured
+ * timeout, and TIOCGICOUNT reports CTS changes, PL011 receive/error counts and
+ * bytes accepted for transmit. Unsupported modem bits are rejected. Line discipline
  * flags remain rejected. A full-FIFO writer arms the shared TX interrupt and wakes on
  * FIFO space; a flow-controlled CTS-low writer arms the PL011 modem-status
  * interrupt. States that cannot produce either event retain the bounded

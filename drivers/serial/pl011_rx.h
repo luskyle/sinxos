@@ -7,6 +7,16 @@
 
 #define PL011_RX_CAPACITY 256u
 
+struct pl011_rx_counters_s
+{
+  unsigned int rx;
+  unsigned int frame;
+  unsigned int overrun;
+  unsigned int parity;
+  unsigned int brk;
+  unsigned int buf_overrun;
+};
+
 struct pl011_rx_s
 {
   uintptr_t base;
@@ -19,6 +29,10 @@ struct pl011_rx_s
   unsigned int received;
   unsigned int errors;
   unsigned int overflow;
+  unsigned int frame_errors;
+  unsigned int overrun_errors;
+  unsigned int parity_errors;
+  unsigned int break_errors;
   unsigned int budget_exits;
   int error;
 };
@@ -40,6 +54,10 @@ int pl011_rx_tx_mask(struct pl011_rx_s *rx, bool enable);
 int pl011_rx_cts_mask(struct pl011_rx_s *rx, bool enable);
 int pl011_rx_interrupt(struct pl011_rx_s *rx);
 int pl011_rx_ready(const struct pl011_rx_s *rx);
+/* Copy cumulative receive and error counters atomically with respect to the
+ * IRQ handler. Counters survive flush but reset on the next prepare. */
+int pl011_rx_counters(const struct pl011_rx_s *rx,
+                      struct pl011_rx_counters_s *counters);
 
 /* Discard bytes already in the software ring and receiver FIFO and clear a
  * latched receive error. The caller owns the configured PL011 and guarantees

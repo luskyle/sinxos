@@ -59,8 +59,17 @@ static unsigned int g_unregister_calls;
 static unsigned int g_recover_unregister_calls;
 static unsigned int g_signal_calls;
 static unsigned int g_tx_signal_calls;
+static unsigned int g_modem_signal_calls;
 static unsigned int g_tx_arm_calls;
 static unsigned int g_tx_disarm_calls;
+static unsigned int g_rx_modem_status_calls;
+static unsigned int g_rx_modem_wait_calls;
+static unsigned int g_rx_modem_cancel_calls;
+static unsigned int g_rx_modem_counters_calls;
+static int g_rx_modem_wait_result;
+static int g_rx_modem_cancel_result;
+static int g_rx_modem_counters_result;
+static struct raspi4b_uart_rx_counters_s g_rx_modem_counters;
 static int g_notify_error;
 static int g_signal_error;
 static int g_tx_signal_error;
@@ -345,7 +354,7 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
 {
   assert(rx != NULL && config != NULL && config->board != NULL &&
          config->irq == &g_manager.irq && config->notify != NULL &&
-         config->tx_notify != NULL);
+         config->tx_notify != NULL && config->modem_notify != NULL);
   unsigned int index = slot_index(config->argument);
   if (g_rx_init_error[index] < 0) return g_rx_init_error[index];
   memset(rx, 0, sizeof(*rx));
@@ -356,6 +365,8 @@ int raspi4b_uart_rx_initialize(struct raspi4b_uart_rx_s *rx,
   rx->receiver.arg = config->argument;
   rx->tx_notify = config->tx_notify;
   rx->tx_argument = config->tx_argument;
+  rx->modem_notify = config->modem_notify;
+  rx->modem_argument = config->modem_argument;
   log_event('a');
   return 0;
 }
@@ -443,6 +454,48 @@ int raspi4b_uart_rx_tx_disarm(struct raspi4b_uart_rx_s *rx)
   return 0;
 }
 
+int raspi4b_uart_rx_modem_status(struct raspi4b_uart_rx_s *rx,
+                                 struct pl011_uart_modem_s *modem)
+{
+  assert(rx != NULL && rx->started && modem != NULL);
+  g_rx_modem_status_calls++;
+  return raspi4b_uart_board_modem_status(rx->board, modem);
+}
+
+int raspi4b_uart_rx_modem_arm(struct raspi4b_uart_rx_s *rx,
+                              struct pl011_uart_modem_s *modem)
+{
+  assert(rx != NULL && rx->started && modem != NULL);
+  g_rx_modem_wait_calls++;
+  if (g_rx_modem_wait_result < 0)
+    {
+      rx->fault = true;
+      return g_rx_modem_wait_result;
+    }
+  rx->modem_waiting = g_rx_modem_wait_result > 0;
+  modem->cts = true;
+  return g_rx_modem_wait_result;
+}
+
+int raspi4b_uart_rx_modem_disarm(struct raspi4b_uart_rx_s *rx)
+{
+  assert(rx != NULL);
+  g_rx_modem_cancel_calls++;
+  if (g_rx_modem_cancel_result < 0) return g_rx_modem_cancel_result;
+  rx->modem_waiting = false;
+  return 0;
+}
+
+int raspi4b_uart_rx_counters(struct raspi4b_uart_rx_s *rx,
+                             struct raspi4b_uart_rx_counters_s *counters)
+{
+  assert(rx != NULL && counters != NULL);
+  g_rx_modem_counters_calls++;
+  if (g_rx_modem_counters_result < 0) return g_rx_modem_counters_result;
+  *counters = g_rx_modem_counters;
+  return 0;
+}
+
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
 {
   unsigned int index = slot_index(rx->receiver.arg);
@@ -518,6 +571,13 @@ int pl011_uart_dev_tx_signal(struct pl011_uart_dev_s *dev)
   return g_tx_signal_error;
 }
 
+int pl011_uart_dev_modem_signal(struct pl011_uart_dev_s *dev)
+{
+  assert(dev != NULL && dev->identity == dev && dev->registered);
+  g_modem_signal_calls++;
+  return 0;
+}
+
 static int notify(void *argument)
 {
   assert(argument == (void *)0x1234u);
@@ -572,8 +632,17 @@ static void reset(void)
   g_recover_unregister_calls = 0;
   g_signal_calls = 0;
   g_tx_signal_calls = 0;
+  g_modem_signal_calls = 0;
   g_tx_arm_calls = 0;
   g_tx_disarm_calls = 0;
+  g_rx_modem_status_calls = 0;
+  g_rx_modem_wait_calls = 0;
+  g_rx_modem_cancel_calls = 0;
+  g_rx_modem_counters_calls = 0;
+  g_rx_modem_wait_result = 1;
+  g_rx_modem_cancel_result = 0;
+  g_rx_modem_counters_result = 0;
+  memset(&g_rx_modem_counters, 0, sizeof(g_rx_modem_counters));
   g_notify_error = 0;
   g_signal_error = 0;
   g_tx_signal_error = 0;
@@ -717,6 +786,44 @@ int main(void)
   g_manager.irq.fault = false;
   g_board_modem_result = 0;
   g_board_set_rts_result = 0;
+  assert(g_ops[0].modem_wait != NULL &&
+         g_ops[0].modem_cancel != NULL &&
+         g_ops[0].modem_counters != NULL);
+  assert(g_manager.slots[0].rx.modem_notify(
+           g_manager.slots[0].rx.modem_argument) == 0 &&
+         g_modem_signal_calls == 1u);
+  g_board_modem = (struct pl011_uart_modem_s){ true, false, true };
+  assert(g_ops[0].modem_wait(g_ops[0].context, &modem) == 1 &&
+         modem.cts && g_rx_modem_wait_calls == 1u &&
+         g_manager.slots[0].rx.modem_waiting);
+  g_rx_modem_wait_result = 0;
+  assert(g_ops[0].modem_wait(g_ops[0].context, &modem) == 0 &&
+         g_rx_modem_wait_calls == 2u);
+  g_rx_modem_wait_result = -EIO;
+  assert(g_ops[0].modem_wait(g_ops[0].context, &modem) == -EUCLEAN);
+  g_rx_modem_wait_result = 1;
+  g_manager.slots[0].rx.fault = false;
+  assert(g_ops[0].modem_cancel(g_ops[0].context) == 0 &&
+         g_rx_modem_cancel_calls == 1u &&
+         !g_manager.slots[0].rx.modem_waiting);
+  g_rx_modem_cancel_result = -EIO;
+  g_manager.slots[0].rx.fault = true;
+  assert(g_ops[0].modem_cancel(g_ops[0].context) == -EUCLEAN);
+  g_rx_modem_cancel_result = 0;
+  g_manager.slots[0].rx.fault = false;
+  g_rx_modem_counters =
+    (struct raspi4b_uart_rx_counters_s){ 7, 11, 1, 2, 3, 4, 5 };
+  struct pl011_uart_dev_counters_s lower_counts = { 0 };
+  assert(g_ops[0].modem_counters(g_ops[0].context, &lower_counts) == 0 &&
+         g_rx_modem_counters_calls == 1u &&
+         lower_counts.cts == 7 && lower_counts.rx == 11 &&
+         lower_counts.frame == 1 && lower_counts.overrun == 2 &&
+         lower_counts.parity == 3 && lower_counts.brk == 4 &&
+         lower_counts.buf_overrun == 5);
+  g_rx_modem_counters_result = -ENOTSUP;
+  assert(g_ops[0].modem_counters(g_ops[0].context,
+           &lower_counts) == -ENOTSUP);
+  g_rx_modem_counters_result = 0;
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&
          g_board_flush_calls == 1);
   assert(g_ops[0].ready(g_ops[0].context) == 0);

@@ -3030,3 +3030,20 @@ ELF的`nm -u`均为空，编译记录897个唯一源文件。尚无真实排针�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-arm64`，
 反向控制
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。
+
+PL011 modem变化等待与计数回归（2026-12-22）：`test_pl011_rx.c`增加临界区
+计数快照、四类DR错误、软件环溢出和flush不擦计数的模型断言；
+`test_uart_rx_irq.c`覆盖四针路线校验、未启动/中断上下文、重复arm、CTS
+采样到开CTSMIM窗口内翻转、TX与modem共享掩码、双向独立disarm、CTS事件
+分别通知、停止清理、错误分类、跨启停累计及通知失败后的owner恢复；
+`test_pl011_uart_dev.c`覆盖`TIOCMIWAIT`位掩码、配置超时、EINTR、arm即时
+变化、超时瞬间变化、信号量无等待者不投递、TX与modem等待者关闭/ioctl隔离、
+取消失败、计数饱和和`TIOCGICOUNT`的Linux兼容布局；`test_uart_manager.c`覆盖
+四个新bridge回调及故障传播。34份反向控制全部编译成功并由断言拒绝；完整
+serial/video回归和Pi 4B配置隔离通过。真实BSP ARM64普通镜像与强制6个新API
+ELF均无未解析符号，普通镜像保留CTS共享处理、通知与设备ioctl路径。
+尚无真实四针接线、GIC153 CTS边沿、快速多翻转或长时间并发等待验收，
+`hardware_verified=false`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-arm64`，
+反向控制位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-modem-wait-20261222-reverse`。
