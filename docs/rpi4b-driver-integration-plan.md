@@ -2381,3 +2381,28 @@ ELF/raw SHA-256为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-20261222-arm64`。
 下一步接入受控overlay真机验证并把同一网格能力扩展到多slice/非IDR；tile尚无
 真机运行结果，`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC多slice WPP作业：slice解析器接受非首独立IDR
+I-slice，读取IRAP no_output位、可选dependent flag和固定宽度
+`slice_segment_address`，拒绝dependent、零地址和越界地址。新增picture计数/
+追加API接受1..17个按CTB行对齐且地址递增的独立slice，逐片验证entry points等于
+本片行数减一，并在任何命令或bounce游标变化前预检全部NAL、直接DMA或bounce
+范围与总容量。命令按Linux `wpp_end_previous_slice`/`wpp_decode_slice`顺序：
+后一片前补齐前片行项、最终pause（宽度>2）及前片STATUS；每片写位流4条、概率
+40条、带`slice-id<<8`的slice消息块、SPS0/SPS1/PPS/SLICESTART及15条初始WPP
+项。最后一片补齐余下行、pause并写图像末状态；晚期flush/append失败回滚已发布
+命令数和bounce游标。runner新增`prepare_picture`接入同一phase1→phase2状态机。
+x265 WPP+`slices=2`的159字节256×256夹具两个IDR_N_LP地址为0/8、各1个entry
+point，SHA-256为
+`dde8af419b3aaa7709753647070ba89de6202aa9dbc1638044934c77ece4c538`，精确生成
+152条命令。新增13份解析/构造反向控制使RPiVid累计124份；完整媒体/GPU/配置/
+冒烟回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
+`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` 与
+`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`；解码
+874源文件为
+`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` 与
+`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`；
+默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`。
+下一步扩展tile多slice、任意CTB起点及非IDR/参考帧；多slice仍无真机运行结果，
+`hardware_verified=false`。

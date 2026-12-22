@@ -275,13 +275,15 @@ No device has consumed the PPS (`hardware_verified=false`).
 
 ## Baseline IDR I-slice header parser
 
-`bcm2711_rpivid_hevc_slice.c` parses an independent first-picture IDR_W_RADL or
-IDR_N_LP I-slice against the parsed SPS/PPS. It validates NAL/PPS association,
+`bcm2711_rpivid_hevc_slice.c` parses an independent IDR_W_RADL or IDR_N_LP
+I-slice against the parsed SPS/PPS. First slices record address zero; a later
+slice consumes the IRAP no-output bit, optional dependent flag and the
+fixed-width `slice_segment_address`. It validates NAL/PPS association,
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
-header bits must be followed by slice data; output records its byte offset and
-NAL bit size. Dependent, non-first, non-IDR, non-I and extension-bearing slices
-are rejected without publishing.
+header bits must be followed by slice data; output records its byte offset,
+segment address and NAL bit size. Dependent, non-IDR, non-I and
+extension-bearing slices are rejected without publishing.
 
 ASan/UBSan checks IDR_W_RADL/IDR_N_LP, entry points, output/colour-plane fields,
 limits, alignment and truncation. Seven slice mutations are rejected, bringing
@@ -388,8 +390,54 @@ command evidence ELF/raw SHA-256 is
 `ae667721d5b519844455bbd94d521c646875896f0d64800d588a6a2b7773b101`.
 Default hardware/QEMU images have no RPiVid symbols and all four ELFs have no
 unresolved symbols. Evidence:
-`/media/luskyle/DATA/sinxs-evidence-archive/sinxos-rpivid-tile-20261222-arm64`.
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-20261222-arm64`.
 The fixture and tile planner have not run on a Pi 4B (`hardware_verified=false`).
+
+## Multi-slice WPP IDR pictures
+
+`bcm2711_rpivid_hevc_picture_command_count()` and
+`bcm2711_rpivid_hevc_picture_append()` assemble a picture from one to 17
+independent IDR I-slices whose raster segment addresses begin at successive
+CTB rows. The first slice must start at row zero; every later slice must be
+non-first, have a strictly increasing row-aligned address, and carry exactly
+its row span minus one entry-point offset. NAL headers, all DMA/bounce ranges,
+bounce capacity and total command capacity are preflighted before any command
+or bounce cursor changes.
+
+The command order follows Linux `wpp_end_previous_slice` and
+`wpp_decode_slice`. Before a later slice, entries are filled through the final
+row of the previous slice using that slice's QP and SAO state; widths above two
+CTBs add the final pause and the boundary writes the previous-slice status.
+Each slice then emits four bitstream commands, 40 probability commands, the
+slice-message block with `slice-id<<8`, SPS0/SPS1/PPS/SLICESTART for its row, and
+the 15-command initial WPP entry. The final slice fills remaining rows, pauses
+when required and writes the picture-end status. A late flush or append
+failure restores the published command count and bounce cursor.
+
+The job runner exposes `bcm2711_rpivid_hevc_job_prepare_picture()` with the
+same phase-1/phase-2 state machine.
+`tests/media/fixtures/rpivid_x265_slices_wpp_idr_256x256.h265` is a 159-byte
+x265 stream generated with WPP and `slices=2`; its two IDR_N_LP NALs start at
+CTB addresses 0 and 8, each with one entry-point offset. The job contains 152
+commands and has SHA-256
+`dde8af419b3aaa7709753647070ba89de6202aa9dbc1638044934c77ece4c538`.
+
+ASan/UBSan checks the exact cross-slice order, per-slice QP/SAO and slice-id,
+both bitstreams and probability reloads, invalid row alignment/address/entry
+point counts, direct and bounce range failures, late provider rollback and
+runner phase-1→phase-2 completion. Thirteen new parser/builder mutations are
+rejected, bringing RPiVid to 124 reverse controls. The 869-file command
+evidence ELF/raw SHA-256 is
+`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` /
+`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`; the
+874-file decode evidence is
+`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` /
+`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`.
+Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
+zero unresolved symbols. Evidence:
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`.
+Dependent slices, non-row-aligned boundaries, multi-slice tile grids and
+non-IDR pictures remain unsupported (`hardware_verified=false`).
 
 ## Bounded phase-2 output controller
 

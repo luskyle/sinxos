@@ -53,6 +53,12 @@ int bcm2711_rpivid_hevc_job_prepare(
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   const uint8_t *nal, uint64_t dma_address, uint32_t column_bytes);
+int bcm2711_rpivid_hevc_job_prepare_picture(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_packet_s *packets,
+  uint32_t slice_count, uint32_t column_bytes);
 int bcm2711_rpivid_hevc_job_submit(
   struct bcm2711_rpivid_hevc_job_runner_s *runner,
   const struct bcm2711_rpivid_irq_s *irq);

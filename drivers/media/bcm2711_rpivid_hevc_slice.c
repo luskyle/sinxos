@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Baseline slice_segment_header parser following ITU-T H.265 7.3.6.1 for
- * independent IDR I-slices. Syntax outside this decoder subset is rejected.
+ * independent IDR I-slices. Dependent slices and syntax outside this decoder
+ * subset are rejected.
  ****************************************************************************/
 
 #include "sinxos/errno.h"
@@ -174,6 +175,13 @@ static int rpivid_slice_parse_header(
   uint64_t value;
   uint32_t ue;
   uint32_t offset_len;
+  uint32_t address_bits;
+  uint32_t ctb_columns;
+  uint32_t ctb_rows;
+  uint32_t ctb_count;
+  uint32_t ctb_size;
+  uint64_t wide_columns;
+  uint64_t wide_rows;
   bool bit;
   unsigned int index;
   int ret;
@@ -183,12 +191,10 @@ static int rpivid_slice_parse_header(
   reader.size = nal_size - 2;
 
   ret = rpivid_slice_bit(&reader, &slice->first_slice_segment_in_pic);
-  if (ret == 0 && !slice->first_slice_segment_in_pic)
-    {
-      return -ENOTSUP;
-    }
   if (ret == 0)
     {
+      /* Both accepted IDR NAL types are IRAP and carry this bit even for a
+       * subsequent slice segment in the picture. */
       ret = rpivid_slice_bit(&reader, &slice->no_output_of_prior_pics);
     }
   if (ret == 0)
@@ -204,6 +210,70 @@ static int rpivid_slice_parse_header(
       return -EINVAL;
     }
   slice->pps_id = (uint8_t)ue;
+
+  if (!slice->first_slice_segment_in_pic)
+    {
+      if (pps->dependent_slice_segments_enabled)
+        {
+          ret = rpivid_slice_bit(&reader, &bit);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          if (bit)
+            {
+              return -ENOTSUP;
+            }
+        }
+      if (sps->log2_ctb_size < 3 || sps->log2_ctb_size > 6)
+        {
+          return -EINVAL;
+        }
+      ctb_size = 1u << sps->log2_ctb_size;
+      wide_columns = ((uint64_t)sps->width + ctb_size - 1u) >>
+                     sps->log2_ctb_size;
+      wide_rows = ((uint64_t)sps->height + ctb_size - 1u) >>
+                  sps->log2_ctb_size;
+      if (wide_columns == 0 || wide_rows == 0 ||
+          wide_columns > UINT32_MAX || wide_rows > UINT32_MAX)
+        {
+          return -EINVAL;
+        }
+      ctb_columns = (uint32_t)wide_columns;
+      ctb_rows = (uint32_t)wide_rows;
+      if (ctb_columns > UINT32_MAX / ctb_rows)
+        {
+          return -EINVAL;
+        }
+      ctb_count = ctb_columns * ctb_rows;
+      if (ctb_count <= 1u)
+        {
+          return -EINVAL;
+        }
+      address_bits = 0;
+      for (uint32_t probe = ctb_count - 1u; probe != 0; probe >>= 1)
+        {
+          address_bits++;
+        }
+      if (address_bits > 32u)
+        {
+          return -ERANGE;
+        }
+      ret = rpivid_slice_bits(&reader, address_bits, &value);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (value == 0 || value >= ctb_count)
+        {
+          return -ERANGE;
+        }
+      slice->slice_segment_address = (uint32_t)value;
+    }
+  else
+    {
+      slice->slice_segment_address = 0;
+    }
 
   for (index = 0; index < pps->num_extra_slice_header_bits; index++)
     {

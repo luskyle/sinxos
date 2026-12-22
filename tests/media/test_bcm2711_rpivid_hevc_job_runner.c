@@ -183,13 +183,15 @@ int main(void)
   struct bcm2711_rpivid_hevc_slice_s slice;
   struct bcm2711_rpivid_buffers_config_s config =
   {
-    512, 4096, 4096, 4096, 12288, 256
+    1024, 4096, 4096, 4096, 24576, 512
   };
   struct bcm2711_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_phase1_s phase1;
   struct bcm2711_rpivid_phase2_s phase2;
   struct bcm2711_rpivid_hevc_job_runner_s runner;
   struct bcm2711_rpivid_irq_s irq;
+  struct bcm2711_rpivid_hevc_slice_s second_slice;
+  struct bcm2711_rpivid_hevc_slice_packet_s packets[2];
   struct fake_s fake;
 
   memset(&fake, 0, sizeof(fake));
@@ -261,6 +263,40 @@ int main(void)
   fake.fail_write = -1;
   assert(bcm2711_rpivid_hevc_job_recover_close(&runner) == 0 &&
          runner.identity == NULL);
+
+  init_controllers(&phase1, &phase2, &fake);
+  sps.height = 128;
+  pps.entropy_coding_sync_enabled = true;
+  second_slice = slice;
+  second_slice.first_slice_segment_in_pic = false;
+  second_slice.slice_segment_address = 1;
+  packets[0].slice = &slice;
+  packets[0].nal = g_slice;
+  packets[0].dma_address = 0;
+  packets[1].slice = &second_slice;
+  packets[1].nal = g_slice;
+  packets[1].dma_address = 0;
+  assert(bcm2711_rpivid_hevc_job_initialize(&runner, &buffers, &phase1,
+                                               &phase2) == 0);
+  assert(bcm2711_rpivid_hevc_job_prepare_picture(
+           &runner, &sps, &pps, packets, 2, 192) == 0 &&
+         runner.state == BCM2711_RPIVID_JOB_PREPARED &&
+         runner.command.count == 120 && runner.phase1_plan.cmd_count == 120 &&
+         runner.phase2_plan.count == 80 && runner.phase2_plan.num_rows == 2 &&
+         runner.bounce.used == 128);
+  assert(bcm2711_rpivid_hevc_job_submit(&runner, &irq) == 0 &&
+         runner.state == BCM2711_RPIVID_JOB_PHASE1);
+  irq.active1_dispatches++;
+  fake.cfstatus = 120;
+  fake.cfnum = 120;
+  assert(bcm2711_rpivid_hevc_job_poll(&runner) == -EAGAIN &&
+         runner.state == BCM2711_RPIVID_JOB_PHASE2);
+  irq.active2_dispatches++;
+  assert(bcm2711_rpivid_hevc_job_poll(&runner) == 1 &&
+         runner.state == BCM2711_RPIVID_JOB_DONE &&
+         bcm2711_rpivid_hevc_job_close(&runner) == 0);
+  sps.height = 64;
+  pps.entropy_coding_sync_enabled = false;
 
   init_controllers(&phase1, &phase2, &fake);
   assert(bcm2711_rpivid_hevc_job_initialize(&runner, &buffers, &phase1,

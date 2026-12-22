@@ -107,6 +107,21 @@ PY
 "${tmp}/rpivid-hevc-wpp" \
   "${root}/tests/media/fixtures/rpivid_x265_wpp_idr_256x256.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_multislice_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-multislice"
+"${tmp}/rpivid-hevc-multislice" \
+  "${root}/tests/media/fixtures/rpivid_x265_slices_wpp_idr_256x256.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_stream.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
@@ -719,6 +734,28 @@ mutations = {
         "  if (reader.position >= reader.size)",
         "  if (reader.position > reader.size)",
     ),
+    "accept-dependent-slice": (
+        "          if (bit)\n"
+        "            {\n"
+        "              return -ENOTSUP;\n"
+        "            }",
+        "          if (false)\n"
+        "            {\n"
+        "              return -ENOTSUP;\n"
+        "            }",
+    ),
+    "accept-zero-slice-address": (
+        "      if (value == 0 || value >= ctb_count)",
+        "      if (value >= ctb_count)",
+    ),
+    "accept-overflow-slice-address": (
+        "      if (value == 0 || value >= ctb_count)",
+        "      if (value == 0)",
+    ),
+    "wrong-slice-address-width": (
+        "          address_bits++;",
+        "          address_bits += 2u;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -726,7 +763,9 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   accept-p-slice accept-too-many-entry-points ignore-alignment-stop \
-  accept-empty-slice-data; do
+  accept-empty-slice-data accept-dependent-slice \
+  accept-zero-slice-address accept-overflow-slice-address \
+  wrong-slice-address-width; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_slice.c" \
     "${tmp}/rpivid-hevc-slice-${mutation}.c" \
     "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
@@ -735,6 +774,90 @@ for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   if ! expect_assert_failure "${tmp}/rpivid-hevc-slice-${mutation}" \
        "${tmp}/rpivid-hevc-slice-${mutation}.log"; then
     printf 'RPiVid HEVC slice reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "multi-wrong-slice-id": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "                 3u | (slice_index << 8));",
+        "  (void)slice_index;\n"
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
+        "                 3u);",
+    ),
+    "multi-wrong-slicestart": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART,\n"
+        "                 state->start_row << 16);",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART,\n"
+        "                 0u);",
+    ),
+    "multi-wrong-tileend": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILEEND,\n"
+        "                 end_x | (state->start_row << 16));",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILEEND,\n"
+        "                 end_x);",
+    ),
+    "multi-wrong-control": (
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,\n"
+        "                 state->start_row << 16);",
+        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,\n"
+        "                 0u);",
+    ),
+    "multi-accept-nonrow-slice": (
+        "      if (slice->first_slice_segment_in_pic ||\n"
+        "              address >= ctb_count || (address % width) != 0)",
+        "      if (slice->first_slice_segment_in_pic || address >= ctb_count)",
+    ),
+    "multi-accept-missing-entry-points": (
+        "      if (slice->num_entry_point_offsets != states[index].row_count - 1u)",
+        "      if (slice->num_entry_point_offsets > states[index].row_count - 1u)",
+    ),
+    "multi-wrong-final-status": (
+        "  entry.value = 1u | ((frame->ctb_width - 1u) << 5) |\n"
+        "                ((frame->ctb_height - 1u) << 18);",
+        "  entry.value = 1u | ((frame->ctb_height - 1u) << 18);",
+    ),
+    "multi-drop-rollback": (
+        "  command->count = original_count;",
+        "  (void)original_count;",
+    ),
+    "multi-wrong-boundary-status": (
+        "  entries[count++].value = 1u | (end_x << 5) | (end_row << 18);",
+        "  entries[count++].value = 2u | (end_x << 5) | (end_row << 18);",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in multi-wrong-slice-id multi-wrong-slicestart \
+  multi-wrong-tileend multi-wrong-control multi-accept-nonrow-slice \
+  multi-accept-missing-entry-points multi-wrong-final-status \
+  multi-drop-rollback multi-wrong-boundary-status; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_multislice_stream.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_slices_wpp_idr_256x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC multi-slice reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -781,8 +904,8 @@ mutations = {
     ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
-    (out / f"rpivid-hevc-job-{name}.c").write_text(source.replace(old, new, 1))
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-hevc-job-{name}.c").write_text(source.replace(old, new))
 PY
 for mutation in wrong-sps0-min-cb wrong-i-slice-message \
   omit-bitdepth-qp-offset wrong-tile-end wrong-mode-bottom-bit \
@@ -1139,7 +1262,7 @@ mutations = {
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) >= 1, (name, source.count(old))
-    (out / f"rpivid-runner-{name}.c").write_text(source.replace(old, new, 1))
+    (out / f"rpivid-runner-{name}.c").write_text(source.replace(old, new))
 PY
 for mutation in skip-phase1-state drop-poll-fault-latch skip-output-invalidate \
   wrong-done-state omit-phase1-finish omit-failed-prepare-cleanup \
@@ -1335,4 +1458,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/TILE/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/MULTISLICE/TILE/runner/real-stream and resource host tests passed.\n'

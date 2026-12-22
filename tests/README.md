@@ -2408,6 +2408,27 @@ QEMU四组ARM64 evidence通过。命令869源文件ELF/raw SHA-256为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-wpp-20261222-arm64`；
 WPP尚未在真机提交，`hardware_verified=false`。
 
+BCM2711 RPiVid HEVC多slice WPP回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_slice.c`扩展验证非首独立IDR I-slice的IRAP
+no-output、dependent flag、固定宽度CTB地址、零/越界地址拒绝和原子失败；
+`test_bcm2711_rpivid_hevc_multislice_stream.c`读取159字节x265 WPP+
+`slices=2`夹具（SHA-256
+`dde8af419b3aaa7709753647070ba89de6202aa9dbc1638044934c77ece4c538`），确认两个
+IDR_N_LP地址为0/8、各1个entry point，逐项核对152条命令的跨片收尾、最终pause、
+前片STATUS、第二片概率重载、`slice-id=1`及runner两级完成。测试还覆盖非行对齐
+地址、首片标志、entry points、QP、unsupported模式、命令/bounce预检、晚期flush
+回滚和直接DMA越界。13份新增解析/构造反向控制使RPiVid累计124份；完整媒体/
+GPU/配置/冒烟回归及命令、解码、默认真机、QEMU四组ARM64 evidence通过。
+命令869源文件ELF/raw SHA-256为
+`18404f99267b2812f6e649a92b15070651ac642f805fa300ff4636c4ca3d9b04` 与
+`c6bcad4517b71e5359e8f43c761d772d76c2d52fee42aa0b093f05c8584a7444`；解码874
+源文件为
+`032d29f9ded65b15bdff11734bd526e070c47e2db49ce1be958dc7920b62033a` 与
+`08755f447b9177893e8684d906ad7b5a5f84fee9035b74bb88c9532e64b73a7d`；
+默认真机/QEMU各834源文件且无RPiVid符号，四个ELF均无未解析符号。证据归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`；
+多slice WPP尚未在真机提交，`hardware_verified=false`。
+
 BCM2711 RPiVid HEVC平面tile网格回归（2026-12-22）：
 `test_bcm2711_rpivid_hevc_tile_stream.c`读取Kvazaar 2.3.2生成的351字节
 512x256、CTB64、2x2均匀tile IDR夹具（SHA-256

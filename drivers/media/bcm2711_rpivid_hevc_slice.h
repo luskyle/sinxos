@@ -23,6 +23,7 @@ struct bcm2711_rpivid_hevc_slice_s
   bool first_slice_segment_in_pic;
   bool no_output_of_prior_pics;
   uint8_t pps_id;
+  uint32_t slice_segment_address;
   uint16_t reserved_header_bits;
   uint8_t slice_type;
   bool output_flag;
@@ -43,9 +44,11 @@ struct bcm2711_rpivid_hevc_slice_s
   uint64_t bit_size;
 };
 
-/* Parse an independent first-picture IDR_W_RADL/IDR_N_LP I-slice header.
- * The PPS/SPS already parsed controls header syntax. Byte alignment is exact,
- * at least one slice-data byte must follow, and failures publish nothing. */
+/* Parse an independent IDR_W_RADL/IDR_N_LP I-slice header, including the fixed
+ * width slice_segment_address for subsequent slices. Dependent slices remain
+ * unsupported. The parsed PPS/SPS controls header syntax, byte alignment is
+ * exact, at least one slice-data byte must follow, and failures publish
+ * nothing. */
 int bcm2711_rpivid_hevc_slice_parse(
   const uint8_t *nal, size_t nal_size,
   const struct bcm2711_rpivid_hevc_sps_s *sps,

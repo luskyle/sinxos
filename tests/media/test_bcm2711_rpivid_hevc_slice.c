@@ -31,6 +31,8 @@ struct slice_config_s
   bool first_slice;
   bool no_output_prior;
   uint32_t pps_id;
+  bool dependent;
+  uint32_t slice_address;
   uint32_t reserved_bits;
   uint32_t slice_type;
   bool output_flag;
@@ -109,6 +111,22 @@ static void default_slice(struct slice_config_s *c)
   c->include_data = true;
 }
 
+static uint32_t slice_address_bits(
+  const struct bcm2711_rpivid_hevc_sps_s *sps)
+{
+  uint32_t ctb_size = 1u << sps->log2_ctb_size;
+  uint32_t columns = (sps->width + ctb_size - 1u) >> sps->log2_ctb_size;
+  uint32_t rows = (sps->height + ctb_size - 1u) >> sps->log2_ctb_size;
+  uint32_t ctbs = columns * rows;
+  uint32_t bits = 0;
+
+  for (uint32_t probe = ctbs - 1u; probe != 0; probe >>= 1)
+    {
+      bits++;
+    }
+  return bits;
+}
+
 static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
                           const struct bcm2711_rpivid_hevc_sps_s *sps,
                           const struct bcm2711_rpivid_hevc_pps_s *pps)
@@ -126,74 +144,74 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
   ue(&w, c->pps_id);
   if (!c->first_slice)
     {
-      /* Only a byte-aligned NAL is needed for the rejection test. */
-      while (w.bits % 8u != 0)
+      if (pps->dependent_slice_segments_enabled)
         {
-          bit(&w, false);
+          bit(&w, c->dependent);
+        }
+      if (!c->dependent || c->slice_address != 0)
+        {
+          bits(&w, slice_address_bits(sps), c->slice_address);
         }
     }
-  else
+  bits(&w, pps->num_extra_slice_header_bits, c->reserved_bits);
+  ue(&w, c->slice_type);
+  if (pps->output_flag_present)
     {
-      bits(&w, pps->num_extra_slice_header_bits, c->reserved_bits);
-      ue(&w, c->slice_type);
-      if (pps->output_flag_present)
+      bit(&w, c->output_flag);
+    }
+  if (sps->separate_colour_plane)
+    {
+      bits(&w, 2, c->colour_plane_id);
+    }
+  if (sps->sample_adaptive_offset_enabled)
+    {
+      bit(&w, c->sao_luma);
+      if (sps->chroma_format_idc != 0)
         {
-          bit(&w, c->output_flag);
+          bit(&w, c->sao_chroma);
         }
-      if (sps->separate_colour_plane)
+    }
+  if (c->slice_type == 2)
+    {
+      se(&w, c->qp_delta);
+      if (pps->slice_chroma_qp_offsets_present)
         {
-          bits(&w, 2, c->colour_plane_id);
+          se(&w, c->cb_qp);
+          se(&w, c->cr_qp);
         }
-      if (sps->sample_adaptive_offset_enabled)
+      if (pps->deblocking_filter_override_enabled)
         {
-          bit(&w, c->sao_luma);
-          if (sps->chroma_format_idc != 0)
-            {
-              bit(&w, c->sao_chroma);
-            }
+          bit(&w, c->deblock_disabled);
         }
-      if (c->slice_type == 2)
+      if (!(pps->deblocking_filter_override_enabled ?
+            c->deblock_disabled : pps->deblocking_filter_disabled))
         {
-          se(&w, c->qp_delta);
-          if (pps->slice_chroma_qp_offsets_present)
+          se(&w, c->beta);
+          se(&w, c->tc);
+        }
+      if (pps->loop_filter_across_slices_enabled &&
+          (c->sao_luma || c->sao_chroma || !c->deblock_disabled))
+        {
+          bit(&w, c->loop_filter);
+        }
+      if (pps->tiles_enabled || pps->entropy_coding_sync_enabled)
+        {
+          ue(&w, c->entry_points);
+          if (c->entry_points != 0)
             {
-              se(&w, c->cb_qp);
-              se(&w, c->cr_qp);
-            }
-          if (pps->deblocking_filter_override_enabled)
-            {
-              bit(&w, c->deblock_disabled);
-            }
-          if (!(pps->deblocking_filter_override_enabled ?
-                c->deblock_disabled : pps->deblocking_filter_disabled))
-            {
-              se(&w, c->beta);
-              se(&w, c->tc);
-            }
-          if (pps->loop_filter_across_slices_enabled &&
-              (c->sao_luma || c->sao_chroma || !c->deblock_disabled))
-            {
-              bit(&w, c->loop_filter);
-            }
-          if (pps->tiles_enabled || pps->entropy_coding_sync_enabled)
-            {
-              ue(&w, c->entry_points);
-              if (c->entry_points != 0)
+              ue(&w, c->entry_len_minus1);
+              for (uint32_t i = 0; i < c->entry_points; i++)
                 {
-                  ue(&w, c->entry_len_minus1);
-                  for (uint32_t i = 0; i < c->entry_points; i++)
-                    {
-                      bits(&w, c->entry_len_minus1 + 1u,
-                           i == 0 ? c->entry0 : c->entry1);
-                    }
+                  bits(&w, c->entry_len_minus1 + 1u,
+                       i == 0 ? c->entry0 : c->entry1);
                 }
             }
         }
-      bit(&w, c->alignment_stop);
-      while (w.bits % 8u != 0)
-        {
-          bit(&w, false);
-        }
+    }
+  bit(&w, c->alignment_stop);
+  while (w.bits % 8u != 0)
+    {
+      bit(&w, false);
     }
   header_bits = (uint32_t)w.bits;
   header_bytes = w.bits / 8u;
@@ -249,6 +267,7 @@ int main(void)
   assert(slice.nal_unit_type == 19 && slice.layer_id == 0 &&
          slice.temporal_id_plus1 == 1 && slice.first_slice_segment_in_pic &&
          !slice.no_output_of_prior_pics && slice.pps_id == 0 &&
+         slice.slice_segment_address == 0 &&
          slice.reserved_header_bits == 2 && slice.slice_type == 2 &&
          !slice.output_flag && slice.colour_plane_id == 0 &&
          slice.sao_luma && slice.sao_chroma && slice.cb_qp_offset == -1 &&
@@ -276,6 +295,29 @@ int main(void)
          slice.entry_point_offset_minus1[0] == 5 &&
          slice.entry_point_offset_minus1[1] == 9);
 
+  sps.width = 192;
+  sps.height = 256;
+  pps.dependent_slice_segments_enabled = true;
+  default_slice(&config);
+  config.first_slice = false;
+  config.no_output_prior = true;
+  config.slice_address = 8;
+  config.entry_points = 1;
+  config.entry_len_minus1 = 2;
+  config.entry0 = 3;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(!slice.first_slice_segment_in_pic &&
+         slice.no_output_of_prior_pics &&
+         slice.slice_segment_address == 8 &&
+         slice.num_entry_point_offsets == 1 &&
+         slice.entry_point_offset_minus1[0] == 3);
+  config.dependent = true;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
+         -ENOTSUP);
+  pps.dependent_slice_segments_enabled = false;
+
   sps.separate_colour_plane = true;
   pps.output_flag_present = true;
   default_slice(&config);
@@ -299,7 +341,10 @@ int main(void)
     }                                                                         \
   while (0)
 
-  REJECT_SLICE(config.first_slice = false, -ENOTSUP);
+  REJECT_SLICE(config.first_slice = false; config.slice_address = 0,
+               -ERANGE);
+  REJECT_SLICE(config.first_slice = false; config.slice_address = 15,
+               -ERANGE);
   REJECT_SLICE(config.slice_type = 1, -ENOTSUP);
   REJECT_SLICE(config.pps_id = 1, -EINVAL);
   REJECT_SLICE(config.qp_delta = 29, -ERANGE);
