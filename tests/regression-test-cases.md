@@ -869,3 +869,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-013 | A/H | 新增默认关闭的Pi 4B捕获字符设备绑定：逐帧start_pool→wait→take→stop后发布USER缓冲，stop/恢复先关闭硬件再归还帧，并按Unicam→模式→capture顺序可重试重建部分恢复；5场景/5反向控制、281总场景/40反向控制、ARM64 876对象及完整强制ELF零未解析通过；未注册boot节点或真机验收，`hardware_verified=false`。 |
 | CSI-014 | A/H | 新增默认关闭的Pi 4B摄像头捕获服务：先校验资源CSI索引、分配并对齐32位恒等DMA工作区，再执行probe识别/配置、固定池、绑定与`/dev/camera0`注册；正常关闭和可重试恢复保留未清理对象并延迟释放DMA内存，字符层新增无fd恢复API。5场景/6突变、291总场景/46反向控制、ARM64 877对象及强制ELF零未解析；尚无boot入口或真机验收，`hardware_verified=false`。 |
 | CSI-015 | H | 新增默认关闭的`RASPI4B_CAMERA_CAPTURE_BOOT`/`--camera-boot`：服务支持从overlay自动选CSI；late init在PM/固件初始化后注册`/dev/camera0`但不自动stream，脚本补齐依赖并拒绝QEMU。291场景/47反向控制、专用875单元镜像零未解析、board调用链/默认隔离与ELF/raw哈希通过；未真机执行，`hardware_verified=false`。 |
+| CSI-016 | A | 新增默认关闭的`BCM2835_UNICAM_IRQ`独占中断层：保留ICTL行计数、先掩码清owned状态再开GIC、ISR只清实际观察位、支持arm与安全停用/恢复；4场景/6反向控制、完整ARM64强制14 API ELF零未解析。尚未接入capture DMA队列或真机IRQ触发，`hardware_verified=false`。 |
+| CSI-017 | A/H | 新增默认关闭的`RASPI4B_UNICAM_IRQ`：校验CSI0/1对应GIC134/135，接入真实native MMIO和GIC attach/detach/enable/disable而不自动启动；2场景/3反向控制、297总场景/56反向控制、ARM64 879对象及强制ELF零未解析通过；未接入capture或真机验收，`hardware_verified=false`。 |

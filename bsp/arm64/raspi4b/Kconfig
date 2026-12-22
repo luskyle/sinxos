@@ -263,6 +263,19 @@ config RASPI4B_UNICAM
 	  order; failed or drifted state requires explicit recovery. No boot call,
 	  sensor configuration, node, GIC or DMA queue is provided.
 
+config RASPI4B_UNICAM_IRQ
+	bool "Own the Pi 4B Unicam GIC line for explicit capture"
+	depends on RASPI4B_UNICAM && BCM2835_UNICAM_IRQ
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind the validated CSI0/1 GIC IRQ134/135 line to the generic Unicam
+	  interrupt owner through the existing native MMIO callbacks. No boot
+	  attach, capture start, frame queue or event consumer is provided; an
+	  explicit caller starts the core first, arms the desired Unicam events,
+	  drains observed bits and stops interrupts before stopping capture.
+
 config RASPI4B_CAMERA_SENSOR_RESOURCES
 	bool "Validate Pi 4B IMX219/OV5647 overlay resources and CSI graph"
 	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64

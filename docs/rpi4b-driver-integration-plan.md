@@ -3212,3 +3212,15 @@ V4L2 ABI，之后才能进行真机ID/模式/连续帧/像素验收。
 CAMERA0字符串或未解析符号。下一步需在受控Pi 4B上运行该专用镜像，记录GPIO/
 I²C/ID/模式与`/dev/camera0`首帧读结果和失败恢复；随后实现DMA/GIC中断帧队列
 与完整V4L2 ABI，仍不能宣称摄像头或全硬件完成。
+
+2026-12-23 Unicam独占GIC中断：新增默认关闭`BCM2835_UNICAM_IRQ`与
+`RASPI4B_UNICAM_IRQ`。通用层在core已上电/active后attach独占线，保留ICTL
+行计数字段，屏蔽FS/FE/IBOB/LIP、仅清owned陈旧ISTA、写回请求事件并核对，
+最后启用GIC；ISR只W1C实际观察且已启用位，不影响未拥有pending。arm支持运行期
+换事件集，正常stop先关GIC并恢复core编程的ICTL，供core通过漂移检查后停止；
+恢复路径不恢复不确定mask，只在quiesce成功后detach。Pi 4B绑定校验CSI0/1与
+IRQ134/135、调用实际native MMIO及GIC API，不自动启动。主机新增6场景/9份
+反向控制，总回归297场景/56份反向控制；完整ARM64配置879对象，强制14 API
+ELF零未解析，默认镜像无IRQ符号。下一步需把中断事件与Unicam状态验证、DMA
+帧池组合成可唤醒字符读取的帧队列，并替换当前有限轮询路径；真机GIC触发、
+连续帧与像素仍待验收。

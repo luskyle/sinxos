@@ -28,6 +28,7 @@ struct raspi4b_unicam_s
   uint32_t csi_clock_id;
   uint8_t power_domain;
   unsigned int csi_index;
+  unsigned int irq;
   bool power_initialized;
   bool vpu_initialized;
   bool vpu_acquired;

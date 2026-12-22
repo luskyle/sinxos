@@ -4106,3 +4106,17 @@ SHA-256为
 `raspi4b-cli`镜像无新增符号。仍未建立boot入口，未运行真实heap/DMA工作区、
 节点、DMA/中断队列、完整V4L2或摄像头真机ID/模式/像素验收，
 `hardware_verified=false`。
+
+Unicam独占IRQ回归（2026-12-23）：`tests/csi/run_tests.sh`新增真实
+`bcm2835_unicam_irq.c`模型，4个分组场景验证无硬件初始化、先清owned状态再
+开GIC、保留行计数、ISR只W1C实际观察位、未拥有pending不动、运行期arm、
+重复/错误IRQ、读回不确定和start/stop/recover各阶段失败；6份源码反向控制
+被拒绝。新增`raspi4b_unicam_irq.c`绑定模型，2个场景验证CSI0/IRQ134、
+CSI1/IRQ135、错误绑定拒绝、实际attach/detach、异常恢复和peek/take，3份
+反向控制被拒绝。总回归为297个CSI/DSI场景、56份编译成功反向控制；完整
+ARM64配置879对象，强制14个Unicam IRQ API ELF零未解析，ELF/raw SHA-256为
+`e0146a4c5c05479fa0ae801abdeb8adcfb60aadafd093b169b9cf2aaec11a7e9` /
+`306b6d1fdc897ecb2dc3e0f3ca41b0b1dc87fc02edf9fe195053091ede2959f3`。默认
+`raspi4b-cli`镜像无Unicam IRQ符号或未解析符号。中断层尚未接入真实capture
+DMA队列，生产读路径仍为有限轮询，未上板验证真实GIC134/135中断，
+`hardware_verified=false`。

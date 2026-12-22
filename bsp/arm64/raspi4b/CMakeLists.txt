@@ -634,6 +634,14 @@ if(CONFIG_RASPI4B_UNICAM)
   endif()
   target_sources(board PRIVATE src/raspi4b_unicam.c)
 endif()
+if(CONFIG_RASPI4B_UNICAM_IRQ)
+  if(NOT CONFIG_RASPI4B_UNICAM OR NOT CONFIG_BCM2835_UNICAM_IRQ OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B Unicam interrupt ownership requires controller, generic IRQ owner and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_unicam_irq.c)
+endif()
 
 if(CONFIG_RASPI4B_CAMERA_SENSOR_RESOURCES)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR

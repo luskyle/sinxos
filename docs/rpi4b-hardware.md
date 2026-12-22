@@ -10567,3 +10567,19 @@ SHA-256为
 `raspi4b-cli`镜像无摄像头服务符号、CAMERA0字符串或未解析符号。专用镜像尚未
 在真机运行，heap工作区、供电与I²C、IMX219/OV5647 ID/模式、VFS首帧/连续帧、
 DMA/GIC队列、完整V4L2和物理像素均未验收，`hardware_verified=false`。
+
+2026-12-23 Unicam独占GIC中断层：新增默认关闭`BCM2835_UNICAM_IRQ`和
+`RASPI4B_UNICAM_IRQ`。start在capture核心active后独占GIC，先屏蔽控制器已知
+事件并仅清除本事务拥有的陈旧状态，验证ICTL/ISTA后配置FS/FE/IBOB/LIP事件
+并最后启用GIC；ISR只核销实际观察到的enabled位，保留无关pending并支持
+peek/take。运行期arm可重配事件集；正常stop先关GIC、清mask/status并恢复
+core编程的ICTL，再由core执行健康漂移检查和stop；故障恢复不恢复不确定mask，
+只在成功quiesce后detach。Pi 4B绑定校验CSI0/1与GIC134/135并接真实native
+MMIO和GIC注册接口。主机新增6个ASan/UBSan场景及9份反向控制，总回归297
+场景/56份反向控制；完整ARM64配置879对象，强制14个IRQ API ELF零未解析，
+ELF/raw SHA-256为
+`e0146a4c5c05479fa0ae801abdeb8adcfb60aadafd093b169b9cf2aaec11a7e9` /
+`306b6d1fdc897ecb2dc3e0f3ca41b0b1dc87fc02edf9fe195053091ede2959f3`。默认
+`raspi4b-cli`镜像无Unicam IRQ符号或未解析符号。中断层尚未组成DMA帧队列、
+接入捕获字符路径或产生/消费真实硬件事件，真实GIC134/135、连续帧和像素仍
+未验收，`hardware_verified=false`。

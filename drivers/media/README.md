@@ -1208,3 +1208,22 @@ ASan/UBSan groups and rejects five compile-success source mutations. This is
 not a complete V4L2 API, memory mapping, DMA queue or interrupt interface yet;
 the private `_VIDIOC` command numbers are transitional and
 `hardware_verified=false`.
+
+## Exclusive Unicam interrupt ownership
+
+`bcm2835_unicam_irq.c/.h` is the default-off `BCM2835_UNICAM_IRQ` layer used
+only after the capture core is active and powered. It preserves the line-count
+field in ICTL, masks the known FS/FE/IBOB/LIP enables, clears only stale
+transaction-owned ISTA bits, verifies both masks and enables GIC last. Its ISR
+acknowledges only the enabled status bits it actually observed, leaving
+unrelated pending bits untouched, and accumulates them for `peek`/`take`.
+
+Healthy stop disables GIC first, masks and clears the transaction status and
+restores the exact core-programmed ICTL before the Unicam core performs its
+drift-checked stop. Recovery never restores a possibly inconsistent armed
+mask; it masks, clears and detaches after successful MMIO quiescence. PID
+attach/detach and GIC enable/disable are injected. Host ASan/UBSan runs four
+grouped scenarios covering lifecycle, ISR ownership, runtime re-arm, wrong
+IRQ, readback ambiguity and start/stop/recovery failures; six source mutations
+are rejected. The explicit hook is not yet consumed by the polling camera
+capture path or a DMA frame queue, and `hardware_verified=false`.

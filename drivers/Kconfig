@@ -122,6 +122,18 @@ config BCM2835_UNICAM_DEVICE
 	  completion and cache maintenance. No clock, power, GPIO, IRQ or cache
 	  provider is selected by this generic layer.
 
+config BCM2835_UNICAM_IRQ
+	bool "BCM2835/BCM2711 Unicam exclusive GIC interrupt ownership"
+	depends on ARCH_ARM64 && BCM2835_UNICAM
+	default n
+	help
+	  Own one Unicam GIC line after the capture core is active. Preserve the
+	  controller line-count field, mask known event enables, clear only stale
+	  transaction-owned status, verify readback and enable GIC last. The ISR
+	  acknowledges only observed enabled bits; healthy stop restores the
+	  core-programmed control value before capture stop, while recovery
+	  quiesces and detaches without restoring an uncertain mask.
+
 config BCM2835_CAMERA_SENSOR
 	bool "BCM2835 IMX219/OV5647 identity and mode-select transport"
 	depends on ARCH_ARM64

@@ -396,3 +396,15 @@ probe供电/I²C访问；随后初始化固定池、识别并配置传感器、�
 专用镜像875个编译单元、零未解析符号，默认镜像无摄像头服务符号或CAMERA0
 字符串；已验证board late init确实调用服务。尚无真机上电、ID/模式、VFS读帧、
 连续帧或像素验收，`hardware_verified=false`。
+
+Unicam中断绑定阶段（2026-12-23）：新增默认关闭的`RASPI4B_UNICAM_IRQ`，将
+已初始化Unicam的资源IRQ134/135与原生白名单MMIO回调绑定到公共独占中断层，
+不自动attach或启动采集。绑定拒绝错误CSI/IRQ、未就绪native或空事件集合；
+start在core已上电并active后接管GIC，保留ICTL行计数配置、清owned陈旧状态、
+只启用FS/FE/IBOB/LIP中请求的事件并最后开放GIC；ISR只核销实际观察到的位，
+arm可带GIC禁用重装事件，stop恢复core编程值后再让core做漂移检查，恢复路径
+只做quiesce/detach而不恢复不确定的mask。主机2个绑定场景、3份源码反向控制
+通过；通用层6场景/6反向控制，总计297场景/56份反向控制。完整ARM64配置879
+对象，强制14个IRQ API ELF零未解析，默认镜像无IRQ符号。当前仅提供所有权与
+事件积累，尚未接入capture轮询替换、DMA帧队列或真实GIC134/135触发，
+`hardware_verified=false`。

@@ -11,6 +11,8 @@ unicam_binary="$(mktemp /tmp/rpivid-unicam-core-test.XXXXXX)"
 device_binary="$(mktemp /tmp/rpivid-unicam-device-test.XXXXXX)"
 native_binary="$(mktemp /tmp/rpivid-unicam-native-test.XXXXXX)"
 controller_binary="$(mktemp /tmp/rpivid-unicam-controller-test.XXXXXX)"
+irq_binary="$(mktemp /tmp/rpivid-unicam-irq-test.XXXXXX)"
+irq_binding_binary="$(mktemp /tmp/rpivid-raspi4b-unicam-irq-test.XXXXXX)"
 sensor_binary="$(mktemp /tmp/rpivid-camera-sensor-test.XXXXXX)"
 probe_binary="$(mktemp /tmp/rpivid-camera-probe-test.XXXXXX)"
 probe_object="$(mktemp /tmp/rpivid-camera-probe.XXXXXX.o)"
@@ -24,7 +26,7 @@ core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${capture_dev_binary}" "${binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -126,6 +128,26 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${native_object}" "${core_object}" "${device_object}" \
   "${controller_object}" -o "${controller_binary}"
 "${controller_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/media" \
+  "${root}/tests/csi/test_bcm2835_unicam_irq.c" \
+  "${root}/drivers/media/bcm2835_unicam_irq.c" \
+  -o "${irq_binary}"
+"${irq_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/csi/dev_include" \
+  -I"${root}/tests/i2c/include" -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_unicam_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_unicam_irq.c" \
+  "${root}/drivers/media/bcm2835_unicam_irq.c" \
+  -o "${irq_binding_binary}"
+"${irq_binding_binary}"
 
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/i2c/include" \
@@ -816,6 +838,144 @@ for name, (old, new) in service_mutations.items():
 print(
     f"Camera capture service reverse controls rejected: "
     f"{len(service_mutations)}"
+)
+
+unicam_irq_source = (root / "drivers/media/bcm2835_unicam_irq.c").read_text()
+unicam_irq_mutations = {
+    "clear-all-events-in-isr": (
+        "  observed = status & session->event_mask;\n"
+        "  if (observed == 0)\n"
+        "    {\n"
+        "      return unicam_irq_fault(session, -ENOENT);\n"
+        "    }\n"
+        "  ret = unicam_irq_write(session, UNICAM_IRQ_ISTA_OFFSET, observed);",
+        "  observed = status & session->event_mask;\n"
+        "  if (observed == 0)\n"
+        "    {\n"
+        "      return unicam_irq_fault(session, -ENOENT);\n"
+        "    }\n"
+        "  ret = unicam_irq_write(session, UNICAM_IRQ_ISTA_OFFSET,"
+        " BCM2835_UNICAM_IRQ_EVENTS);",
+    ),
+    "ignore-isr-clear-readback": (
+        "  if ((verify & observed) != 0)\n"
+        "    {\n"
+        "      return unicam_irq_fault(session, -EUCLEAN);\n"
+        "    }",
+        "  (void)verify;",
+    ),
+    "skip-irq-number-check": (
+        "if ((unsigned int)irq != session->irq || !session->active)",
+        "if (!session->active)",
+    ),
+    "skip-stop-gic-disable": (
+        "ret = session->gic->disable(session->gic_context, session->irq);\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = unicam_irq_mask(session, 0, NULL);\n"
+        "    }\n"
+        "  clear_mask",
+        "ret = 0;\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = unicam_irq_mask(session, 0, NULL);\n"
+        "    }\n"
+        "  clear_mask",
+    ),
+    "skip-core-ictl-restore": (
+        "ret = unicam_irq_write(session, UNICAM_IRQ_ICTL_OFFSET,\n"
+        "                            session->saved_ictl);",
+        "ret = 0;",
+    ),
+    "skip-stale-status-clear": (
+        "observed = status & mask;\n  if (observed == 0)",
+        "observed = status & mask;\n  if (true)",
+    ),
+}
+for name, (old, new) in unicam_irq_mutations.items():
+    if old not in unicam_irq_source:
+        raise SystemExit(f"missing Unicam IRQ mutation anchor: {name}")
+    mutated = out / f"unicam-irq-{name}.c"
+    binary = out / f"unicam-irq-{name}"
+    mutated.write_text(unicam_irq_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_unicam_irq.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"Unicam IRQ mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"Unicam IRQ mutation was not rejected: {name}")
+print(
+    f"Unicam IRQ reverse controls rejected: "
+    f"{len(unicam_irq_mutations)}"
+)
+
+uncam_irq_binding_source = (
+    root / "bsp/arm64/raspi4b/src/raspi4b_unicam_irq.c"
+).read_text()
+unicam_irq_binding_mutations = {
+    "allow-wrong-irq": (
+        "if (unicam->irq != expected)",
+        "if (false)",
+    ),
+    "skip-gic-attach": (
+        "return irq_attach_exclusive((int)irq, handler, argument);",
+        "return 0;",
+    ),
+    "ignore-recovery-wrapper": (
+        "return bcm2835_unicam_irq_recover_close(\n"
+        "    binding == NULL ? NULL : &binding->irq);",
+        "return 0;",
+    ),
+}
+for name, (old, new) in unicam_irq_binding_mutations.items():
+    if old not in uncam_irq_binding_source:
+        raise SystemExit(f"missing Unicam IRQ binding mutation anchor: {name}")
+    mutated = out / f"unicam-irq-binding-{name}.c"
+    binary = out / f"unicam-irq-binding-{name}"
+    mutated.write_text(uncam_irq_binding_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/i2c/include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_unicam_irq.c"),
+            str(mutated),
+            str(root / "drivers/media/bcm2835_unicam_irq.c"),
+            "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(
+            f"Unicam IRQ binding mutation compile failed: {name}"
+        )
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"Unicam IRQ binding mutation was not rejected: {name}")
+print(
+    f"Unicam IRQ binding reverse controls rejected: "
+    f"{len(unicam_irq_binding_mutations)}"
 )
 
 camera_resource_source = (

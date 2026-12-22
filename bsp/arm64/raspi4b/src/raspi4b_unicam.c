@@ -203,6 +203,7 @@ int raspi4b_unicam_bind(
   session->firmware_clock = *firmware_clock;
   session->cprman = cprman;
   session->csi_index = csi_index;
+  session->irq = csi->irq;
   session->power_domain = csi->power_domain;
   session->csi_clock_id = csi_index == 0u ? BCM2711_CPRMAN_CLOCK_CAM0 :
                                            BCM2711_CPRMAN_CLOCK_CAM1;
