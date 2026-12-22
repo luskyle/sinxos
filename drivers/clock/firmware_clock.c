@@ -21,9 +21,10 @@
 #define RPI_FIRMWARE_GET_MAX_CLOCK_RATE 0x00030004u
 #define RPI_FIRMWARE_GET_MIN_CLOCK_RATE 0x00030007u
 #define RPI_FIRMWARE_GET_CLOCK_MEASURED 0x00030047u
+#define RPI_FIRMWARE_SET_CLOCK_STATE    0x00038001u
 #define RPI_FIRMWARE_SET_CLOCK_RATE     0x00038002u
 
-static struct firmware_clock_session_s *
+static void *
   g_firmware_clock_owners[FIRMWARE_CLOCK_COUNT];
 
 static int firmware_clock_check(const struct firmware_clock_s *clock,
@@ -98,10 +99,74 @@ int firmware_clock_get_state(struct firmware_clock_s *clock,
                              clock_id, &state);
   if (ret == 0)
     {
+      if ((state & 2u) != 0)
+        {
+          return -ENODEV;
+        }
+      if ((state & ~3u) != 0)
+        {
+          return -EIO;
+        }
       *enabled = (state & 1u) != 0;
     }
 
   return ret;
+}
+
+int firmware_clock_set_state(struct firmware_clock_s *clock,
+                             unsigned int clock_id, bool enabled,
+                             bool *actual_enabled)
+{
+  uint32_t value[2];
+  uint32_t reported;
+  bool observed = !enabled;
+  unsigned int response_words;
+  int ret = firmware_clock_check(clock, clock_id);
+
+  if (ret < 0 || actual_enabled == NULL)
+    {
+      return ret < 0 ? ret : -EINVAL;
+    }
+
+  value[0] = clock_id;
+  value[1] = enabled ? 1u : 0u;
+  ret = bcm2835_mailbox_property(clock->mailbox_base,
+                                 clock->mailbox_bus_address,
+                                 RPI_FIRMWARE_SET_CLOCK_STATE,
+                                 value, 2, &response_words);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (response_words != 2 || value[0] != clock_id)
+    {
+      return -EUCLEAN;
+    }
+  reported = value[1];
+  if ((reported & 2u) != 0)
+    {
+      return -ENODEV;
+    }
+  if ((reported & ~3u) != 0)
+    {
+      return -EIO;
+    }
+  if (((reported & 1u) != 0) != enabled)
+    {
+      return -EUCLEAN;
+    }
+
+  ret = firmware_clock_get_state(clock, clock_id, &observed);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (observed != enabled)
+    {
+      return -EAGAIN;
+    }
+  *actual_enabled = observed;
+  return 0;
 }
 
 int firmware_clock_get_rate(struct firmware_clock_s *clock,
@@ -614,4 +679,253 @@ int firmware_clock_session_uninitialize(
   memset(session, 0, sizeof(*session));
   leave_critical_section(flags);
   return 0;
+}
+
+static bool state_session_valid(
+  const struct firmware_clock_state_session_s *session)
+{
+  return session != NULL && session->identity == session && session->ready;
+}
+
+int firmware_clock_state_session_initialize(
+  struct firmware_clock_state_session_s *session,
+  const struct firmware_clock_s *clock, unsigned int clock_id)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session == NULL || clock == NULL || clock->mailbox_base == 0 ||
+      (clock->mailbox_base & 3u) != 0 ||
+      clock->mailbox_bus_address == 0 ||
+      (clock->mailbox_bus_address & 15u) != 0 || clock_id == 0 ||
+      clock_id >= FIRMWARE_CLOCK_COUNT)
+    {
+      return -EINVAL;
+    }
+  if (session->identity != NULL)
+    {
+      return -EBUSY;
+    }
+
+  memset(session, 0, sizeof(*session));
+  session->clock = *clock;
+  session->clock_id = clock_id;
+  session->identity = session;
+  session->ready = true;
+  return 0;
+}
+
+int firmware_clock_state_session_acquire(
+  struct firmware_clock_state_session_s *session)
+{
+  irqstate_t flags;
+  struct firmware_clock_s clock;
+  unsigned int clock_id;
+  bool enabled = false;
+  int ret;
+
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!state_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  flags = enter_critical_section();
+  if (session->busy || session->acquired ||
+      g_firmware_clock_owners[session->clock_id] != NULL)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  session->busy = true;
+  g_firmware_clock_owners[session->clock_id] = session;
+  clock = session->clock;
+  clock_id = session->clock_id;
+  leave_critical_section(flags);
+
+  ret = firmware_clock_get_state(&clock, clock_id, &enabled);
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->original_enabled = enabled;
+      session->current_enabled = enabled;
+      session->acquired = true;
+      session->last_error = 0;
+    }
+  else
+    {
+      session->last_error = ret;
+      g_firmware_clock_owners[clock_id] = NULL;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+int firmware_clock_state_session_set(
+  struct firmware_clock_state_session_s *session, bool enabled)
+{
+  irqstate_t flags;
+  struct firmware_clock_s clock;
+  unsigned int clock_id;
+  bool observed = !enabled;
+  int ret;
+
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!state_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  flags = enter_critical_section();
+  if (session->busy)
+    {
+      leave_critical_section(flags);
+      return -EBUSY;
+    }
+  if (!session->acquired)
+    {
+      leave_critical_section(flags);
+      return -EINVAL;
+    }
+  if (session->fault)
+    {
+      leave_critical_section(flags);
+      return -EUCLEAN;
+    }
+  session->busy = true;
+  clock = session->clock;
+  clock_id = session->clock_id;
+  leave_critical_section(flags);
+
+  ret = firmware_clock_get_state(&clock, clock_id, &observed);
+  if (ret == 0 && observed != session->current_enabled)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0 && observed != enabled)
+    {
+      ret = firmware_clock_set_state(&clock, clock_id, enabled, &observed);
+      if (ret == 0 && observed != enabled)
+        {
+          ret = -EUCLEAN;
+        }
+    }
+
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->current_enabled = enabled;
+      session->last_error = 0;
+    }
+  else
+    {
+      session->fault = true;
+      session->last_error = ret;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+static int firmware_clock_state_restore(
+  struct firmware_clock_state_session_s *session, bool recover)
+{
+  irqstate_t flags;
+  struct firmware_clock_s clock;
+  unsigned int clock_id;
+  bool observed = !session->original_enabled;
+  int ret;
+
+  flags = enter_critical_section();
+  session->busy = true;
+  clock = session->clock;
+  clock_id = session->clock_id;
+  leave_critical_section(flags);
+
+  ret = firmware_clock_get_state(&clock, clock_id, &observed);
+  if (ret == 0 && !recover && observed != session->current_enabled)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0 && observed != session->original_enabled)
+    {
+      ret = firmware_clock_set_state(&clock, clock_id,
+                                     session->original_enabled, &observed);
+      if (ret == 0 && observed != session->original_enabled)
+        {
+          ret = -EUCLEAN;
+        }
+    }
+
+  flags = enter_critical_section();
+  session->busy = false;
+  if (ret == 0)
+    {
+      session->current_enabled = session->original_enabled;
+      session->acquired = false;
+      session->fault = false;
+      session->last_error = 0;
+      g_firmware_clock_owners[clock_id] = NULL;
+    }
+  else
+    {
+      session->fault = true;
+      session->last_error = ret;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+int firmware_clock_state_session_restore(
+  struct firmware_clock_state_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!state_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (session->busy)
+    {
+      return -EBUSY;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->acquired)
+    {
+      return -EINVAL;
+    }
+  return firmware_clock_state_restore(session, false);
+}
+
+int firmware_clock_state_session_recover_close(
+  struct firmware_clock_state_session_s *session)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!state_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (session->busy)
+    {
+      return -EBUSY;
+    }
+  if (!session->acquired)
+    {
+      return -EINVAL;
+    }
+  return firmware_clock_state_restore(session, true);
 }

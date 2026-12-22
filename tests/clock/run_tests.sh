@@ -7,13 +7,15 @@ gate_binary="$(mktemp)"
 aux_gate_binary="$(mktemp)"
 firmware_binary="$(mktemp)"
 session_binary="$(mktemp)"
+state_binary="$(mktemp)"
 cpu_frequency_binary="$(mktemp)"
 board_binary="$(mktemp)"
 observe_binary="$(mktemp)"
 pcm_binary="$(mktemp)"
 lease_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${fixture}"' EXIT
+state_dir="$(mktemp -d)"
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -65,6 +67,103 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/clock/test_firmware_clock_session.c" \
   "${root}/drivers/clock/firmware_clock.c" -o "${session_binary}"
 "${session_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" \
+  "${root}/tests/clock/test_firmware_clock_state.c" \
+  "${root}/drivers/clock/firmware_clock.c" -o "${state_binary}"
+"${state_binary}"
+
+expect_assert_failure()
+{
+  python3 - "$@" <<'PY'
+import subprocess
+import sys
+
+with open(sys.argv[-1], "wb") as log:
+    result = subprocess.run(sys.argv[1:-1], stdout=log,
+                            stderr=subprocess.STDOUT)
+sys.exit(1 if result.returncode == 0 else 0)
+PY
+}
+
+python3 - "${root}/drivers/clock/firmware_clock.c" "${state_dir}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "accept-nonexistent-clock": (
+        "if ((state & 2u) != 0)",
+        "if (false)",
+    ),
+    "omit-set-confirmation": (
+        "ret = firmware_clock_get_state(clock, clock_id, &observed);",
+        "ret = 0;\n  observed = enabled;",
+    ),
+    "skip-session-drift-check": (
+        "if (ret == 0 && observed != session->current_enabled)\n"
+        "    {\n"
+        "      ret = -EUCLEAN;\n"
+        "    }\n"
+        "  if (ret == 0 && observed != enabled)",
+        "if (false)\n"
+        "    {\n"
+        "      ret = -EUCLEAN;\n"
+        "    }\n"
+        "  if (ret == 0 && observed != enabled)",
+    ),
+    "ignore-restore-drift": (
+        "if (ret == 0 && !recover && observed != session->current_enabled)\n"
+        "    {\n"
+        "      ret = -EUCLEAN;\n"
+        "    }\n"
+        "  if (ret == 0 && observed != session->original_enabled)",
+        "if (ret == 0 && recover && !recover &&\n"
+        "      observed != session->current_enabled)\n"
+        "    {\n"
+        "      ret = -EUCLEAN;\n"
+        "    }\n"
+        "  if (ret == 0 && observed != session->original_enabled)",
+    ),
+    "ignore-set-state-mismatch": (
+        "if (((reported & 1u) != 0) != enabled)",
+        "if (false)",
+    ),
+    "release-without-restore": (
+        "if (ret == 0 && observed != session->original_enabled)\n"
+        "    {\n"
+        "      ret = firmware_clock_set_state(&clock, clock_id,\n"
+        "                                     session->original_enabled, &observed);",
+        "if (false)\n"
+        "    {\n"
+        "      ret = firmware_clock_set_state(&clock, clock_id,\n"
+        "                                     session->original_enabled, &observed);",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in accept-nonexistent-clock omit-set-confirmation \
+  skip-session-drift-check ignore-restore-drift ignore-set-state-mismatch \
+  release-without-restore; do
+  gcc -std=c11 -Wall -Wextra -Werror -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/clock" \
+    "${root}/tests/clock/test_firmware_clock_state.c" \
+    "${state_dir}/${mutation}.c" \
+    -o "${state_dir}/${mutation}"
+  if ! expect_assert_failure "${state_dir}/${mutation}" \
+       "${state_dir}/${mutation}.log"; then
+    printf 'Firmware clock state reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

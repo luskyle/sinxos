@@ -182,6 +182,8 @@ firmware phandle、重复 block、未知活动 OTP 节点、rw 不授权和 read
 命令反向控制均被拒绝。
 `./tests/clock/run_tests.sh` 检查 CPRMAN PLL/定点分频与源选择、固件时钟/
 复位 property 响应，以及 CPRMAN/firmware-clock/reset DTB 发现拒绝路径；
+固件时钟现额外包含 `SET_CLOCK_STATE`/GET 确认、bit1 不存在判断、rate/state
+共享 owner 和 state session 恢复模型；
 另含 30 个 VPU mux/PLL channel/gate 组合及零分频/未知源边界，VPU
 无 ENABLE 位时按 ungated 报告且通用写入拒绝；结果不授予稳定时钟。
 gate 设备模型另有 124 个 MMIO 故障/时钟用例（含 19 种描述），核对
@@ -416,7 +418,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
-| `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证按需开域、原域关闭/开启两种路径、reset→电源恢复顺序、六次启动写入故障、身份/电源/时钟漂移、FAULT 恢复与中断上下文拒绝；另含六份设备事务源码反向控制。 |
+| `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证电源/时钟四种原始组合、按需开域/开钟、reset→clock→电源恢复顺序、身份及状态漂移、FAULT 恢复与中断上下文拒绝；另含九份设备事务源码反向控制。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3209,3 +3211,18 @@ BCM2711 V3D 显式设备事务回归（2026-12-22）：
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-session-20261222-arm64`。
 尚无显式overlay下的真机domain1上电、clock所有权、reset时序或恢复验收，
 `hardware_verified=false`。
+
+固件时钟状态与 V3D clock5 回归（2026-12-22）：
+`tests/clock/test_firmware_clock_state.c`直接链接真实固件时钟驱动和受控
+mailbox，核对 GET_CLOCK_STATE 不存在 bit1/保留位、SET_CLOCK_STATE 两字请求、
+长度/ID/回显/状态不符、静默写、确认超时/失败和 state session 的 acquire/
+set/restore/recover、rate/state 互斥、busy、中断拒绝；六份源码突变均编译
+成功并由断言拒绝。`tests/gpu/test_bcm2711_v3d_device.c`新增原始 power/clock
+四种组合、电源→时钟开启和 reset→clock→电源恢复路径，设备事务反向控制
+累计九份。完整 clock/GPU 回归、配置隔离及默认 QEMU 冒烟通过；
+`--v3d-session-test --evidence`编入858个唯一源文件，ELF/raw SHA-256为
+`693ea530e48f5159f9d9229a3fef2f33b35507a6003b47e630fed6b32b67c6df` 与
+`83747489c9bdf357a4c0fd1be558eacb129dfe13f8de1219af6e968080841102`，
+三个 ELF 的 `nm -u` 均为空。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。
+尚无真机 clock5 切换、父源稳定性、并发或恢复时序验收，`hardware_verified=false`。

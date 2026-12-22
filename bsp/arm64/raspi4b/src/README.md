@@ -14,7 +14,7 @@
 | `raspi4b_v3d_resources` | 默认关闭的只读 V3D DTB 校验：仅接受 `/v3dbus/v3d@7ec04000`、hub/core0 的精确转换窗口、GIC IRQ106、CPRMAN clock5 与 PM domain1/reset0；原厂 disabled 节点返回 `-ENODEV`，不改 DTB 或访问硬件 |
 | `raspi4b_v3d` / `raspi4b_v3d_native` | 默认关闭的 late-init 只读识别：确认 firmware power domain1 与 clock5 已开，读取七个 V3D ID 字后重查状态并缓存结果；失败不发布，不写电源/时钟/复位；`RASPI4B_V3D_SELFTEST` 输出 `V3DTEST PASS/SKIP/FAIL` |
 | `raspi4b_v3d_reset` | 默认关闭的 V3D 复位/ASB 原生适配：限定 PM/GRAFX、ASB bridge ID 与 RPiVid ASB 三个精确 MMIO 地址，构造默认关闭的复位会话；`RASPI4B_V3D_RESET_SELFTEST` 以 `V3DRESETTEST` 验证复位前后身份并恢复快照 |
-| `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1、执行 reset、读身份并复核状态，stop 先恢复 reset/ASB 再恢复原电源；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
+| `raspi4b_v3d_device` | 默认关闭的 V3D 事务：初始化只快照 power/clock，start 按需开 firmware domain1 和 clock5、执行 reset、读身份并复核，stop 按 reset/ASB→clock→电源顺序恢复；`RASPI4B_V3D_DEVICE_SELFTEST` 输出 `V3DSESSIONTEST` |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
 | `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |

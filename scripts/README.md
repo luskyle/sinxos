@@ -55,7 +55,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d` | 真机专用，启用 BCM2711 V3D 资源校验与只读身份探测；只有显式 overlay 启用 DTB 节点后才访问硬件 |
 | `--v3d-test` | 隐含 `--v3d`，在控制台注册后输出缓存的 `V3DTEST PASS/SKIP/FAIL`；不再次读取 MMIO |
 | `--v3d-reset-test` | 真机专用，隐含 `--v3d`，启用 V3D GRAFX/ASB 复位控制器并执行一次身份前后比对与快照恢复诊断 |
-| `--v3d-session-test` | 真机专用，隐含 `--v3d`，按需开 firmware domain1、reset、读取身份并恢复原始电源/reset 状态，输出 `V3DSESSIONTEST` |
+| `--v3d-session-test` | 真机专用，隐含 `--v3d`，按需开 firmware domain1/clock5、reset、读取身份并恢复原始 reset/clock/power 状态，输出 `V3DSESSIONTEST` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -218,9 +218,9 @@ GIC pending，每个核注入两次并输出 `gic_injected`；该字段明确区
 `--v3d-session-test` 输出到 `_build/raspi4b-cli-v3d-session-test/`，额外启用
 `BCM2711_V3D_DEVICE`、`BCM2711_V3D_RESET`、`RASPI4B_V3D_RESET`、
 `RASPI4B_V3D_DEVICE` 和 `RASPI4B_V3D_DEVICE_SELFTEST`。初始化只在 DTB 节点
-有效后读取 power/clock，clock5 必须已经开启；若 domain1 原本关闭，start
-通过 firmware 请求开启，执行 reset/ASB 和身份读取，close 先恢复 reset
-快照再恢复原始 domain 状态。原厂 disabled 节点输出
+有效后快照 power/clock；若 domain1 或 clock5 原本关闭，start 按电源→时钟
+顺序通过 firmware 请求开启，执行 reset/ASB 和身份读取，close 依次恢复
+reset 快照、clock 和原始 domain 状态。输出包含 `powered` 与 `clocked`。原厂 disabled 节点输出
 `V3DSESSIONTEST SKIP error=-19`，不访问 firmware 或 MMIO。
 
 ### 精简构建

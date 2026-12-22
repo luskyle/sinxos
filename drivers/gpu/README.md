@@ -64,22 +64,21 @@ MMIO。该层仍不修改 firmware power/clock、不建立 MMU 页表、不处�
 
 `bcm2711_v3d_device.c` 在 reset/ASB 控制器之上组合 firmware power、clock 与
 V3D 身份读取，提供默认关闭的显式事务。初始化只读：记录 power domain1
-的原始开关状态并要求 clock5 已经启用，不改变时钟。start 只有在原始域为
-关闭状态时才请求开启，并在每一步后重新读取状态；随后打开并执行
-reset/ASB、读取七字身份并再次核对 power/clock。原域已开启时不会执行
-额外的电源写入。
+与 clock5 的原始开关状态。start 按需先开启电源域，再开启原始关闭的
+clock5，并在每一步后重新读取状态；随后打开并执行 reset/ASB、读取七字
+身份并再次核对 power/clock。原始域和时钟已经开启时不执行额外写入。
 
-restore/close 先通过 reset 控制器恢复 GRAFX/ASB 快照，再恢复原始 firmware
-power domain 状态；顺序保证复位与桥接控制先回到已知状态，最后才关闭域。
-健康恢复会拒绝外部电源或时钟漂移。start/restore 的任一失败锁存 FAULT，
-`recover_close` 在 reset 尚未释放时先恢复 reset/ASB；若域已掉电会先重新
-上电，之后恢复原始域状态。该层不写 clock，因此 clock5 关闭或漂移仍需外部
-时钟所有权恢复。
+restore/close 先通过 reset 控制器恢复 GRAFX/ASB 快照，再恢复 clock5，最后
+恢复原始 firmware power 状态。健康恢复会拒绝外部电源或时钟漂移。
+start/restore 任一失败锁存 FAULT，`recover_close` 会先恢复 reset/ASB，
+必要时重新上电或开启时钟，再恢复 clock5 与原始域状态。该层现已覆盖
+四种原始 power/clock 组合；clock 写通过 firmware `SET_CLOCK_STATE` 并做
+响应与后续 GET 确认，真实时钟时序仍待真机验收。
 
 Pi 4B 的 `RASPI4B_V3D_DEVICE` 把上述事务连接到已初始化的 firmware power
 与 clock provider、`raspi4b_v3d_reset` 和只读身份探测。
 `RASPI4B_V3D_DEVICE_SELFTEST`/`--v3d-session-test` 执行一次显式 start、
-记录是否需要上电和读取到的身份、恢复原状态并输出
+记录是否需要上电/开钟和读取到的身份、恢复原状态并输出
 `V3DSESSIONTEST PASS/SKIP/FAIL`。原厂 disabled DTB 节点在访问 firmware 或
 MMIO 前返回 `-ENODEV` 并输出 SKIP。该层仍未实现 V3D MMU、IRQ、调度、
 命令提交或渲染，真机电源事务与恢复时序尚未验收，`hardware_verified=false`。

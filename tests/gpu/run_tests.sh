@@ -123,10 +123,27 @@ mutations = {
         "ret = device_normal(session->ops->power_set(session->context, true));",
         "ret = 0;",
     ),
+    "skip-clock-on": (
+        "  if (!clock_enabled)\n"
+        "    {\n"
+        "      session->clock_owned = true;\n"
+        "      ret = device_normal(session->ops->clock_set(session->context, true));",
+        "  if (!clock_enabled)\n"
+        "    {\n"
+        "      session->clock_owned = true;\n"
+        "      ret = 0;",
+    ),
     "skip-power-restore": (
         "ret = device_normal(session->ops->power_set(session->context,\n"
         "                                              session->power_original_on));",
         "ret = 0;",
+    ),
+    "skip-clock-restore": (
+        "  session->clock_owned = true;\n"
+        "  ret = device_normal(session->ops->clock_set(session->context,\n"
+        "                                              session->clock_original_enabled));",
+        "  session->clock_owned = true;\n"
+        "  ret = 0;",
     ),
     "skip-post-read-settle": (
         "ret = session->ops->read_identity(session->context,\n"
@@ -154,6 +171,13 @@ mutations = {
         "        {\n"
         "          if (!recover)",
     ),
+    "skip-recovery-clock-on": (
+        "          session->clock_owned = true;\n"
+        "          ret = device_normal(session->ops->clock_set(session->context,\n"
+        "                                                      true));",
+        "          session->clock_owned = true;\n"
+        "          ret = 0;",
+    ),
     "ignore-identity-error": (
         "ret = session->ops->read_identity(session->context,\n"
         "                                        &session->hardware);",
@@ -166,8 +190,9 @@ for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
     (out / f"device-{name}.c").write_text(source.replace(old, new, 1))
 PY
-for mutation in skip-power-on skip-power-restore skip-post-read-settle \
-  skip-reset-recovery ignore-restore-power-loss ignore-identity-error; do
+for mutation in skip-power-on skip-clock-on skip-power-restore \
+  skip-clock-restore skip-post-read-settle skip-reset-recovery \
+  ignore-restore-power-loss skip-recovery-clock-on ignore-identity-error; do
   "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_device.c" \
     "${tmp}/device-${mutation}.c" -o "${tmp}/device-${mutation}"
   if ! expect_assert_failure "${tmp}/device-${mutation}" \

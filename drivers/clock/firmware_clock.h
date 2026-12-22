@@ -71,6 +71,26 @@ struct firmware_clock_session_status_s
   bool fault;
 };
 
+/* Single-clock state ownership. initialize is read-only; acquire snapshots
+ * the original enabled state and claims the clock ID against both rate and
+ * state sessions. set rechecks external drift before SET, verifies the SET
+ * response and a subsequent GET, and latches FAULT on uncertainty. restore
+ * returns to the original state; recover_close ignores current drift but never
+ * replays the requested state. */
+struct firmware_clock_state_session_s
+{
+  struct firmware_clock_state_session_s *identity;
+  struct firmware_clock_s clock;
+  unsigned int clock_id;
+  bool original_enabled;
+  bool current_enabled;
+  bool ready;
+  bool acquired;
+  bool busy;
+  bool fault;
+  int last_error;
+};
+
 int firmware_clock_initialize(struct firmware_clock_s *clock,
                               uintptr_t mailbox_base,
                               uint32_t mailbox_bus_address);
@@ -83,6 +103,13 @@ int firmware_clock_get_measured_rate(struct firmware_clock_s *clock,
                                      uint32_t *rate_hz);
 int firmware_clock_get_state(struct firmware_clock_s *clock,
                              unsigned int clock_id, bool *enabled);
+/* Request one clock state and require the SET response and a subsequent GET
+ * to agree. Nonexistent clocks return -ENODEV, a mismatched confirmed state
+ * returns -EAGAIN, and actual_enabled is published only on success. This is a
+ * stateless write without ownership or automatic rollback. */
+int firmware_clock_set_state(struct firmware_clock_s *clock,
+                             unsigned int clock_id, bool enabled,
+                             bool *actual_enabled);
 int firmware_clock_get_max_rate(struct firmware_clock_s *clock,
                                 unsigned int clock_id, uint32_t *rate_hz);
 int firmware_clock_get_min_rate(struct firmware_clock_s *clock,
@@ -133,3 +160,15 @@ int firmware_clock_session_status(
   struct firmware_clock_session_status_s *status);
 int firmware_clock_session_uninitialize(
   struct firmware_clock_session_s *session);
+
+int firmware_clock_state_session_initialize(
+  struct firmware_clock_state_session_s *session,
+  const struct firmware_clock_s *clock, unsigned int clock_id);
+int firmware_clock_state_session_acquire(
+  struct firmware_clock_state_session_s *session);
+int firmware_clock_state_session_set(
+  struct firmware_clock_state_session_s *session, bool enabled);
+int firmware_clock_state_session_restore(
+  struct firmware_clock_state_session_s *session);
+int firmware_clock_state_session_recover_close(
+  struct firmware_clock_state_session_s *session);

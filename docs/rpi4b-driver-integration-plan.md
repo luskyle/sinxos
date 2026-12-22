@@ -2072,3 +2072,16 @@ raw镜像为
 三个ELF的`nm -u`均为空，默认/QEMU镜像无V3D符号或`V3DSESSIONTEST`字符串。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-session-20261222-arm64`。
+
+2026-12-22 固件时钟状态与 V3D clock5 所有权：新增 `firmware_clock_set_state`
+（SET_CLOCK_STATE 0x38001）和 `firmware_clock_state_session_s`，共享 rate/state
+全局 clock owner，校验 bit1 不存在、保留位、SET 回显及紧邻 GET，支持漂移
+检测、FAULT、健康恢复和显式 recover_close。V3D 设备事务按电源→clock5
+顺序按需开启，并按 reset/ASB→clock5→原始电源顺序恢复，覆盖四种原始组合；
+`--v3d-session-test` 增加 `clocked`。六份 clock-state 反向控制与九份设备
+事务反向控制、完整回归、配置隔离和ARM64镜像通过；尚无真机 clock5 开关、
+父源稳定或并发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+证据构建编入858个唯一源文件，ELF SHA-256为
+`693ea530e48f5159f9d9229a3fef2f33b35507a6003b47e630fed6b32b67c6df`，
+默认/QEMU ELF分别无未解析符号且不含V3D符号；证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。

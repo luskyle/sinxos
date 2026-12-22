@@ -20,17 +20,19 @@ static int device_normal(int ret)
   return ret > 0 ? -EIO : ret;
 }
 
-static int device_clock(const struct bcm2711_v3d_device_s *session)
+static int device_clock_read(const struct bcm2711_v3d_device_s *session,
+                             bool *enabled)
 {
-  bool enabled = false;
+  bool value = false;
   int ret = device_normal(session->ops->clock_state(session->context,
-                                                    &enabled));
+                                                    &value));
 
   if (ret < 0)
     {
       return ret;
     }
-  return enabled ? 0 : -EAGAIN;
+  *enabled = value;
+  return 0;
 }
 
 static int device_power_read(const struct bcm2711_v3d_device_s *session,
@@ -51,6 +53,7 @@ static int device_settle(const struct bcm2711_v3d_device_s *session,
                          bool require_power)
 {
   bool on = false;
+  bool enabled = false;
   int ret;
 
   ret = device_power_read(session, &on);
@@ -60,9 +63,54 @@ static int device_settle(const struct bcm2711_v3d_device_s *session,
     }
   if (ret == 0)
     {
-      ret = device_clock(session);
+      ret = device_clock_read(session, &enabled);
+    }
+  if (ret == 0 && !enabled)
+    {
+      ret = -EAGAIN;
     }
   return ret;
+}
+
+static int device_clock_restore(struct bcm2711_v3d_device_s *session,
+                                bool recover)
+{
+  bool enabled = false;
+  int ret;
+
+  ret = device_clock_read(session, &enabled);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!recover && enabled != session->clock_current_enabled)
+    {
+      return -EUCLEAN;
+    }
+  if (enabled == session->clock_original_enabled)
+    {
+      session->clock_current_enabled = enabled;
+      return 0;
+    }
+
+  session->clock_owned = true;
+  ret = device_normal(session->ops->clock_set(session->context,
+                                              session->clock_original_enabled));
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = device_clock_read(session, &enabled);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (enabled != session->clock_original_enabled)
+    {
+      return -EUCLEAN;
+    }
+  session->clock_current_enabled = enabled;
+  return 0;
 }
 
 static int device_power_restore(struct bcm2711_v3d_device_s *session,
@@ -110,6 +158,7 @@ static int device_restore_common(struct bcm2711_v3d_device_s *session,
                                  bool recover)
 {
   bool on = false;
+  bool clock_enabled = false;
   int ret;
 
   if (session->reset_owned)
@@ -146,10 +195,37 @@ static int device_restore_common(struct bcm2711_v3d_device_s *session,
         {
           return -EUCLEAN;
         }
-      ret = device_clock(session);
+      ret = device_clock_read(session, &clock_enabled);
       if (ret < 0)
         {
           return ret;
+        }
+      if (!clock_enabled)
+        {
+          if (!recover)
+            {
+              return -EAGAIN;
+            }
+          session->clock_owned = true;
+          ret = device_normal(session->ops->clock_set(session->context,
+                                                      true));
+          if (ret == 0)
+            {
+              ret = device_clock_read(session, &clock_enabled);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+          if (!clock_enabled)
+            {
+              return -EUCLEAN;
+            }
+          session->clock_current_enabled = true;
+        }
+      if (!recover && clock_enabled != session->clock_current_enabled)
+        {
+          return -EUCLEAN;
         }
       ret = recover ? session->ops->reset_recover_close(session->context) :
                       session->ops->reset_close(session->context);
@@ -159,12 +235,30 @@ static int device_restore_common(struct bcm2711_v3d_device_s *session,
         }
       session->reset_owned = false;
     }
+  ret = device_clock_restore(session, recover);
+  if (ret < 0)
+    {
+      return ret;
+    }
   ret = device_power_restore(session, recover);
   if (ret < 0)
     {
       return ret;
     }
-  return device_clock(session);
+  ret = device_power_read(session, &on);
+  if (ret == 0 && on != session->power_original_on)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = device_clock_read(session, &clock_enabled);
+    }
+  if (ret == 0 && clock_enabled != session->clock_original_enabled)
+    {
+      ret = -EUCLEAN;
+    }
+  return ret;
 }
 
 int bcm2711_v3d_device_initialize(
@@ -177,6 +271,7 @@ int bcm2711_v3d_device_initialize(
 
   if (session == NULL || ops == NULL || ops->power_state == NULL ||
       ops->power_set == NULL || ops->clock_state == NULL ||
+      ops->clock_set == NULL ||
       ops->reset_open == NULL || ops->reset_execute == NULL ||
       ops->reset_close == NULL || ops->reset_recover_close == NULL ||
       ops->read_identity == NULL)
@@ -194,7 +289,14 @@ int bcm2711_v3d_device_initialize(
   ret = device_power_read(&local, &on);
   if (ret == 0)
     {
-      ret = device_clock(&local);
+      bool enabled = false;
+
+      ret = device_clock_read(&local, &enabled);
+      if (ret == 0)
+        {
+          local.clock_original_enabled = enabled;
+          local.clock_current_enabled = enabled;
+        }
     }
   if (ret < 0)
     {
@@ -212,6 +314,7 @@ int bcm2711_v3d_device_initialize(
 int bcm2711_v3d_device_start(struct bcm2711_v3d_device_s *session)
 {
   bool on = false;
+  bool clock_enabled = false;
   int ret;
 
   if (!device_valid(session))
@@ -238,7 +341,11 @@ int bcm2711_v3d_device_start(struct bcm2711_v3d_device_s *session)
     }
   if (ret == 0)
     {
-      ret = device_clock(session);
+      ret = device_clock_read(session, &clock_enabled);
+    }
+  if (ret == 0 && clock_enabled != session->clock_current_enabled)
+    {
+      ret = -EUCLEAN;
     }
   if (ret < 0)
     {
@@ -260,7 +367,11 @@ int bcm2711_v3d_device_start(struct bcm2711_v3d_device_s *session)
         }
       if (ret == 0)
         {
-          ret = device_clock(session);
+          ret = device_clock_read(session, &clock_enabled);
+        }
+      if (ret == 0 && clock_enabled != session->clock_current_enabled)
+        {
+          ret = -EUCLEAN;
         }
       if (ret < 0)
         {
@@ -268,6 +379,27 @@ int bcm2711_v3d_device_start(struct bcm2711_v3d_device_s *session)
           return ret;
         }
       session->power_current_on = true;
+    }
+
+  if (!clock_enabled)
+    {
+      session->clock_owned = true;
+      ret = device_normal(session->ops->clock_set(session->context, true));
+      if (ret == 0)
+        {
+          ret = device_clock_read(session, &clock_enabled);
+        }
+      if (ret < 0)
+        {
+          session->fault = true;
+          return ret;
+        }
+      if (!clock_enabled)
+        {
+          session->fault = true;
+          return -EUCLEAN;
+        }
+      session->clock_current_enabled = true;
     }
 
   ret = session->ops->reset_open(session->context);

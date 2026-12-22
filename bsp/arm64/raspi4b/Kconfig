@@ -275,11 +275,11 @@ config RASPI4B_V3D_DEVICE
 	depends on RASPI4B_V3D && RASPI4B_V3D_RESET && BCM2711_V3D_DEVICE
 	default n
 	---help---
-	  Compose firmware power domain1, the existing V3D clock, the owned
+	  Compose firmware power domain1, V3D clock5 state, the owned
 	  GRAFX/ASB reset controller and V3D identity probe. Initialization is
-	  read-only; start powers domain1 on only when it was originally off and
-	  never changes the clock. Stop restores reset/ASB before restoring the
-	  original domain state, and recover_close handles FAULT.
+	  read-only; start powers domain1 and clock5 on when originally off.
+	  Stop restores reset/ASB, then clock5 and the original domain state;
+	  recover_close handles FAULT and partial transitions.
 
 config RASPI4B_V3D_DEVICE_SELFTEST
 	bool "Run the Pi 4B V3D device transaction diagnostic"
@@ -287,10 +287,10 @@ config RASPI4B_V3D_DEVICE_SELFTEST
 	default n
 	---help---
 	  After console registration, start an explicit V3D device transaction,
-	  record power transition and identity, then restore the original power
-	  and reset state. A disabled stock DTB node prints SKIP without firmware
-	  or MMIO access. Intended only for a controlled overlay and dedicated
-	  real-hardware test image.
+	  record power/clock transitions and identity, then restore the original
+	  reset, clock and power state. A disabled stock DTB node prints SKIP
+	  without firmware or MMIO access. Intended only for a controlled overlay
+	  and dedicated real-hardware test image.
 
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"

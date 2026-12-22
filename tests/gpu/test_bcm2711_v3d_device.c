@@ -13,6 +13,7 @@
 enum event_e
 {
   EVENT_POWER_SET,
+  EVENT_CLOCK_SET,
   EVENT_RESET_OPEN,
   EVENT_RESET_EXECUTE,
   EVENT_RESET_CLOSE,
@@ -34,12 +35,14 @@ struct fake_device_s
   bool in_irq;
   bool reset_active;
   bool ignore_power_set;
+  bool ignore_clock_set;
   bool drop_power_after_reset;
   bool drop_clock_after_reset;
   bool drop_power_after_read;
   bool drop_clock_after_read;
   int power_state_ret;
   int power_set_ret;
+  int clock_set_ret;
   int clock_ret;
   int reset_open_ret;
   int reset_execute_ret;
@@ -105,6 +108,23 @@ static int fake_clock_state(void *context, bool *enabled)
       return fake->clock_ret;
     }
   *enabled = fake->clock_enabled;
+  return 0;
+}
+
+static int fake_clock_set(void *context, bool enabled)
+{
+  struct fake_device_s *fake = context;
+
+  assert(context == g_fake);
+  add_event(EVENT_CLOCK_SET, enabled);
+  if (fake->clock_set_ret != 0)
+    {
+      return fake->clock_set_ret;
+    }
+  if (!fake->ignore_clock_set)
+    {
+      fake->clock_enabled = enabled;
+    }
   return 0;
 }
 
@@ -217,6 +237,7 @@ static const struct bcm2711_v3d_device_ops_s g_ops =
   .power_state = fake_power_state,
   .power_set = fake_power_set,
   .clock_state = fake_clock_state,
+  .clock_set = fake_clock_set,
   .reset_open = fake_reset_open,
   .reset_execute = fake_reset_execute,
   .reset_close = fake_reset_close,
@@ -231,6 +252,7 @@ static void reset_fake(struct fake_device_s *fake)
   fake->clock_enabled = true;
   fake->power_state_ret = 0;
   fake->power_set_ret = 0;
+  fake->clock_set_ret = 0;
   fake->clock_ret = 0;
   fake->reset_open_ret = 0;
   fake->reset_execute_ret = 0;
@@ -266,7 +288,7 @@ static void test_missing_callbacks(void)
   memset(&session, 0, sizeof(session));
   assert(bcm2711_v3d_device_initialize(NULL, &g_ops, &fake) == -EINVAL);
   assert(bcm2711_v3d_device_initialize(&session, NULL, &fake) == -EINVAL);
-  for (unsigned int index = 0; index < 8; index++)
+  for (unsigned int index = 0; index < 9; index++)
     {
       ops = g_ops;
       switch (index)
@@ -274,10 +296,11 @@ static void test_missing_callbacks(void)
           case 0: ops.power_state = NULL; break;
           case 1: ops.power_set = NULL; break;
           case 2: ops.clock_state = NULL; break;
-          case 3: ops.reset_open = NULL; break;
-          case 4: ops.reset_execute = NULL; break;
-          case 5: ops.reset_close = NULL; break;
-          case 6: ops.reset_recover_close = NULL; break;
+          case 3: ops.clock_set = NULL; break;
+          case 4: ops.reset_open = NULL; break;
+          case 5: ops.reset_execute = NULL; break;
+          case 6: ops.reset_close = NULL; break;
+          case 7: ops.reset_recover_close = NULL; break;
           default: ops.read_identity = NULL; break;
         }
       assert(bcm2711_v3d_device_initialize(&session, &ops, &fake) ==
@@ -304,7 +327,10 @@ int main(void)
   assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) == -EIO);
   reset_fake(&fake);
   fake.clock_enabled = false;
-  assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) == -EAGAIN);
+  assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) == 0);
+  assert(!session.clock_original_enabled &&
+         !session.clock_current_enabled &&
+         bcm2711_v3d_device_close(&session) == 0);
   reset_fake(&fake);
   fake.clock_ret = -ETIMEDOUT;
   assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) ==
@@ -359,6 +385,46 @@ int main(void)
   assert(fake.events_count == 4);
   expect_event(&fake, 3, EVENT_RESET_CLOSE, true);
   assert(fake.power_on && !fake.reset_active);
+
+  /* Both original domain and clock are off: power before clock on start,
+   * and clock before power off on close. */
+  reset_fake(&fake);
+  fake.clock_enabled = false;
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) == 0);
+  assert(!session.power_original_on && !session.clock_original_enabled);
+  assert(bcm2711_v3d_device_start(&session) == 0);
+  assert(fake.events_count == 5);
+  expect_event(&fake, 0, EVENT_POWER_SET, true);
+  expect_event(&fake, 1, EVENT_CLOCK_SET, true);
+  expect_event(&fake, 2, EVENT_RESET_OPEN, true);
+  expect_event(&fake, 3, EVENT_RESET_EXECUTE, true);
+  expect_event(&fake, 4, EVENT_READ_IDENTITY, true);
+  assert(bcm2711_v3d_device_close(&session) == 0);
+  assert(fake.events_count == 8);
+  expect_event(&fake, 5, EVENT_RESET_CLOSE, true);
+  expect_event(&fake, 6, EVENT_CLOCK_SET, false);
+  expect_event(&fake, 7, EVENT_POWER_SET, false);
+  assert(!fake.power_on && !fake.clock_enabled && !fake.reset_active);
+
+  /* Domain already on but clock originally off: only clock is toggled. */
+  reset_fake(&fake);
+  fake.power_on = true;
+  fake.clock_enabled = false;
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_v3d_device_initialize(&session, &g_ops, &fake) == 0);
+  assert(session.power_original_on && !session.clock_original_enabled);
+  assert(bcm2711_v3d_device_start(&session) == 0);
+  assert(fake.events_count == 4);
+  expect_event(&fake, 0, EVENT_CLOCK_SET, true);
+  expect_event(&fake, 1, EVENT_RESET_OPEN, true);
+  expect_event(&fake, 2, EVENT_RESET_EXECUTE, true);
+  expect_event(&fake, 3, EVENT_READ_IDENTITY, true);
+  assert(bcm2711_v3d_device_close(&session) == 0);
+  assert(fake.events_count == 6);
+  expect_event(&fake, 4, EVENT_RESET_CLOSE, true);
+  expect_event(&fake, 5, EVENT_CLOCK_SET, false);
+  assert(fake.power_on && !fake.clock_enabled && !fake.reset_active);
 
   assert(init_device(&session, &fake) == 0);
   assert(bcm2711_v3d_device_restore(&session) == 0 &&
@@ -417,15 +483,12 @@ int main(void)
   assert(init_device(&session, &fake) == 0);
   fake.drop_clock_after_reset = true;
   assert(bcm2711_v3d_device_start(&session) == -EAGAIN && session.fault);
-  assert(bcm2711_v3d_device_recover_close(&session) == -EAGAIN &&
-         session.identity == &session);
-  assert(fake.events_count == 3);
   fake.drop_clock_after_reset = false;
-  fake.clock_enabled = true;
   assert(bcm2711_v3d_device_recover_close(&session) == 0 && !fake.power_on);
-  assert(fake.events_count == 5);
-  expect_event(&fake, 3, EVENT_RESET_RECOVER, true);
-  expect_event(&fake, 4, EVENT_POWER_SET, false);
+  assert(fake.events_count == 6);
+  expect_event(&fake, 3, EVENT_CLOCK_SET, true);
+  expect_event(&fake, 4, EVENT_RESET_RECOVER, true);
+  expect_event(&fake, 5, EVENT_POWER_SET, false);
 
   assert(init_device(&session, &fake) == 0);
   fake.drop_power_after_read = true;
@@ -441,8 +504,11 @@ int main(void)
   fake.drop_clock_after_read = true;
   assert(bcm2711_v3d_device_start(&session) == -EAGAIN && session.fault);
   fake.drop_clock_after_read = false;
-  fake.clock_enabled = true;
   assert(bcm2711_v3d_device_recover_close(&session) == 0 && !fake.power_on);
+  assert(fake.events_count == 7);
+  expect_event(&fake, 4, EVENT_CLOCK_SET, true);
+  expect_event(&fake, 5, EVENT_RESET_RECOVER, true);
+  expect_event(&fake, 6, EVENT_POWER_SET, false);
 
   assert(init_device(&session, &fake) == 0);
   assert(bcm2711_v3d_device_start(&session) == 0);
@@ -456,8 +522,11 @@ int main(void)
   assert(bcm2711_v3d_device_start(&session) == 0);
   fake.clock_enabled = false;
   assert(bcm2711_v3d_device_close(&session) == -EAGAIN && session.fault);
-  fake.clock_enabled = true;
   assert(bcm2711_v3d_device_recover_close(&session) == 0 && !fake.power_on);
+  assert(fake.events_count == 7);
+  expect_event(&fake, 4, EVENT_CLOCK_SET, true);
+  expect_event(&fake, 5, EVENT_RESET_RECOVER, true);
+  expect_event(&fake, 6, EVENT_POWER_SET, false);
 
   assert(init_device(&session, &fake) == 0);
   fake.in_irq = true;

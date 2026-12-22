@@ -15,7 +15,8 @@
   firmware 时钟 lease；BSC 接纳仍需解决这一依赖。已有 SDIO 使用的
   `enable_clock` 路径也不是通用时钟归属/改频/恢复框架。
 - `firmware_clock.c`：通过 mailbox 查询固件时钟 ID 的配置/实测频率、状态、
-  最大/最小频率，并提供显式受确认的改频入口；不提供门控写入或自动恢复。
+  最大/最小频率，并提供显式受确认的改频/开关入口及 rate/state 独占会话；
+  自动恢复由显式会话完成，不创建启动策略。
   协议参考 Linux v6.12
   `clk-raspberrypi.c`/`raspberrypi-firmware.h`（GPL-2.0+）。
   `CONFIG_FIRMWARE_CLOCK` 要求 `CONFIG_BCM2835_MAILBOX`。
@@ -234,3 +235,30 @@ AUX SPI的显式范围适配器共用同一CPRMAN clock20观测，验证cprman�
 base/oscillator、未fault、VPU启用/source/parent/rate及调用者min..max后才
 发布observed。它不写VPU/PLL/gate、不取得时钟而不建立持续保证；firmware
 limits、单次观测和固定/上界适配器都不能替代调用者对连续范围的证明。
+
+## 固件时钟开关与恢复会话（2026-12-22）
+
+`firmware_clock_get_state` 读取 `GET_CLOCK_STATE` 0x00030001，现按固件协议
+解释 bit0 为启用、bit1 为时钟不存在并返回 `-ENODEV`，保留位非零返回
+`-EIO`。`firmware_clock_set_state` 使用 `SET_CLOCK_STATE` 0x00038001 的两字
+`clock_id,state` 请求，要求长度、ID、状态回显全部一致，并在写入后紧邻执行
+GET 确认；不存在、保留位、状态不符、超时和确认失败均拒绝发布结果。
+
+`firmware_clock_state_session_s` 为 rate/state 两种会话共享的全局 clock ID
+所有权提供显式事务。`initialize` 无硬件访问；`acquire` 只读保存原始状态，
+占用目标 ID 并阻止同时存在 rate 会话或其他 state 会话；`set` 写入前查
+漂移、写入后核对响应和 GET，错误锁存 FAULT；`restore` 仅在无漂移时恢复
+原状态并释放，`recover_close` 忽略当前漂移但只恢复原状态，不重放请求。
+所有写操作拒绝中断上下文并保留 busy/owner 状态，防止失败后误释放。
+
+`tests/clock/test_firmware_clock_state.c` 覆盖 stateless 参数/不存在/畸形响应/
+未生效写入/确认失败及 state session 获取、漂移、写入故障、恢复、rate/state
+互斥和中断拒绝。六份源码反向控制均编译成功并由断言拒绝；完整 clock 回归
+已通过。真实时钟门控切换、并发使用者、父源稳定性和失败恢复仍需真机验收，
+`hardware_verified=false`。
+
+上述 clock-state 阶段的最终 ARM64 evidence ELF SHA-256 为
+`693ea530e48f5159f9d9229a3fef2f33b35507a6003b47e630fed6b32b67c6df`，raw 镜像为
+`83747489c9bdf357a4c0fd1be558eacb129dfe13f8de1219af6e968080841102`；
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。

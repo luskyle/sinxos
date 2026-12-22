@@ -2928,11 +2928,12 @@ int sinxos_shell_main(int argc, char *argv[])
     const char *status = test_ret == 0 ? "PASS" :
                          test_ret == -ENODEV ? "SKIP" : "FAIL";
     int length = snprintf(line, sizeof(line),
-                          "V3DSESSIONTEST %s error=%d powered=%u tech=%u "
+                          "V3DSESSIONTEST %s error=%d powered=%u clocked=%u tech=%u "
                           "cores=%u hosts=%u mmu=%u restored=%u "
                           "recovery_error=%d\n",
                           status, test_ret,
                           (unsigned int)result.powered_on,
+                          (unsigned int)result.clocked_on,
                           (unsigned int)result.identity.technology_version,
                           (unsigned int)result.identity.cores,
                           (unsigned int)result.identity.hosts,

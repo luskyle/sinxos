@@ -46,10 +46,10 @@ config BCM2711_V3D_DEVICE
 	help
 	  Compose an explicit V3D device session from injected firmware power,
 	  clock, reset/ASB and identity callbacks. Initialization is read-only;
-	  start may power the domain on when it was originally off, executes
-	  reset, reads identity, and checks stable power/clock state. Restore
-	  returns reset/ASB before restoring the original domain state; faults
-	  keep the session for recover_close and never write clock state.
+	  start powers the domain and enables the clock when they were
+	  originally off, executes reset, reads identity, and checks stable
+	  power/clock state. Restore returns reset/ASB before clock and original
+	  domain state; faults keep the session for recover_close.
 
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
@@ -449,14 +449,14 @@ config REGULATOR_GPIO
 	  device-tree properties without changing hardware state.
 
 config FIRMWARE_CLOCK
-	bool "Raspberry Pi firmware clock queries and explicit rate requests"
+	bool "Raspberry Pi firmware clock queries and explicit state/rate requests"
 	depends on ARCH_ARM64 && BCM2835_MAILBOX
 	default n
 	help
-	  Read firmware configured/measured clock rates and enable state, and
-	  issue explicit range-checked rate requests through mailbox property
-	  tags. Writes require caller ownership, serialization and recovery policy;
-	  no lease, policy or boot-time clock change is created.
+	  Read firmware configured/measured clocks and enable state, issue
+	  explicit state and range-checked rate requests, and provide rate/state
+	  ownership sessions with drift checks and restore/recovery. No policy or
+	  boot-time clock change is created.
 
 config FIRMWARE_RESET
 	bool "Raspberry Pi firmware reset provider"

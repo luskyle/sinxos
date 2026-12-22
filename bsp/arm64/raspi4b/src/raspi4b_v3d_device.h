@@ -21,6 +21,7 @@ struct raspi4b_v3d_device_test_result_s
 {
   struct bcm2711_v3d_identity_s identity;
   bool powered_on;
+  bool clocked_on;
   bool restored;
   int recovery_error;
 };
@@ -31,9 +32,9 @@ int raspi4b_v3d_device_restore(struct raspi4b_v3d_device_s *session);
 int raspi4b_v3d_device_close(struct raspi4b_v3d_device_s *session);
 int raspi4b_v3d_device_recover_close(struct raspi4b_v3d_device_s *session);
 
-/* Explicit real-hardware transaction: power domain1 on if it was originally
- * off, keep the existing clock, reset/ASB, read identity, and restore the
- * original domain/reset state. A disabled stock DTB node returns -ENODEV
+/* Explicit real-hardware transaction: power domain1 and clock5 on when they
+ * were originally off, reset/ASB, read identity, and restore the original
+ * domain, clock and reset state. A disabled stock DTB node returns -ENODEV
  * before firmware or MMIO access. */
 int raspi4b_v3d_device_selftest(
   struct raspi4b_v3d_device_test_result_s *result);

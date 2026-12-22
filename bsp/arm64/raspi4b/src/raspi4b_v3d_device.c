@@ -51,6 +51,25 @@ static int v3d_device_clock_state(void *context, bool *enabled)
                                   RASPI4B_V3D_CLOCK_ID, enabled);
 }
 
+static int v3d_device_clock_set(void *context, bool enabled)
+{
+  struct raspi4b_v3d_device_s *session = context;
+  bool result = !enabled;
+  int ret = firmware_clock_set_state(&session->clock,
+                                     RASPI4B_V3D_CLOCK_ID, enabled,
+                                     &result);
+
+  if (ret > 0)
+    {
+      return -EIO;
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return result == enabled ? 0 : -EUCLEAN;
+}
+
 static int v3d_device_reset_open(void *context)
 {
   struct raspi4b_v3d_device_s *session = context;
@@ -97,6 +116,7 @@ static const struct bcm2711_v3d_device_ops_s g_v3d_device_ops =
   .power_state = v3d_device_power_state,
   .power_set = v3d_device_power_set,
   .clock_state = v3d_device_clock_state,
+  .clock_set = v3d_device_clock_set,
   .reset_open = v3d_device_reset_open,
   .reset_execute = v3d_device_reset_execute,
   .reset_close = v3d_device_reset_close,
@@ -208,6 +228,7 @@ int raspi4b_v3d_device_selftest(
       return ret;
     }
   local.powered_on = !session.device.power_original_on;
+  local.clocked_on = !session.device.clock_original_enabled;
   ret = raspi4b_v3d_device_start(&session);
   if (ret == 0)
     {

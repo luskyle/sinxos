@@ -11,16 +11,17 @@
 #include "bcm2711_v3d.h"
 
 /* Explicit V3D device transaction. Initialization is read-only: it snapshots
- * the firmware domain state and requires an existing enabled clock. start may
- * power the domain on, but does not change clocks; it then opens and executes
- * the reset/ASB owner and reads the V3D 4.2 identity. Every completion point is
- * rechecked. The original domain state and reset/ASB snapshot are restored on
- * stop/restore, and recover_close is the sole fault exit. */
+ * the firmware domain and clock state. start may power the domain and clock
+ * on, then opens and executes the reset/ASB owner and reads the V3D 4.2
+ * identity. Every completion point is rechecked. Reset/ASB is restored before
+ * clock, and clock before the original domain state; recover_close is the sole
+ * fault exit. */
 struct bcm2711_v3d_device_ops_s
 {
   int (*power_state)(void *context, bool *on, bool *exists);
   int (*power_set)(void *context, bool on);
   int (*clock_state)(void *context, bool *enabled);
+  int (*clock_set)(void *context, bool enabled);
   int (*reset_open)(void *context);
   int (*reset_execute)(void *context);
   int (*reset_close)(void *context);
@@ -38,6 +39,9 @@ struct bcm2711_v3d_device_s
   bool power_original_on;
   bool power_current_on;
   bool power_owned;
+  bool clock_original_enabled;
+  bool clock_current_enabled;
+  bool clock_owned;
   bool reset_owned;
   bool ready;
   bool started;
@@ -60,5 +64,5 @@ int bcm2711_v3d_device_restore(struct bcm2711_v3d_device_s *session);
 int bcm2711_v3d_device_close(struct bcm2711_v3d_device_s *session);
 
 /* Recover reset/ASB first, then restore the original firmware domain state.
- * Clock must be enabled; recovery never writes clock state. */
+ * Clock and power are restored only after reset/ASB is safe. */
 int bcm2711_v3d_device_recover_close(struct bcm2711_v3d_device_s *session);
