@@ -396,6 +396,7 @@ int raspi4b_rpivid_command_selftest(
               memset(&job_pps, 0, sizeof(job_pps));
               memset(&job_slice, 0, sizeof(job_slice));
               memset(&workspace, 0, sizeof(workspace));
+              memset(&buffers_config, 0, sizeof(buffers_config));
               buffers_config.command_size = 512;
               buffers_config.pu_size = 4096;
               buffers_config.coeff_size = 4096;

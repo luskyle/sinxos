@@ -77,21 +77,10 @@ int bcm2711_rpivid_buffers_initialize(
   const struct bcm2711_rpivid_buffers_config_s *config)
 {
   struct bcm2711_rpivid_buffers_s local;
-  const struct rpivid_buffer_spec_s specs[6] =
-  {
-    { &local.command, config == NULL ? 0 : config->command_size,
-      512u, 512u * 1024u, false },
-    { &local.pu, config == NULL ? 0 : config->pu_size,
-      64u, BCM2711_RPIVID_BUFFERS_LIMIT, true },
-    { &local.coeff, config == NULL ? 0 : config->coeff_size,
-      64u, BCM2711_RPIVID_BUFFERS_LIMIT, true },
-    { &local.bitstream, config == NULL ? 0 : config->bitstream_size,
-      64u, BCM2711_RPIVID_BITSTREAM_MAX_BYTES, false },
-    { &local.output, config == NULL ? 0 : config->output_size,
-      64u, BCM2711_RPIVID_BUFFERS_LIMIT, true },
-    { &local.aux, config == NULL ? 0 : config->aux_size,
-      0u, 8u * 1024u * 1024u, true }
-  };
+  struct rpivid_buffer_spec_s specs[
+    4u + 2u * BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS];
+  uint32_t output_count;
+  unsigned int count = 0;
   unsigned int index;
   int ret;
 
@@ -106,7 +95,39 @@ int bcm2711_rpivid_buffers_initialize(
     {
       return -EBUSY;
     }
-  for (index = 0; index < 6; index++)
+  output_count = config->output_count == 0 ? 1u : config->output_count;
+  if (output_count > BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS)
+    {
+      return -ERANGE;
+    }
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.command, config->command_size, 512u,
+      512u * 1024u, false };
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.pu, config->pu_size, 64u,
+      BCM2711_RPIVID_BUFFERS_LIMIT, true };
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.coeff, config->coeff_size, 64u,
+      BCM2711_RPIVID_BUFFERS_LIMIT, true };
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.bitstream, config->bitstream_size, 64u,
+      BCM2711_RPIVID_BITSTREAM_MAX_BYTES, false };
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.output, config->output_size, 64u,
+      BCM2711_RPIVID_BUFFERS_LIMIT, true };
+  specs[count++] = (struct rpivid_buffer_spec_s)
+    { &local.aux, config->aux_size, 0u,
+      8u * 1024u * 1024u, true };
+  for (uint32_t slot = 1; slot < output_count; slot++)
+    {
+      specs[count++] = (struct rpivid_buffer_spec_s)
+        { &local.reference_output[slot - 1u], config->output_size, 64u,
+          BCM2711_RPIVID_BUFFERS_LIMIT, true };
+      specs[count++] = (struct rpivid_buffer_spec_s)
+        { &local.reference_aux[slot - 1u], config->aux_size, 0u,
+          8u * 1024u * 1024u, true };
+    }
+  for (index = 0; index < count; index++)
     {
       if (specs[index].size < specs[index].minimum ||
           specs[index].size > specs[index].maximum ||
@@ -119,21 +140,10 @@ int bcm2711_rpivid_buffers_initialize(
   memset(&local, 0, sizeof(local));
   local.ops = ops;
   local.context = context;
-  for (index = 0; index < 6; index++)
+  local.output_count = output_count;
+  for (index = 0; index < count; index++)
     {
-      struct rpivid_buffer_spec_s spec = specs[index];
-
-      /* Point at the real stack slot rather than the temporary snapshot. */
-      switch (index)
-        {
-        case 0: spec.buffer = &local.command; break;
-        case 1: spec.buffer = &local.pu; break;
-        case 2: spec.buffer = &local.coeff; break;
-        case 3: spec.buffer = &local.bitstream; break;
-        case 4: spec.buffer = &local.output; break;
-        default: spec.buffer = &local.aux; break;
-        }
-      ret = rpivid_buffers_acquire(&local, &spec);
+      ret = rpivid_buffers_acquire(&local, &specs[index]);
       if (ret < 0)
         {
           bcm2711_rpivid_buffers_release(&local);
@@ -163,6 +173,15 @@ void bcm2711_rpivid_buffers_release(struct bcm2711_rpivid_buffers_s *workspace)
     workspace->ops->free(workspace->context, workspace->output.cpu);
   if (workspace->aux.cpu != NULL)
     workspace->ops->free(workspace->context, workspace->aux.cpu);
+  for (uint32_t slot = 1; slot < workspace->output_count; slot++)
+    {
+      if (workspace->reference_output[slot - 1u].cpu != NULL)
+        workspace->ops->free(workspace->context,
+                             workspace->reference_output[slot - 1u].cpu);
+      if (workspace->reference_aux[slot - 1u].cpu != NULL)
+        workspace->ops->free(workspace->context,
+                             workspace->reference_aux[slot - 1u].cpu);
+    }
   memset(workspace, 0, sizeof(*workspace));
 }
 
@@ -192,4 +211,56 @@ int bcm2711_rpivid_buffers_invalidate_aux(
   return workspace->ops->cache_invalidate(workspace->context,
                                           workspace->aux.cpu,
                                           workspace->aux.size);
+}
+
+const struct bcm2711_rpivid_buffer_s *bcm2711_rpivid_buffers_output(
+  const struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot)
+{
+  if (!rpivid_buffers_valid(workspace) || slot >= workspace->output_count)
+    {
+      return NULL;
+    }
+  return slot == 0 ? &workspace->output :
+                     &workspace->reference_output[slot - 1u];
+}
+
+const struct bcm2711_rpivid_buffer_s *bcm2711_rpivid_buffers_aux(
+  const struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot)
+{
+  if (!rpivid_buffers_valid(workspace) || slot >= workspace->output_count)
+    {
+      return NULL;
+    }
+  return slot == 0 ? &workspace->aux :
+                     &workspace->reference_aux[slot - 1u];
+}
+
+int bcm2711_rpivid_buffers_invalidate_surface(
+  struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot)
+{
+  const struct bcm2711_rpivid_buffer_s *output;
+  const struct bcm2711_rpivid_buffer_s *aux;
+
+  if (!rpivid_buffers_valid(workspace) || slot >= workspace->output_count)
+    {
+      return -EINVAL;
+    }
+  output = bcm2711_rpivid_buffers_output(workspace, slot);
+  aux = bcm2711_rpivid_buffers_aux(workspace, slot);
+  if (output == NULL || output->cpu == NULL || output->size == 0)
+    {
+      return -EINVAL;
+    }
+  if (aux->cpu != NULL)
+    {
+      int ret = workspace->ops->cache_invalidate(workspace->context,
+                                                 aux->cpu, aux->size);
+
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  return workspace->ops->cache_invalidate(workspace->context,
+                                          output->cpu, output->size);
 }

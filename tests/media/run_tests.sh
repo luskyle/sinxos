@@ -117,6 +117,24 @@ PY
 "${tmp}/rpivid-hevc-p-job" \
   "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_p_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-p-runner"
+"${tmp}/rpivid-hevc-p-runner" \
+  "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -1750,8 +1768,8 @@ mutations = {
         "  if (false)",
     ),
     "accept-small-command": (
-        "      512u, 512u * 1024u, false },",
-        "      64u, 512u * 1024u, false },",
+        "    { &local.command, config->command_size, 512u,",
+        "    { &local.command, config->command_size, 64u,",
     ),
     "accept-misaligned-device": (
         "      (address & (BCM2711_RPIVID_COMMAND_ALIGNMENT - 1u)) != 0 ||",
@@ -1763,6 +1781,23 @@ mutations = {
         "                                          workspace->output.size);",
         "  return 0;",
     ),
+    "accept-too-many-surfaces": (
+        "  if (output_count > BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS)",
+        "  if (false)",
+    ),
+    "skip-extra-surface-release": (
+        "  for (uint32_t slot = 1; slot < workspace->output_count; slot++)",
+        "  for (uint32_t slot = 1; slot < 1u; slot++)",
+    ),
+    "wrong-reference-slot-accessor": (
+        "                     &workspace->reference_output[slot - 1u];",
+        "                     &workspace->reference_output[slot];",
+    ),
+    "skip-surface-output-invalidate": (
+        "  return workspace->ops->cache_invalidate(workspace->context,\n"
+        "                                          output->cpu, output->size);",
+        "  return 0;",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -1770,7 +1805,8 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in wrong-allocation-alignment omit-partial-release omit-buffer-zero \
   skip-cache-discard accept-small-command accept-misaligned-device \
-  skip-output-invalidate; do
+  skip-output-invalidate accept-too-many-surfaces skip-extra-surface-release \
+  wrong-reference-slot-accessor skip-surface-output-invalidate; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_buffers.c" \
     "${tmp}/rpivid-buffers-${mutation}.c" -o "${tmp}/rpivid-buffers-${mutation}"
   if ! expect_assert_failure "${tmp}/rpivid-buffers-${mutation}" \
@@ -1850,6 +1886,67 @@ for mutation in skip-phase1-state drop-poll-fault-latch skip-output-invalidate \
   if ! expect_assert_failure "${tmp}/rpivid-runner-${mutation}" \
        "${tmp}/rpivid-runner-${mutation}.log"; then
     printf 'RPiVid job runner reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job_runner.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "omit-dpb-reference-mask": (
+        "  references->valid_mask = runner->dpb_plan.rps_mask;",
+        "  references->valid_mask = 0;",
+    ),
+    "use-legacy-phase2-for-p": (
+        "      if (runner->dpb_pending)\n"
+        "        {\n"
+        "          rpivid_job_dpb_references(runner, &references);",
+        "      if (false)\n"
+        "        {\n"
+        "          rpivid_job_dpb_references(runner, &references);",
+    ),
+    "invalidate-wrong-output-slot": (
+        "      ret = bcm2711_rpivid_buffers_invalidate_surface(\n"
+        "        runner->buffers, runner->dpb_plan.current_slot);",
+        "      ret = bcm2711_rpivid_buffers_invalidate_surface(\n"
+        "        runner->buffers, 0u);",
+    ),
+    "omit-dpb-commit": (
+        "          ret = bcm2711_rpivid_hevc_dpb_commit(\n"
+        "            runner->dpb, &runner->dpb_plan);",
+        "          ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-p-runner-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in omit-dpb-reference-mask use-legacy-phase2-for-p \
+  invalidate-wrong-output-slot omit-dpb-commit; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_p_runner.c" \
+    "${tmp}/rpivid-p-runner-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-p-runner-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-p-runner-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265" \
+       "${tmp}/rpivid-p-runner-${mutation}.log"; then
+    printf 'RPiVid P runner reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi
@@ -2025,4 +2122,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/DPB/P-job/reference/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/DPB/P-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

@@ -183,7 +183,7 @@ int main(void)
   struct bcm2711_rpivid_hevc_slice_s slice;
   struct bcm2711_rpivid_buffers_config_s config =
   {
-    1024, 4096, 4096, 4096, 24576, 512
+    1024, 4096, 4096, 4096, 24576, 512, 1
   };
   struct bcm2711_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_phase1_s phase1;

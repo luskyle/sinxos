@@ -359,8 +359,47 @@ The command and decode ELFs contain 210 and 257 RPiVid symbols; default
 hardware/QEMU each contain 834 files, zero RPiVid symbols and no unresolved
 symbols. The archived record is
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`.
-The runtime runner still lacks a multi-surface workspace and remains IDR-only;
-no P picture or reference surface has been executed on hardware
+The legacy single-surface runner entry points remain IDR-only; the DPB-bound
+runner path is described next. No P picture or reference surface has been
+executed on hardware (`hardware_verified=false`).
+
+## DPB-bound multi-surface runner
+
+`bcm2711_rpivid_buffers.c` accepts `output_count` from one to sixteen. Slot
+zero retains the original `output`/`aux` fields and single-surface behavior;
+additional output and optional auxiliary regions are independently allocated,
+zeroed, cache-discarded, invalidated and released. Accessors resolve any slot,
+and an invalid slot or an extra-allocation/address failure cannot leave a
+partially published workspace.
+
+`bcm2711_rpivid_hevc_job_runner.c` adds a DPB-bound initialization and frame
+preparation path while preserving the legacy IDR APIs. Preparation resolves
+the DPB plan before choosing a hardware output slot, builds either the IDR or
+P command stream, maps the selected references in phase-2, and retains the
+plan without committing DPB state. Submission and phase-1 completion do not
+change the DPB. Only after phase-2 completion does the runner invalidate that
+specific output/auxiliary surface and atomically commit the pending plan;
+builder failures, timeout, fault and close-before-completion leave the DPB
+unchanged. The real x265 IDR→P sequence drives slot 0 then slot 1, validates
+the 60/68-command phase-1 plans and both 80-write phase-2 plans, including the
+slot-0 reference address, full POC, current MVBASE and collocated COLBASE.
+
+ASan/UBSan covers two-surface allocation, extra allocation/address rollback,
+accessor bounds, per-slot invalidation, full IDR→P completion, uncommitted
+prepare close, capacity/alias faults and DPB reference masks. Four buffer and
+four DPB-runner mutations bring RPiVid to 187 reverse controls. Command
+evidence contains 870 files with ELF/raw SHA-256
+`48174e1863d0fc5271ac6674eb192cd25706227c0a62551959f47a029915b820` and
+`7a56d3ab1f00163fe999870399d697a7def8f94fc05b479ea5d4872cedfd52b4`;
+decode evidence contains 875 files with
+`9f535a6f653bab17081576067391618e98808073ab9c2b540826d2eda3c31947` and
+`7675ae310db40d9dc0c052ebd5934aeb3ffccbc0c953b8e946d0f6b3bd26fc7f`.
+The command/decode ELFs contain 218/265 RPiVid symbols; default hardware/QEMU
+contain 834 files each with zero RPiVid symbols and no unresolved symbols.
+Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-runner-20261222-arm64`.
+No Pi 4B diagnostic yet initializes two surfaces or submits the P frame, so
+real hardware P output, B pictures and display reordering remain unverified
 (`hardware_verified=false`).
 
 ## Executable baseline IDR phase-1 job

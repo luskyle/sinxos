@@ -200,7 +200,7 @@ int raspi4b_rpivid_tile_decode_selftest(
   struct raspi4b_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_buffers_config_s buffer_config =
   {
-    2048, 4096, 4096, 4096, 196608, 4096
+    2048, 4096, 4096, 4096, 196608, 4096, 1
   };
   struct raspi4b_rpivid_phase1_s phase1;
   struct raspi4b_rpivid_phase2_s phase2;

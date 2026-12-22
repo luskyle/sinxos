@@ -19,6 +19,57 @@ static bool rpivid_job_valid(
          runner->phase2 != NULL && runner->phase2->identity == runner->phase2;
 }
 
+static bool rpivid_job_dpb_matches(
+  const struct bcm2711_rpivid_buffers_s *buffers,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb)
+{
+  if (dpb == NULL || dpb->identity != dpb || !dpb->ready ||
+      buffers == NULL || dpb->surface_count == 0 ||
+      dpb->surface_count != buffers->output_count)
+    {
+      return false;
+    }
+  for (uint32_t slot = 0; slot < dpb->surface_count; slot++)
+    {
+      const struct bcm2711_rpivid_buffer_s *output =
+        bcm2711_rpivid_buffers_output(buffers, slot);
+      const struct bcm2711_rpivid_buffer_s *aux =
+        bcm2711_rpivid_buffers_aux(buffers, slot);
+
+      if (output == NULL || aux == NULL ||
+          output->device_address != dpb->slot[slot].surface.address ||
+          output->size != dpb->slot[slot].surface.size ||
+          (aux->cpu == NULL ? 0u : aux->device_address) !=
+            dpb->slot[slot].surface.aux_address ||
+          aux->size != dpb->slot[slot].surface.aux_size)
+        {
+          return false;
+        }
+    }
+  return true;
+}
+
+static void rpivid_job_dpb_references(
+  const struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  struct bcm2711_rpivid_phase2_references_s *references)
+{
+  memset(references, 0, sizeof(*references));
+  references->current_poc = runner->dpb_plan.current_poc;
+  references->valid_mask = runner->dpb_plan.rps_mask;
+  references->collocated_index = runner->dpb_plan.collocated_slot;
+  for (uint32_t slot = 0; slot < BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES;
+       slot++)
+    {
+      const struct bcm2711_rpivid_hevc_dpb_surface_s *surface =
+        &runner->dpb_plan.references[slot].surface;
+
+      references->reference[slot].address = surface->address;
+      references->reference[slot].size = surface->size;
+      references->reference[slot].aux_address = surface->aux_address;
+      references->reference[slot].aux_size = surface->aux_size;
+    }
+}
+
 static int rpivid_job_flush(void *context, const uint8_t *buffer, size_t bytes)
 {
   struct bcm2711_rpivid_hevc_job_runner_s *runner = context;
@@ -56,11 +107,12 @@ static int rpivid_job_fault(
   return error;
 }
 
-int bcm2711_rpivid_hevc_job_initialize(
+static int rpivid_job_initialize_internal(
   struct bcm2711_rpivid_hevc_job_runner_s *runner,
   struct bcm2711_rpivid_buffers_s *buffers,
   struct bcm2711_rpivid_phase1_s *phase1,
-  struct bcm2711_rpivid_phase2_s *phase2)
+  struct bcm2711_rpivid_phase2_s *phase2,
+  struct bcm2711_rpivid_hevc_dpb_s *dpb)
 {
   struct bcm2711_rpivid_hevc_job_runner_s local;
 
@@ -77,7 +129,8 @@ int bcm2711_rpivid_hevc_job_initialize(
       phase1->hevc_base != phase2->hevc_base ||
       buffers->command.cpu == NULL || buffers->pu.cpu == NULL ||
       buffers->coeff.cpu == NULL || buffers->bitstream.cpu == NULL ||
-      buffers->output.cpu == NULL)
+      buffers->output.cpu == NULL ||
+      (dpb != NULL && !rpivid_job_dpb_matches(buffers, dpb)))
     {
       return -EINVAL;
     }
@@ -85,10 +138,34 @@ int bcm2711_rpivid_hevc_job_initialize(
   local.buffers = buffers;
   local.phase1 = phase1;
   local.phase2 = phase2;
+  local.dpb = dpb;
   local.identity = runner;
   local.state = BCM2711_RPIVID_JOB_READY;
   *runner = local;
   return 0;
+}
+
+int bcm2711_rpivid_hevc_job_initialize(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  struct bcm2711_rpivid_buffers_s *buffers,
+  struct bcm2711_rpivid_phase1_s *phase1,
+  struct bcm2711_rpivid_phase2_s *phase2)
+{
+  return rpivid_job_initialize_internal(runner, buffers, phase1, phase2, NULL);
+}
+
+int bcm2711_rpivid_hevc_job_initialize_dpb(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  struct bcm2711_rpivid_buffers_s *buffers,
+  struct bcm2711_rpivid_phase1_s *phase1,
+  struct bcm2711_rpivid_phase2_s *phase2,
+  struct bcm2711_rpivid_hevc_dpb_s *dpb)
+{
+  if (dpb == NULL)
+    {
+      return -EINVAL;
+    }
+  return rpivid_job_initialize_internal(runner, buffers, phase1, phase2, dpb);
 }
 
 static int rpivid_job_begin_build(
@@ -96,9 +173,11 @@ static int rpivid_job_begin_build(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_s *slice,
-  uint32_t column_bytes, uint32_t needed)
+  uint32_t output_slot, uint32_t column_bytes, uint32_t needed)
 {
   struct bcm2711_rpivid_hevc_job_runner_s local;
+  const struct bcm2711_rpivid_buffer_s *output;
+  const struct bcm2711_rpivid_buffer_s *aux;
   uint32_t ctb_size;
   int ret;
 
@@ -118,10 +197,18 @@ static int rpivid_job_begin_build(
     {
       return -EINVAL;
     }
+  output = bcm2711_rpivid_buffers_output(runner->buffers, output_slot);
+  aux = bcm2711_rpivid_buffers_aux(runner->buffers, output_slot);
+  if (output == NULL || aux == NULL || output->cpu == NULL ||
+      output->size == 0)
+    {
+      return -EINVAL;
+    }
 
   local = *runner;
   local.irq = NULL;
   local.last_error = 0;
+  local.dpb_pending = false;
   local.sps = *sps;
   local.pps = *pps;
   local.slice = *slice;
@@ -132,11 +219,11 @@ static int rpivid_job_begin_build(
   ctb_size = 1u << sps->log2_ctb_size;
   local.scratch.pic_height_in_ctbs_y =
     (sps->height + ctb_size - 1u) >> sps->log2_ctb_size;
-  local.output.address = runner->buffers->output.device_address;
-  local.output.size = runner->buffers->output.size;
+  local.output.address = output->device_address;
+  local.output.size = output->size;
   local.output.column_bytes = column_bytes;
-  local.aux.address = runner->buffers->aux.device_address;
-  local.aux.size = runner->buffers->aux.size;
+  local.aux.address = aux->cpu == NULL ? 0 : aux->device_address;
+  local.aux.size = aux->size;
   local.command_ops.flush = rpivid_job_flush;
   *runner = local;
 
@@ -176,8 +263,12 @@ int bcm2711_rpivid_hevc_job_prepare(
     {
       return -EINVAL;
     }
+  if (runner->dpb != NULL)
+    {
+      return -EINVAL;
+    }
   needed = bcm2711_rpivid_hevc_idr_command_count(sps, pps);
-  ret = rpivid_job_begin_build(runner, sps, pps, slice, column_bytes,
+  ret = rpivid_job_begin_build(runner, sps, pps, slice, 0u, column_bytes,
                                needed);
   if (ret < 0)
     {
@@ -231,9 +322,13 @@ int bcm2711_rpivid_hevc_job_prepare_picture(
     {
       return -EINVAL;
     }
+  if (runner->dpb != NULL)
+    {
+      return -EINVAL;
+    }
   needed = bcm2711_rpivid_hevc_picture_command_count(sps, pps, packets,
                                                    slice_count);
-  ret = rpivid_job_begin_build(runner, sps, pps, packets[0].slice,
+  ret = rpivid_job_begin_build(runner, sps, pps, packets[0].slice, 0u,
                                column_bytes, needed);
   if (ret < 0)
     {
@@ -265,6 +360,100 @@ int bcm2711_rpivid_hevc_job_prepare_picture(
       runner->state = BCM2711_RPIVID_JOB_READY;
       return ret;
     }
+  runner->state = BCM2711_RPIVID_JOB_PREPARED;
+  return 0;
+}
+
+int bcm2711_rpivid_hevc_job_prepare_frame(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address, uint32_t column_bytes)
+{
+  struct bcm2711_rpivid_hevc_dpb_plan_s selection;
+  struct bcm2711_rpivid_hevc_p_plan_s p_plan;
+  struct bcm2711_rpivid_phase2_references_s references;
+  uint32_t needed;
+  bool idr;
+  int ret;
+
+  if (!rpivid_job_valid(runner) || runner->dpb == NULL || sps == NULL ||
+      pps == NULL || slice == NULL || nal == NULL)
+    {
+      return -EINVAL;
+    }
+  if (runner->state != BCM2711_RPIVID_JOB_READY)
+    {
+      return runner->state == BCM2711_RPIVID_JOB_FAULT ? -EUCLEAN : -EBUSY;
+    }
+  ret = bcm2711_rpivid_hevc_dpb_prepare(runner->dpb, sps, pps, slice,
+                                        &selection);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  idr = slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL ||
+        slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP;
+  needed = idr ? bcm2711_rpivid_hevc_idr_command_count(sps, pps) :
+                 bcm2711_rpivid_hevc_p_command_count(sps, pps, slice);
+  if (needed == 0)
+    {
+      return -ENOTSUP;
+    }
+  ret = rpivid_job_begin_build(runner, sps, pps, slice,
+                               selection.current_slot, column_bytes, needed);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (idr)
+    {
+      ret = bcm2711_rpivid_hevc_idr_job_append(
+              &runner->command, &runner->bounce, &runner->sps, &runner->pps,
+              &runner->slice, nal, dma_address, NULL);
+      runner->dpb_plan = selection;
+    }
+  else
+    {
+      ret = bcm2711_rpivid_hevc_p_job_append(
+              &runner->command, &runner->bounce, runner->dpb,
+              &runner->sps, &runner->pps, &runner->slice, nal, dma_address,
+              &runner->dpb_plan, &p_plan);
+      if (ret == 0 &&
+          (runner->dpb_plan.generation != selection.generation ||
+           runner->dpb_plan.current_slot != selection.current_slot ||
+           runner->dpb_plan.current_poc != selection.current_poc))
+        {
+          ret = -EUCLEAN;
+        }
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_rpivid_command_seal(&runner->command);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_rpivid_phase1_prepare(
+              &runner->command, &runner->scratch, &runner->phase1_plan);
+    }
+  if (ret == 0)
+    {
+      rpivid_job_dpb_references(runner, &references);
+      ret = bcm2711_rpivid_phase2_prepare_references(
+              &runner->sps, &runner->pps, &runner->slice,
+              &runner->phase1_plan, &runner->output, &runner->aux,
+              &references, &runner->phase2_plan);
+    }
+  if (ret < 0)
+    {
+      rpivid_job_cleanup_builders(runner);
+      runner->last_error = ret;
+      runner->dpb_pending = false;
+      runner->state = BCM2711_RPIVID_JOB_READY;
+      return ret;
+    }
+  runner->dpb_pending = true;
   runner->state = BCM2711_RPIVID_JOB_PREPARED;
   return 0;
 }
@@ -302,6 +491,7 @@ int bcm2711_rpivid_hevc_job_submit(
 int bcm2711_rpivid_hevc_job_poll(
   struct bcm2711_rpivid_hevc_job_runner_s *runner)
 {
+  struct bcm2711_rpivid_phase2_references_s references;
   int ret;
 
   if (!rpivid_job_valid(runner))
@@ -334,10 +524,21 @@ int bcm2711_rpivid_hevc_job_poll(
         {
           return rpivid_job_fault(runner, ret);
         }
-      ret = bcm2711_rpivid_phase2_start(
-              runner->phase2, &runner->sps, &runner->pps,
-              &runner->slice, &runner->phase1_plan, &runner->output,
-              &runner->aux, runner->irq);
+      if (runner->dpb_pending)
+        {
+          rpivid_job_dpb_references(runner, &references);
+          ret = bcm2711_rpivid_phase2_start_references(
+                  runner->phase2, &runner->sps, &runner->pps,
+                  &runner->slice, &runner->phase1_plan, &runner->output,
+                  &runner->aux, &references, runner->irq);
+        }
+      else
+        {
+          ret = bcm2711_rpivid_phase2_start(
+                  runner->phase2, &runner->sps, &runner->pps,
+                  &runner->slice, &runner->phase1_plan, &runner->output,
+                  &runner->aux, runner->irq);
+        }
       if (ret < 0)
         {
           return rpivid_job_fault(runner, ret);
@@ -350,10 +551,27 @@ int bcm2711_rpivid_hevc_job_poll(
     {
       return ret == -EAGAIN ? ret : rpivid_job_fault(runner, ret);
     }
-  ret = bcm2711_rpivid_buffers_invalidate_output(runner->buffers);
-  if (ret == 0)
+  if (runner->dpb_pending)
     {
-      ret = bcm2711_rpivid_buffers_invalidate_aux(runner->buffers);
+      ret = bcm2711_rpivid_buffers_invalidate_surface(
+        runner->buffers, runner->dpb_plan.current_slot);
+      if (ret == 0)
+        {
+          ret = bcm2711_rpivid_hevc_dpb_commit(
+            runner->dpb, &runner->dpb_plan);
+        }
+      if (ret == 0)
+        {
+          runner->dpb_pending = false;
+        }
+    }
+  else
+    {
+      ret = bcm2711_rpivid_buffers_invalidate_output(runner->buffers);
+      if (ret == 0)
+        {
+          ret = bcm2711_rpivid_buffers_invalidate_aux(runner->buffers);
+        }
     }
   if (ret < 0)
     {

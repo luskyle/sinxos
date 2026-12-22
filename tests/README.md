@@ -3703,3 +3703,15 @@ phase-2参考反向控制使RPiVid累计179份；完整媒体/GPU/配置/冒烟�
 且零符号，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`。
 job runner仍未接入多表面工作区，真机P帧/参考面未验收，`hardware_verified=false`。
+
+
+BCM2711 RPiVid HEVC多表面runner回归（2026-12-22）：
+`test_bcm2711_rpivid_buffers.c`扩展两槽分配/访问/失效/释放及额外分配、地址错误回滚；
+`test_bcm2711_rpivid_hevc_p_runner.c`以真实x265双帧流贯通两表面DPB、runner、phase1、
+phase2：IDR选择槽0并生成60/80写，P选择槽1并生成68/80写，核对槽0参考基址、POC1、
+槽1 MVBASE及槽0 COLBASE；pending状态在下一次phase2完成前不提交DPB，完成后先失效
+对应槽再提交，未提交prepare关闭不改DPB。4份buffer和4份P-runner反向控制使RPiVid
+累计187份；完整媒体/GPU/配置/冒烟及四组ARM64构建通过，命令/解码870/875源文件、
+RPiVid符号218/265，默认真机/QEMU各834文件且零符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-runner-20261222-arm64`。
+尚未执行双表面Pi 4B诊断，显示重排/B-slice未实现，`hardware_verified=false`。

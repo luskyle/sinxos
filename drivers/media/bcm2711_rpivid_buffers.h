@@ -13,6 +13,7 @@
 #include "bcm2711_rpivid_hevc_bitstream.h"
 
 #define BCM2711_RPIVID_BUFFERS_LIMIT (32u * 1024u * 1024u)
+#define BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS 16u
 
 struct bcm2711_rpivid_buffers_ops_s
 {
@@ -38,6 +39,7 @@ struct bcm2711_rpivid_buffers_config_s
   size_t bitstream_size;
   size_t output_size;
   size_t aux_size;
+  uint32_t output_count;
 };
 
 struct bcm2711_rpivid_buffers_s
@@ -51,6 +53,11 @@ struct bcm2711_rpivid_buffers_s
   struct bcm2711_rpivid_buffer_s bitstream;
   struct bcm2711_rpivid_buffer_s output;
   struct bcm2711_rpivid_buffer_s aux;
+  uint32_t output_count;
+  struct bcm2711_rpivid_buffer_s
+    reference_output[BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS - 1u];
+  struct bcm2711_rpivid_buffer_s
+    reference_aux[BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS - 1u];
 };
 
 int bcm2711_rpivid_buffers_initialize(
@@ -62,3 +69,12 @@ int bcm2711_rpivid_buffers_invalidate_output(
   struct bcm2711_rpivid_buffers_s *workspace);
 int bcm2711_rpivid_buffers_invalidate_aux(
   struct bcm2711_rpivid_buffers_s *workspace);
+
+/* Zero selects the legacy single-surface workspace. One through 16 select a
+ * fixed reference surface pool; slot zero remains output/aux for compatibility. */
+const struct bcm2711_rpivid_buffer_s *bcm2711_rpivid_buffers_output(
+  const struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot);
+const struct bcm2711_rpivid_buffer_s *bcm2711_rpivid_buffers_aux(
+  const struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot);
+int bcm2711_rpivid_buffers_invalidate_surface(
+  struct bcm2711_rpivid_buffers_s *workspace, uint32_t slot);

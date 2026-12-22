@@ -165,7 +165,7 @@ int raspi4b_rpivid_decode_selftest(
   struct raspi4b_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_buffers_config_s buffer_config =
   {
-    512, 4096, 4096, 4096, 12288, 256
+    512, 4096, 4096, 4096, 12288, 256, 1
   };
   struct raspi4b_rpivid_phase1_s phase1;
   struct raspi4b_rpivid_phase2_s phase2;

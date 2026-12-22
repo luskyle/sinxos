@@ -2530,3 +2530,24 @@ ARM64 evidence中命令870源文件ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dpb-p-20261222-arm64`。
 job runner尚无多表面工作区并保持IDR-only，显示重排和B-slice未实现，真机未执行，
 `hardware_verified=false`；下一步把DPB表面池接入runner和板级缓冲。
+
+
+2026-12-22 BCM2711 RPiVid多表面runner：buffer配置支持1..16输出槽，槽0兼容原output/aux，
+额外Y/aux独立64字节对齐分配、清零、cache discard、槽级失效及完整失败回滚/释放。
+新增DPB绑定runner初始化与frame准备：先按DPB选择槽和引用，再构造IDR/P phase-1、
+参考感知phase-2；prepare/submit/phase1完成均不提交DPB，只有phase2完成且失效
+对应输出/aux表面后才原子提交，准备失败、提交失败、超时/关闭均不污染DPB。真实
+x265双帧流完成IDR槽0的60条phase-1+80写phase-2，再完成P槽1的68条phase-1+
+80写phase-2，核对槽0参考地址、完整POC=1、当前MVBASE与collocated COLBASE。
+4份buffer及4份P-runner反向控制使RPiVid累计187份；媒体/GPU/配置/冒烟回归通过。
+四组ARM64 evidence中命令870源文件ELF/raw为
+`48174e1863d0fc5271ac6674eb192cd25706227c0a62551959f47a029915b820` /
+`7a56d3ab1f00163fe999870399d697a7def8f94fc05b479ea5d4872cedfd52b4`，
+解码875源文件为
+`9f535a6f653bab17081576067391618e98808073ab9c2b540826d2eda3c31947` /
+`7675ae310db40d9dc0c052ebd5934aeb3ffccbc0c953b8e946d0f6b3bd26fc7f`；
+命令/解码RPiVid符号218/265，默认真机/QEMU各834源文件且零符号，四ELF无未解析
+符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-p-runner-20261222-arm64`。
+尚无为P帧分配两表面并上板执行的Pi 4B诊断，显示重排/B-slice仍未实现，
+`hardware_verified=false`；下一步新增受控双表面IDR→P真机诊断并执行。

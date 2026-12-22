@@ -125,6 +125,7 @@ static void defaults(struct bcm2711_rpivid_buffers_config_s *config)
   config->bitstream_size = 4096;
   config->output_size = 12288;
   config->aux_size = 256;
+  config->output_count = 1;
 }
 
 int main(void)
@@ -226,5 +227,56 @@ int main(void)
          fake.invalidate_calls == 0);
   bcm2711_rpivid_buffers_release(&workspace);
   assert(fake.frees == 5);
+
+  defaults(&config);
+  config.output_count = 2;
+  reset(&fake);
+  memset(&workspace, 0, sizeof(workspace));
+  assert(bcm2711_rpivid_buffers_initialize(
+           &workspace, &g_ops, &fake, &config) == 0);
+  assert(workspace.output_count == 2 && fake.alloc_calls == 8 &&
+         fake.discard_calls == 6 &&
+         bcm2711_rpivid_buffers_output(&workspace, 1) ==
+           &workspace.reference_output[0] &&
+         bcm2711_rpivid_buffers_aux(&workspace, 1) ==
+           &workspace.reference_aux[0] &&
+         workspace.reference_output[0].device_address ==
+           UINT64_C(0x01600000) &&
+         workspace.reference_aux[0].device_address ==
+           UINT64_C(0x01700000) &&
+         bcm2711_rpivid_buffers_output(&workspace, 2) == NULL &&
+         bcm2711_rpivid_buffers_aux(&workspace, 2) == NULL &&
+         bcm2711_rpivid_buffers_invalidate_surface(&workspace, 1) == 0 &&
+         fake.invalidate_calls == 2 && fake.last_invalidate_size == 12288 &&
+         bcm2711_rpivid_buffers_invalidate_surface(&workspace, 2) ==
+           -EINVAL);
+  bcm2711_rpivid_buffers_release(&workspace);
+  assert(fake.frees == 8 && workspace.identity == NULL);
+
+  defaults(&config);
+  config.output_count = BCM2711_RPIVID_BUFFERS_MAX_OUTPUTS + 1u;
+  reset(&fake);
+  assert(bcm2711_rpivid_buffers_initialize(
+           &workspace, &g_ops, &fake, &config) == -ERANGE &&
+         fake.alloc_calls == 0);
+  config.output_count = 2;
+  reset(&fake);
+  fake.fail_allocate = 7;
+  assert(bcm2711_rpivid_buffers_initialize(
+           &workspace, &g_ops, &fake, &config) == -ENOMEM &&
+         fake.alloc_calls == 8 && fake.frees == 7);
+  reset(&fake);
+  fake.bad_address_index = 6;
+  assert(bcm2711_rpivid_buffers_initialize(
+           &workspace, &g_ops, &fake, &config) == -EOVERFLOW &&
+         fake.alloc_calls == 7 && fake.frees == 7);
+  config.aux_size = 0;
+  reset(&fake);
+  assert(bcm2711_rpivid_buffers_initialize(
+           &workspace, &g_ops, &fake, &config) == 0 &&
+         fake.alloc_calls == 6 &&
+         bcm2711_rpivid_buffers_aux(&workspace, 1)->cpu == NULL);
+  bcm2711_rpivid_buffers_release(&workspace);
+  assert(fake.frees == 6);
   return 0;
 }
