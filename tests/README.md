@@ -3940,3 +3940,13 @@ BCM2711 GPIO/pinctrl/IRQ、RASPI4B GPIO node/node-IRQ和shell命令，启动不�
 QEMU、SMP及`--gpio-test`组合均拒绝。完整GPIO、pinctrl、IRQ与窗口主机回归通过。
 尚无真机排针电平、GIC145/146边沿、任务信号投递或并发恢复验收，
 `hardware_verified=false`。
+
+BCM2711 LED管理镜像回归（2026-12-23）：`--led-cli`启用firmware与LED控制
+会话，镜像含`g_raspi4b_led_command`且`nm -u`为空，启动不写LED。固件/LED shell
+主机回归通过，QEMU/SMP拒绝且普通/QEMU镜像无入口；尚无真机LED电平或恢复验收，
+`hardware_verified=false`。
+
+BCM2711 OTP只读镜像回归（2026-12-23）：`--otp-cli`启用mailbox/OTP runtime与
+只读shell命令，镜像含`g_raspi4b_otp_command`及初始化/读取API且`nm -u`为空，
+启动不访问OTP。OTP core/resources/shell主机回归通过，QEMU/SMP拒绝；尚无真机
+OTP读取、mailbox恢复或熔丝布局验收，`hardware_verified=false`。

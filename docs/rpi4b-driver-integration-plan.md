@@ -2969,3 +2969,26 @@ latch断言的output-low/high，或rising/falling/both。边沿模式先初始�
 `fd644aadae20896340f7d386a4647e0fc768479f72c960cae4c0799cd7937f3d`。尚无
 真机排针接线/电平、GIC145/146边沿、任务信号投递或并发恢复验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 LED管理镜像：新增`--led-cli`真机flat专用构建，组合
+`RASPI4B_FIRMWARE`的mailbox/GPIO/LED/regulator/clock/reset/CPRMAN依赖与
+`RASPI4B_LED_CONTROL`/`RASPI4B_LED_CLI`。启动仅注册
+`leds status|open|restore|act/pwr on|off`，不写LED；open要求ACT/PWR均为已配置
+输出并保存原状态，写后有读回核对，restore/close恢复两灯，恢复失败保留会话。
+QEMU与SMP拒绝，普通/QEMU镜像不启用。固件与LED shell主机回归通过；ARM64构建
+846个编译单元、`nm -u`为空，含`g_raspi4b_led_command`，ELF/raw SHA-256为
+`831003c686ee0b89848c599afae1687b652b25007e4d8b12e9f21a06d8ef968d` /
+`3c9325a7be36e02253d02bdf646bad7fa902e451c4aee1f2992ccb280bde46b2`。尚无
+真机LED电平/回读、断点恢复或外壳交互验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 OTP只读镜像：新增`--otp-cli`真机flat专用构建，组合
+`RPI_OTP` mailbox与`RASPI4B_OTP_RESOURCES`/`RASPI4B_OTP`/`RASPI4B_OTP_CLI`。
+启动不访问OTP或发布节点；`otp open`解析当前DTB三块，`probe otp|cust|priv`
+显式经mailbox分块读取整块，只报告字节数与非零计数并在返回前擦除缓冲，仍不
+开放任何OTP写入。QEMU与SMP拒绝，普通/QEMU镜像不启用。OTP core/resources/
+shell主机回归通过；ARM64构建841个编译单元、`nm -u`为空，含
+`g_raspi4b_otp_command`/`raspi4b_otp_initialize`/`raspi4b_otp_read`，ELF/raw
+SHA-256为
+`06e5425d76ffd82a4758898befb1c5e6104ec4948a05f8fdc458debc35751330` /
+`6b09bc6f1c19f3db9c9f45dfbbad3de030b6d803845ecbca3e8d95589f39a437`。尚无
+真机OTP读取、mailbox超时恢复或熔丝布局验收，`hardware_verified=false`。

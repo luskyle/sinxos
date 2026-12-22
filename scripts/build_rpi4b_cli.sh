@@ -79,6 +79,8 @@ usage() {
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
   printf 'Use --gpio-cli for a hardware image exposing explicit GPIO2..27 input/output and edge IRQ sessions.\n'
+  printf 'Use --led-cli for a hardware image exposing explicit ACT/PWR LED sessions without boot writes.\n'
+  printf 'Use --otp-cli for a hardware image exposing explicit read-only OTP block probes.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
   printf 'Use --thermal-test to also test the sensor during startup.\n'
   printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
@@ -195,6 +197,8 @@ PWM_CLI=0
 EDID_CLI=0
 FRAMEBUFFER_DEV=0
 GPIO_CLI=0
+LED_CLI=0
+OTP_CLI=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -256,6 +260,8 @@ while [[ $# -gt 0 ]]; do
     --edid-cli) EDID_CLI=1; shift ;;
     --framebuffer-dev) FRAMEBUFFER_DEV=1; shift ;;
     --gpio-cli) GPIO_CLI=1; shift ;;
+    --led-cli) LED_CLI=1; shift ;;
+    --otp-cli) OTP_CLI=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -547,6 +553,14 @@ if [[ "${GPIO_CLI}" -eq 1 && "${GPIO_TEST}" -eq 1 ]]; then
 fi
 if [[ "${GPIO_CLI}" -eq 1 && "${SMP}" -eq 1 ]]; then
   printf 'GPIO edge IRQ sessions require a single-core hardware image.\n' >&2
+  exit 1
+fi
+if [[ ( "${LED_CLI}" -eq 1 || "${OTP_CLI}" -eq 1 ) && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'Board LED/OTP shell sessions are not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ ( "${LED_CLI}" -eq 1 || "${OTP_CLI}" -eq 1 ) && "${SMP}" -eq 1 ]]; then
+  printf 'Board LED/OTP shell sessions require a single-core hardware image.\n' >&2
   exit 1
 fi
 
@@ -1266,6 +1280,27 @@ if [[ "${GPIO_CLI}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_GPIO_NODE=y"
                  "CONFIG_RASPI4B_GPIO_NODE_IRQ=y"
                  "CONFIG_RASPI4B_GPIO_CLI=y")
+fi
+if [[ "${LED_CLI}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-led-cli"
+  CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_RASPI4B_LED_CONTROL=y"
+                 "CONFIG_RASPI4B_LED_CLI=y")
+fi
+if [[ "${OTP_CLI}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-otp-cli"
+  CONFIG_LINES+=("CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_RPI_OTP=y"
+                 "CONFIG_RASPI4B_OTP_RESOURCES=y"
+                 "CONFIG_RASPI4B_OTP=y"
+                 "CONFIG_RASPI4B_OTP_CLI=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"

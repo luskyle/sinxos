@@ -1885,6 +1885,30 @@ if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --gpio-cli --gpio-test \
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --led-cli \
+  >"${TMP_DIR}/led-cli.log" 2>&1
+led_cli_config="${TEST_ROOT}/_build/raspi4b-cli-led-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_LED_CLI=y' "${led_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_LED_CONTROL=y' "${led_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_LED_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --led-cli \
+     >"${TMP_DIR}/led-cli-qemu.log" 2>&1; then
+  printf 'LED CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --otp-cli \
+  >"${TMP_DIR}/otp-cli.log" 2>&1
+otp_cli_config="${TEST_ROOT}/_build/raspi4b-cli-otp-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_OTP_CLI=y' "${otp_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_OTP=y' "${otp_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_OTP_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --otp-cli \
+     >"${TMP_DIR}/otp-cli-qemu.log" 2>&1; then
+  printf 'OTP CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

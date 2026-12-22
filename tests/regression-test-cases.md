@@ -849,3 +849,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | FB-010 | H | 新增`--framebuffer-dev`真机flat镜像，在堆发布前预留640×480 RGB32 firmware缓冲，late init注册`/dev/fb0`并启用有界读写/flush/元数据ioctl；修复early/platform组合的mailbox资源源依赖。ARM64链接零未解析符号，QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | I2S-012 | H | 新增`--i2s-tone`真机flat一次性诊断镜像，建立xosc 48kHz/16-bit stereo TX，150次写入4800帧方波后恢复关闭；与`--i2s-boot`互斥，QEMU拒绝。7组I2S主机模型通过，ARM64链接零未解析符号。真机未验收，`hardware_verified=false`。 |
 | GPIO-022 | H | 新增`--gpio-cli`真机flat镜像，组合DEV_GPIO、信号投递、BCM2711 GPIO/pinctrl/IRQ及RASPI4B GPIO node/node-IRQ，注册`gpio status|open|close|recover`；启动不占用引脚，输出要求latch断言，边沿显式建路由后建节点。完整GPIO回归通过，ARM64链接零未解析符号；QEMU/SMP/GPIO诊断互斥。真机未验收，`hardware_verified=false`。 |
+| LED-001 | H | 新增`--led-cli`真机flat镜像，组合firmware与LED控制会话，注册`leds status|open|restore|act/pwr on|off`且启动不写LED；固件/LED shell回归通过，ARM64链接零未解析符号，QEMU/SMP拒绝。真机未验收，`hardware_verified=false`。 |
+| OTP-001 | H | 新增`--otp-cli`真机flat镜像，组合mailbox/OTP runtime与只读探测命令，启动不访问OTP，启动后仅在显式probe时读取并擦除缓冲；OTP core/resources/shell回归通过，ARM64链接零未解析符号，QEMU/SMP拒绝。真机未验收，`hardware_verified=false`。 |

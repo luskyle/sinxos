@@ -10309,3 +10309,21 @@ latch断言，边沿先安装GIC145/146路由再发布`/dev/gpioN`，close/recov
 `fd644aadae20896340f7d386a4647e0fc768479f72c960cae4c0799cd7937f3d`。尚无
 真实排针接线/电平、电气串联/上下拉、GIC边沿、任务信号实机投递或长期并发与
 故障恢复验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 LED管理镜像：新增`--led-cli`，组合firmware mailbox/GPIO/
+LED/regulator/clock/reset/CPRMAN与LED控制会话。late init仅注册
+`leds status|open|restore|act/pwr on|off`，启动不写LED；显式open后改变ACT/PWR，
+写回读核对，restore/close按会话恢复原始状态，恢复失败保留会话重试。QEMU/SMP
+拒绝该组合。固件与LED shell主机回归通过；ARM64镜像846个编译单元、`nm -u`
+为空，ELF/raw SHA-256为
+`831003c686ee0b89848c599afae1687b652b25007e4d8b12e9f21a06d8ef968d` /
+`3c9325a7be36e02253d02bdf646bad7fa902e451c4aee1f2992ccb280bde46b2`。尚无
+真机LED电平、外壳命令与恢复验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 OTP只读镜像：新增`--otp-cli`，只读验证当前DTB的
+otp/customer/private三块并通过mailbox分块读取；`probe`仅输出字节与非零计数并
+擦除内部缓冲，不提供写入。启动不访问OTP，QEMU/SMP拒绝。OTP core/resources/
+shell主机回归通过；ARM64镜像841个编译单元、`nm -u`为空，ELF/raw SHA-256为
+`06e5425d76ffd82a4758898befb1c5e6104ec4948a05f8fdc458debc35751330` /
+`6b09bc6f1c19f3db9c9f45dfbbad3de030b6d803845ecbca3e8d95589f39a437`。尚无
+真机OTP读取、mailbox恢复或熔丝布局验收，`hardware_verified=false`。
