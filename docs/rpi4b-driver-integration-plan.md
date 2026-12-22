@@ -2302,6 +2302,14 @@ status命令，支持8/10位4:2:0单片单tile且关闭WPP/缩放/PCM；不支�
 `dca97fa33739a86e33c030ab80d55865769252bb3ec72052ed2f6d05811cb750`。
 下一步连接工作区到phase1→phase2完整作业状态机，并准备安全真机码流验收。
 
+2026-12-22 BCM2711 RPiVid作业状态机：新增runner绑定工作区、phase1与phase2，
+prepare生成完整计划且不写硬件，submit后按新active1→phase2→新active2→invalidate
+推进，错误/超时保留FAULT。7份反向控制使RPiVid累计93份，完整回归、配置隔离和
+ARM64构建通过；evidence 869个唯一源文件，ELF/raw SHA-256为
+`48637ca293cbe96823b506f51c80e5a75c8cc5c04339ef625a1b4ae594e2b0f4` 与
+`13b396fccd45e9b18e6b447b382306d9b8e93d9615e2e11105ffc99fef38b341`。下一步
+准备已知有效HEVC码流与受控overlay真机验收。
+
 2026-12-22 BCM2711 RPiVid IDR slice header：新增 `BCM2711_RPIVID_HEVC_SLICE`，
 校验首片 IDR I-slice、SPS/PPS 关联、SAO/QP/去块/entry point/字节对齐并输出
 slice data 偏移；其他 slice 类型和扩展显式拒绝。7份反向控制使 RPiVid 累计65

@@ -1,0 +1,66 @@
+/****************************************************************************
+ * drivers/media/bcm2711_rpivid_hevc_job_runner.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "bcm2711_rpivid_buffers.h"
+#include "bcm2711_rpivid_phase1.h"
+#include "bcm2711_rpivid_phase2.h"
+
+enum bcm2711_rpivid_job_state_e
+{
+  BCM2711_RPIVID_JOB_EMPTY = 0,
+  BCM2711_RPIVID_JOB_READY,
+  BCM2711_RPIVID_JOB_PREPARED,
+  BCM2711_RPIVID_JOB_PHASE1,
+  BCM2711_RPIVID_JOB_PHASE2,
+  BCM2711_RPIVID_JOB_DONE,
+  BCM2711_RPIVID_JOB_FAULT
+};
+
+struct bcm2711_rpivid_hevc_job_runner_s
+{
+  struct bcm2711_rpivid_hevc_job_runner_s *identity;
+  struct bcm2711_rpivid_buffers_s *buffers;
+  struct bcm2711_rpivid_phase1_s *phase1;
+  struct bcm2711_rpivid_phase2_s *phase2;
+  const struct bcm2711_rpivid_irq_s *irq;
+  struct bcm2711_rpivid_command_ops_s command_ops;
+  struct bcm2711_rpivid_command_s command;
+  struct bcm2711_rpivid_bitstream_bounce_s bounce;
+  struct bcm2711_rpivid_phase1_scratch_s scratch;
+  struct bcm2711_rpivid_phase1_plan_s phase1_plan;
+  struct bcm2711_rpivid_phase2_plan_s phase2_plan;
+  struct bcm2711_rpivid_phase2_output_s output;
+  struct bcm2711_rpivid_phase2_aux_s aux;
+  struct bcm2711_rpivid_hevc_sps_s sps;
+  struct bcm2711_rpivid_hevc_pps_s pps;
+  struct bcm2711_rpivid_hevc_slice_s slice;
+  int last_error;
+  enum bcm2711_rpivid_job_state_e state;
+};
+
+int bcm2711_rpivid_hevc_job_initialize(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  struct bcm2711_rpivid_buffers_s *buffers,
+  struct bcm2711_rpivid_phase1_s *phase1,
+  struct bcm2711_rpivid_phase2_s *phase2);
+int bcm2711_rpivid_hevc_job_prepare(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address, uint32_t column_bytes);
+int bcm2711_rpivid_hevc_job_submit(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner,
+  const struct bcm2711_rpivid_irq_s *irq);
+int bcm2711_rpivid_hevc_job_poll(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner);
+int bcm2711_rpivid_hevc_job_timeout(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner);
+int bcm2711_rpivid_hevc_job_close(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner);
+int bcm2711_rpivid_hevc_job_recover_close(
+  struct bcm2711_rpivid_hevc_job_runner_s *runner);

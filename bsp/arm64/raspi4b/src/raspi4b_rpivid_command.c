@@ -20,6 +20,7 @@
 #include "drivers/media/bcm2711_rpivid_hevc_slice.h"
 #include "drivers/media/bcm2711_rpivid_hevc_job.h"
 #include "drivers/media/bcm2711_rpivid_phase2.h"
+#include "drivers/media/bcm2711_rpivid_hevc_job_runner.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -229,6 +230,9 @@ int raspi4b_rpivid_command_selftest(
           struct raspi4b_rpivid_phase2_s native_phase2;
           struct raspi4b_rpivid_buffers_s workspace;
           struct bcm2711_rpivid_buffers_config_s buffers_config;
+          struct raspi4b_rpivid_phase1_s runner_phase1;
+          struct raspi4b_rpivid_phase2_s runner_phase2;
+          struct bcm2711_rpivid_hevc_job_runner_s job_runner;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -496,6 +500,54 @@ int raspi4b_rpivid_command_selftest(
                   if (ret == 0 && job_cleanup < 0)
                     {
                       ret = job_cleanup;
+                    }
+                }
+              if (ret == 0)
+                {
+                  memset(&runner_phase1, 0, sizeof(runner_phase1));
+                  memset(&runner_phase2, 0, sizeof(runner_phase2));
+                  memset(&job_runner, 0, sizeof(job_runner));
+                  ret = raspi4b_rpivid_phase1_initialize(&runner_phase1);
+                  if (ret == 0)
+                    {
+                      ret = raspi4b_rpivid_phase2_initialize(&runner_phase2);
+                    }
+                  if (ret == 0)
+                    {
+                      ret = bcm2711_rpivid_hevc_job_initialize(
+                              &job_runner, &workspace.buffers,
+                              &runner_phase1.phase1, &runner_phase2.phase2);
+                    }
+                  if (ret == 0)
+                    {
+                      ret = bcm2711_rpivid_hevc_job_prepare(
+                              &job_runner, &sps, &job_pps, &job_slice,
+                              slice_no_wpp, 0, 96);
+                    }
+                  if (ret == 0)
+                    {
+                      local.runner_ok =
+                        job_runner.state == BCM2711_RPIVID_JOB_PREPARED &&
+                        job_runner.command.sealed &&
+                        job_runner.command.count == 60 &&
+                        job_runner.phase1_plan.cmd_count == 60 &&
+                        job_runner.phase2_plan.count == 80;
+                      if (!local.runner_ok)
+                        {
+                          ret = -EUCLEAN;
+                        }
+                    }
+                  if (job_runner.identity != NULL)
+                    {
+                      (void)bcm2711_rpivid_hevc_job_close(&job_runner);
+                    }
+                  if (runner_phase1.phase1.identity != NULL)
+                    {
+                      (void)raspi4b_rpivid_phase1_close(&runner_phase1);
+                    }
+                  if (runner_phase2.phase2.identity != NULL)
+                    {
+                      (void)raspi4b_rpivid_phase2_close(&runner_phase2);
                     }
                 }
               raspi4b_rpivid_buffers_release(&workspace);

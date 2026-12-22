@@ -30,6 +30,7 @@ struct raspi4b_rpivid_command_test_result_s
   bool job_ok;
   bool phase2_ok;
   bool buffers_ok;
+  bool runner_ok;
   bool native_bound;
   bool reset;
   int recovery_error;

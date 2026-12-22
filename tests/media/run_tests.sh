@@ -110,6 +110,21 @@ PY
   -o "${tmp}/rpivid-buffers"
 "${tmp}/rpivid-buffers"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job_runner.c" \
+  "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-job-runner"
+"${tmp}/rpivid-job-runner"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -813,6 +828,79 @@ for mutation in wrong-allocation-alignment omit-partial-release omit-buffer-zero
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job_runner.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "skip-phase1-state": (
+        "  runner->state = BCM2711_RPIVID_JOB_PHASE1;",
+        "  runner->state = BCM2711_RPIVID_JOB_PHASE2;",
+    ),
+    "drop-poll-fault-latch": (
+        "          return ret == -EAGAIN ? ret : rpivid_job_fault(runner, ret);",
+        "          return ret;",
+    ),
+    "skip-output-invalidate": (
+        "  ret = bcm2711_rpivid_buffers_invalidate_output(runner->buffers);",
+        "  ret = 0;",
+    ),
+    "wrong-done-state": (
+        "  runner->state = BCM2711_RPIVID_JOB_DONE;",
+        "  runner->state = BCM2711_RPIVID_JOB_PHASE2;",
+    ),
+    "omit-phase1-finish": (
+        "      ret = bcm2711_rpivid_phase1_finish(runner->phase1);",
+        "      ret = 0;",
+    ),
+    "omit-failed-prepare-cleanup": (
+        "      rpivid_job_cleanup_builders(runner);\n"
+        "      runner->last_error = ret;",
+        "      runner->last_error = ret;",
+    ),
+    "omit-submit-fault-latch": (
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return rpivid_job_fault(runner, ret);\n"
+        "    }\n"
+        "  runner->irq = irq;",
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "  runner->irq = irq;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-runner-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in skip-phase1-state drop-poll-fault-latch skip-output-invalidate \
+  wrong-done-state omit-phase1-finish omit-failed-prepare-cleanup \
+  omit-submit-fault-latch; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_job_runner.c" \
+    "${tmp}/rpivid-runner-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_buffers.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-runner-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-runner-${mutation}" \
+       "${tmp}/rpivid-runner-${mutation}.log"; then
+    printf 'RPiVid job runner reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -983,4 +1071,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-PPS-slice/IDR-job/runner and resource host tests passed.\n'

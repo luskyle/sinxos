@@ -352,3 +352,22 @@ and `dca97fa33739a86e33c030ab80d55865769252bb3ec72052ed2f6d05811cb750`.
 Default/QEMU contain no RPiVid symbols; all ELFs have zero unresolved symbols.
 Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-buffers-20261222-arm64`.
 No allocated buffer has been submitted to hardware (`hardware_verified=false`).
+
+## Phase-1 to phase-2 job runner
+
+`bcm2711_rpivid_hevc_job_runner.c` binds the owned workspace to the phase-1 and
+phase-2 controllers. Prepare initializes/seals the 60-command buffer, prepares
+PU/coefficient scratch and validates output/aux plans without touching hardware.
+Submit starts phase-1; polling advances to phase-2 only after a new active1
+completion, then completes only after a new active2 dispatch and invalidates
+output/aux. Errors and timeouts retain busy/FAULT until explicit recovery.
+
+ASan/UBSan drives the complete phase1→phase2 flow, verifies exact write counts
+6 then 80, inactive IRQ rejection, preparation rollback, submit failure and
+overflow recovery refusal. Seven runner mutations are rejected, bringing
+RPiVid to 93 reverse controls. The 869-file evidence ELF/raw SHA-256 values are
+`48637ca293cbe96823b506f51c80e5a75c8cc5c04339ef625a1b4ae594e2b0f4` and
+`13b396fccd45e9b18e6b447b382306d9b8e93d9615e2e11105ffc99fef38b341`.
+Default/QEMU have no RPiVid symbols; all ELFs have zero unresolved symbols.
+Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-runner-20261222-arm64`.
+No real job is submitted (`hardware_verified=false`).

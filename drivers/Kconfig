@@ -221,6 +221,15 @@ config BCM2711_RPIVID_BUFFERS
 	  discard CPU cache state, roll back partial allocation and invalidate
 	  device-written output before CPU use.
 
+config BCM2711_RPIVID_HEVC_JOB_RUNNER
+	bool "Broadcom BCM2711 RPiVid phase-1 to phase-2 job runner"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_BUFFERS && BCM2711_RPIVID_PHASE1 && BCM2711_RPIVID_PHASE2 && BCM2711_RPIVID_HEVC_IDR_JOB
+	default n
+	help
+	  Prepare a job into owned DMA buffers, submit phase-1, advance to
+	  phase-2 only on a new active1 completion, and invalidate output after
+	  a new active2 completion with bounded fault recovery.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
