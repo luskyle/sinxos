@@ -892,3 +892,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | DSI-009 | A/H | 新增RASPI4B_DSI_PANEL_GPIO：调用者断言原始latch，以单pinctrl lease获取reset/enable，按极性预装reset asserted/enable off，sideband回调输出并先restore后release，失败保留FAULT/lease。真实pinctrl模型覆盖ALT/占用/极性/清理失败与恢复，7反向控制、完整video回归、873对象ARM64及强制63API ELF通过；尚无真实引脚/背光驱动或真机验收。 |
 | DSI-010 | A/H | 新增RASPI4B_DSI_DISPLAY组合DTB面板资源、DSI/IRQ、面板lifecycle与pinctrl GPIO：初始化无硬件，start先GPIO acquire再video/panel/IRQ，stop逆向并最后restore，recover只续剩余阶段，close健康后逐层清除。7反向控制、完整video回归、874对象ARM64及强制68API ELF通过；尚无背光驱动、TE/像素或真机验收。 |
 | DSI-011 | A/H | 解析pwm-backlight精确PWM节点/通道/周期/极性并新增背光适配器：显式PWM session、parent周期换算、全亮/零占空、restore快照与fault恢复；28资源场景、7背光反向控制、完整video回归、882对象ARM64及强制75API ELF通过；尚未接入display组合或真机背光验收。 |
+| DSI-012 | A/H | DSI显示组合接入PWM背光：init构造组合sideband，start按GPIO→PWM→panel/IRQ，stop按panel→PWM release→GPIO，recover分段继续；新增backlight release保留描述符支持重启。display反向控制增至11份均拒绝，完整video回归、882对象ARM64及强制76API ELF通过；尚无真机背光验收。 |

@@ -191,6 +191,37 @@ int raspi4b_dsi_panel_backlight_restore(
   return 0;
 }
 
+int raspi4b_dsi_panel_backlight_release(
+  struct raspi4b_dsi_panel_backlight_s *binding)
+{
+  int ret;
+
+  if (!backlight_valid(binding))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (binding->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!binding->active)
+    {
+      return -EINVAL;
+    }
+  ret = raspi4b_pwm_session_close(&binding->pwm);
+  if (ret < 0)
+    {
+      return backlight_fault(binding, ret);
+    }
+  binding->active = false;
+  binding->last_error = 0;
+  return 0;
+}
+
 int raspi4b_dsi_panel_backlight_close(
   struct raspi4b_dsi_panel_backlight_s *binding)
 {
@@ -210,12 +241,11 @@ int raspi4b_dsi_panel_backlight_close(
     }
   if (binding->active)
     {
-      ret = raspi4b_pwm_session_close(&binding->pwm);
+      ret = raspi4b_dsi_panel_backlight_release(binding);
       if (ret < 0)
         {
-          return backlight_fault(binding, ret);
+          return ret;
         }
-      binding->active = false;
     }
   memset(binding, 0, sizeof(*binding));
   return 0;

@@ -126,7 +126,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/pinctrl" \
-  -I"${root}/drivers/gpio" -I"${root}/bsp/arm64/raspi4b/src" \
+  -I"${root}/drivers/gpio" -I"${root}/drivers/pwm" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
   "${root}/tests/video/test_raspi4b_dsi_display.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_display.c" \
   -o "${raspi4b_dsi_display_binary}"
@@ -1078,6 +1079,26 @@ display_mutations = {
         '    {\n'
         '      ret = raspi4b_dsi_panel_stop(&display->panel);',
     ),
+    'skip-display-backlight-acquire': (
+        '      ret = raspi4b_dsi_panel_backlight_acquire(&display->backlight);',
+        '      ret = 0;',
+    ),
+    'skip-display-backlight-release': (
+        '      ret = raspi4b_dsi_panel_backlight_release(&display->backlight);',
+        '      ret = 0;',
+    ),
+    'skip-display-backlight-recovery': (
+        '  if (display->backlight_owned)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_backlight_recover_close(&display->backlight);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_panel_backlight_recover_close(&display->backlight);',
+    ),
+    'skip-display-backlight-close': (
+        '      ret = raspi4b_dsi_panel_backlight_close(&display->backlight);',
+        '      ret = 0;',
+    ),
 }
 for name, (old, new) in display_mutations.items():
     if display_source.count(old) != 1:
@@ -1093,6 +1114,7 @@ for name, (old, new) in display_mutations.items():
             '-I', str(root / 'drivers/gpu'),
             '-I', str(root / 'drivers/pinctrl'),
             '-I', str(root / 'drivers/gpio'),
+            '-I', str(root / 'drivers/pwm'),
             '-I', str(root / 'bsp/arm64/raspi4b/src'),
             str(root / 'tests/video/test_raspi4b_dsi_display.c'),
             str(mutated), '-o', str(binary),

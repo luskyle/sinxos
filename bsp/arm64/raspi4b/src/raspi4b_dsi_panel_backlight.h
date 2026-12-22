@@ -54,6 +54,10 @@ int raspi4b_dsi_panel_backlight_sideband(
 /* Restore the original PWM snapshot while keeping the session open. */
 int raspi4b_dsi_panel_backlight_restore(
   struct raspi4b_dsi_panel_backlight_s *binding);
+/* Restore/close the PWM session to release all hardware but preserve the
+ * validated descriptor so acquire may open it again. */
+int raspi4b_dsi_panel_backlight_release(
+  struct raspi4b_dsi_panel_backlight_s *binding);
 int raspi4b_dsi_panel_backlight_close(
   struct raspi4b_dsi_panel_backlight_s *binding);
 int raspi4b_dsi_panel_backlight_recover_close(

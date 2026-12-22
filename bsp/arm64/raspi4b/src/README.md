@@ -511,3 +511,11 @@ cycle range。on只请求满占空、off请求0占空并保持同一极性，不
 restore保留session并还原原始PWM快照，close/recover仅使用PWM层既有清理路径。
 28个资源场景、7份背光反向控制、完整video回归、`--dsi` 882对象ARM64镜像及
 强制75 API ELF通过；背光尚未合成到`RASPI4B_DSI_DISPLAY`，无真机背光验收。
+
+DSI背光组合阶段（2026-12-23）：`RASPI4B_DSI_DISPLAY`现在按当前DTB中的
+backlight资源初始化PWM适配器，并用自身context组合reset/enable/backlight
+三个回调，不再丢失各自上下文。start在GPIO租约后打开PWM会话，再启动面板；
+stop先让面板熄灭背光，再restore/release PWM与GPIO；recover在面板侧带后
+恢复背光、再恢复GPIO。PWM适配器新增release保留描述符但关闭会话，使display
+stop后可重新start；close才清空对象。完整video回归、11份display反向控制、
+882对象ARM64镜像及强制76 API ELF通过；尚无真实PWM/背光或像素验收。

@@ -4286,3 +4286,11 @@ PWM0/1精确phandle、16字节pwms、channel0/1、非零period和0/1极性，并
 失败及fault session的recover_close。7份编译成功反向控制全部被拒绝；完整
 video回归、`--dsi` 882对象ARM64镜像及强制75 API ELF零未解析，默认镜像无
 入口。背光适配器尚未接入显示组合，也无真实PWM/背光测量。
+
+DSI背光组合回归（2026-12-23）：`test_raspi4b_dsi_panel_backlight.c`新增
+release保留描述符、关闭PWM会话并允许重新acquire；
+`test_raspi4b_dsi_display.c`验证backlight存在时initialize顺序、start在GPIO
+后acquire PWM、stop在panel后release PWM再restore GPIO、close清空backlight、
+PWM acquire/release失败后的分段恢复和重试。display反向控制由7份增至11份，
+全部被拒绝；完整video回归、`--dsi` 882对象ARM64镜像及强制76 API ELF零未
+解析，默认镜像无入口。尚无真实PWM/背光、自动面板命令或像素验收。

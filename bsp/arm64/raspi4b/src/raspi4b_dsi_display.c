@@ -23,11 +23,33 @@ static int display_fault(struct raspi4b_dsi_display_s *display, int error)
   return error;
 }
 
+static int display_reset(void *context, bool asserted)
+{
+  struct raspi4b_dsi_display_s *display = context;
+
+  return raspi4b_dsi_panel_gpio_set_reset(&display->gpio, asserted);
+}
+
+static int display_enable(void *context, bool on)
+{
+  struct raspi4b_dsi_display_s *display = context;
+
+  return raspi4b_dsi_panel_gpio_set_enable(&display->gpio, on);
+}
+
+static int display_backlight(void *context, bool on)
+{
+  struct raspi4b_dsi_display_s *display = context;
+
+  return raspi4b_dsi_panel_backlight_set(&display->backlight, on);
+}
+
 int raspi4b_dsi_display_initialize(
   struct raspi4b_dsi_display_s *display, const char *panel_compatible,
   enum bcm2711_dsi_format_e format,
   const struct bcm2711_dsi_panel_config_s *panel_config,
-  const struct raspi4b_dsi_panel_gpio_config_s *gpio_config)
+  const struct raspi4b_dsi_panel_gpio_config_s *gpio_config,
+  uint32_t backlight_max_clock_hz)
 {
   struct raspi4b_dsi_panel_sideband_s sideband;
   struct raspi4b_dsi_panel_resources_s resources;
@@ -67,7 +89,32 @@ int raspi4b_dsi_display_initialize(
     }
   if (ret == 0)
     {
-      ret = raspi4b_dsi_panel_gpio_sideband(&display->gpio, &sideband);
+      memset(&sideband, 0, sizeof(sideband));
+      sideband.context = display;
+      if (resources.reset.present)
+        {
+          sideband.reset = display_reset;
+        }
+      if (resources.enable.present)
+        {
+          sideband.supply = display_enable;
+        }
+      if (resources.backlight_node > 0)
+        {
+          if (backlight_max_clock_hz == 0u)
+            {
+              ret = -EINVAL;
+            }
+          else
+            {
+              ret = raspi4b_dsi_panel_backlight_initialize(
+                &display->backlight, &resources, backlight_max_clock_hz);
+              if (ret == 0)
+                {
+                  sideband.backlight = display_backlight;
+                }
+            }
+        }
     }
   if (ret == 0)
     {
@@ -102,7 +149,8 @@ int raspi4b_dsi_display_start(
     {
       return -EUCLEAN;
     }
-  if (display->panel_owned || display->gpio_owned)
+  if (display->panel_owned || display->gpio_owned ||
+      display->backlight_owned)
     {
       return -EBUSY;
     }
@@ -112,6 +160,15 @@ int raspi4b_dsi_display_start(
   if (ret < 0)
     {
       return display_fault(display, ret);
+    }
+  if (display->backlight.ready)
+    {
+      display->backlight_owned = true;
+      ret = raspi4b_dsi_panel_backlight_acquire(&display->backlight);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
     }
   display->panel_owned = true;
   ret = raspi4b_dsi_panel_start(&display->panel, limits, enable_irq);
@@ -140,7 +197,8 @@ int raspi4b_dsi_display_stop(struct raspi4b_dsi_display_s *display)
     {
       return -EUCLEAN;
     }
-  if (!display->panel_owned && !display->gpio_owned)
+  if (!display->panel_owned && !display->backlight_owned &&
+      !display->gpio_owned)
     {
       return -EINVAL;
     }
@@ -153,6 +211,15 @@ int raspi4b_dsi_display_stop(struct raspi4b_dsi_display_s *display)
           return display_fault(display, ret);
         }
       display->panel_owned = false;
+    }
+  if (display->backlight_owned)
+    {
+      ret = raspi4b_dsi_panel_backlight_release(&display->backlight);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->backlight_owned = false;
     }
   if (display->gpio_owned)
     {
@@ -184,7 +251,8 @@ int raspi4b_dsi_display_close(struct raspi4b_dsi_display_s *display)
     {
       return -EUCLEAN;
     }
-  if (display->panel_owned || display->gpio_owned)
+  if (display->panel_owned || display->backlight_owned ||
+      display->gpio_owned)
     {
       ret = raspi4b_dsi_display_stop(display);
       if (ret < 0)
@@ -193,6 +261,10 @@ int raspi4b_dsi_display_close(struct raspi4b_dsi_display_s *display)
         }
     }
   ret = raspi4b_dsi_panel_close(&display->panel);
+  if (ret == 0 && display->backlight.ready)
+    {
+      ret = raspi4b_dsi_panel_backlight_close(&display->backlight);
+    }
   if (ret == 0)
     {
       ret = raspi4b_dsi_panel_gpio_close(&display->gpio);
@@ -234,6 +306,15 @@ int raspi4b_dsi_display_recover_close(
           return display_fault(display, ret);
         }
       display->panel_owned = false;
+    }
+  if (display->backlight_owned)
+    {
+      ret = raspi4b_dsi_panel_backlight_recover_close(&display->backlight);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->backlight_owned = false;
     }
   if (display->gpio_owned)
     {

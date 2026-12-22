@@ -3549,3 +3549,14 @@ DSI背光阶段证据位于
 `996f1a51a0d59e409768d48c99569c6e0bf9d58cfec468938b7445b7518999d3`；
 证据含完整video回归、28资源场景、7份背光反向控制、882构建步骤、75 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI背光接入组合：`RASPI4B_DSI_DISPLAY`现在持有背光PWM适配器，
+以display自身context组合reset/enable/backlight回调；存在backlight资源时要求
+显式max-clock并初始化。start顺序为GPIO acquire→backlight PWM acquire→面板
+初始化/视频/可选IRQ；stop先让面板关背光并排空视频链，再release PWM、最后
+restore GPIO。recover在面板侧带清理后先恢复backlight再恢复GPIO，分段失败
+只重试未完成层。背光适配器新增release：恢复并关闭PWM session但保留描述符，
+使display stop后可重新start；close才清空。display反向控制由7增至11份并全部
+拒绝，完整video回归、`--dsi` 882对象ARM64镜像及强制76 API ELF零未解析，
+默认镜像无入口。尚无真实PWM/背光、自动命令表、TE、HVS/KMS或像素验收，
+`hardware_verified=false`，20类目标未完成。

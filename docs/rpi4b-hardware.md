@@ -10865,6 +10865,16 @@ session走PWM recover_close。资源模型28场景及7份背光反向控制通�
 该适配器尚未合成到DSI显示生命周期，无真实PWM周期、亮度或面板验收，
 `hardware_verified=false`，20类目标保持未完成。
 
+2026-12-23 DSI背光生命周期接入：`RASPI4B_DSI_DISPLAY`现组合GPIO与PWM两个
+独立上下文，通过display包装后的reset/enable/backlight回调传给面板层。start
+先GPIO acquire，再PWM session acquire，然后面板/视频/可选IRQ；stop先由面板
+关闭背光与视频，再release PWM，最后restore GPIO。recover按面板侧带、PWM、
+GPIO顺序前进。PWM适配器新增release，可在恢复原快照并关闭会话后保留已验证
+描述符以支持再次start；close才清空。display反向控制增至11份且全部拒绝，
+完整video回归、`--dsi` 882对象ARM64镜像及强制76 API ELF零未解析，默认镜像
+无入口。仍无真实PWM周期/背光亮度、自动panel命令表、TE、HVS/KMS/像素管线或
+真机显示验收，`hardware_verified=false`，20类目标保持未完成。
+
 DSI背光阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-20261223-arm64`，强制ELF/raw SHA-256为
 `41a167d94ffe62b54f63888ddd562dc4291fd69fda71d14f4ce7a01d179f5c40` /

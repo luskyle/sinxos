@@ -270,6 +270,12 @@ static void test_success(void)
          g_applied_inverted && g_applied_enabled);
   assert(raspi4b_dsi_panel_backlight_restore(&binding) == 0 &&
          binding.active && g_events[g_event_count - 1].kind == EV_RESTORE);
+  assert(raspi4b_dsi_panel_backlight_release(&binding) == 0 &&
+         !binding.active && binding.identity == &binding && binding.ready &&
+         g_events[g_event_count - 1].kind == EV_CLOSE);
+  assert(raspi4b_dsi_panel_backlight_release(&binding) == -EINVAL);
+  assert(raspi4b_dsi_panel_backlight_acquire(&binding) == 0 &&
+         binding.active);
   assert(raspi4b_dsi_panel_backlight_set(&binding, true) == 0);
   assert(raspi4b_dsi_panel_backlight_close(&binding) == 0 &&
          binding.identity == NULL &&
