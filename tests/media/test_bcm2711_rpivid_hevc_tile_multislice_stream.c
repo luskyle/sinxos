@@ -315,6 +315,8 @@ int main(int argc, char **argv)
          command_offset(commands, 61) == BCM2711_RPIVID_CMD_REG_TILESTART &&
          command_value(commands, 61) == 4 &&
          command_value(commands, 65) == UINT32_C(0x0002ffff) &&
+         command_offset(commands, 66) == BCM2711_RPIVID_CMD_REG_CONTROL &&
+         command_value(commands, 66) == 4 &&
          command_value(commands, 67) == UINT32_C(0x000400e1) &&
          command_value(commands, 127) == UINT32_C(0x000c0062) &&
          command_value(commands, 128) == BCM2711_RPIVID_HEVC_PROB_RELOAD &&
@@ -322,5 +324,56 @@ int main(int argc, char **argv)
          command_value(commands, 135) == UINT32_C(0x000c00e1));
   assert(bcm2711_rpivid_command_reset(&command) == 0 &&
          bcm2711_rpivid_command_close(&command) == 0);
+
+  struct bcm2711_rpivid_hevc_slice_s dependent_slice = slices[1];
+  struct bcm2711_rpivid_hevc_slice_packet_s dependent_packets[2];
+
+  dependent_slice.dependent_slice_segment = true;
+  dependent_slice.slice_type = 0;
+  dependent_slice.slice_segment_address = 1;
+  dependent_slice.num_entry_point_offsets = 0;
+  dependent_packets[0].slice = &slices[0];
+  dependent_packets[0].nal = slice_nals[0]->data;
+  dependent_packets[0].dma_address = UINT64_C(0x200000);
+  dependent_packets[1].slice = &dependent_slice;
+  dependent_packets[1].nal = slice_nals[1]->data;
+  dependent_packets[1].dma_address = UINT64_C(0x201000);
+  pps.dependent_slice_segments_enabled = true;
+  assert(bcm2711_rpivid_hevc_picture_command_count(
+           &sps, &pps, dependent_packets, 2) == 102);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(&command, &ops, NULL, commands,
+                                           UINT64_C(0x100000),
+                                           sizeof(commands)) == 0);
+  assert(bcm2711_rpivid_hevc_picture_append(
+           &command, NULL, &sps, &pps, dependent_packets, 2, &plan) == 0 &&
+         command.count == 102);
+  assert(command_offset(commands, 59) == BCM2711_RPIVID_CMD_REG_STATUS &&
+         command_value(commands, 59) == 1 &&
+         command_offset(commands, 64) == BCM2711_RPIVID_CMD_REG_SLICECMDS &&
+         command_value(commands, 64) == UINT32_C(0x103) &&
+         command_offset(commands, 71) == BCM2711_RPIVID_CMD_REG_SLICESTART &&
+         command_value(commands, 71) == 0 &&
+         command_offset(commands, 72) == BCM2711_RPIVID_CMD_REG_TILESTART &&
+         command_value(commands, 72) == 0 &&
+         command_offset(commands, 73) == BCM2711_RPIVID_CMD_REG_TILEEND &&
+         command_value(commands, 73) == UINT32_C(0x00010003) &&
+         command_offset(commands, 74) == BCM2711_RPIVID_CMD_REG_SLICE &&
+         command_offset(commands, 75) == BCM2711_RPIVID_CMD_REG_MODE &&
+         command_value(commands, 75) == UINT32_C(0xffff) &&
+         command_offset(commands, 76) == BCM2711_RPIVID_CMD_REG_CONTROL &&
+         command_value(commands, 76) == 1 &&
+         command_value(commands, 101) == UINT32_C(0x000c00e1));
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  dependent_slice.slice_segment_address = 5;
+  assert(bcm2711_rpivid_hevc_picture_append(
+           &command, NULL, &sps, &pps, dependent_packets, 2, &plan) ==
+           -EINVAL && command.count == 0);
+  dependent_slice.slice_segment_address = 1;
+  pps.dependent_slice_segments_enabled = false;
+  assert(bcm2711_rpivid_hevc_picture_append(
+           &command, NULL, &sps, &pps, dependent_packets, 2, &plan) ==
+           -EINVAL && command.count == 0);
+  assert(bcm2711_rpivid_command_close(&command) == 0);
   return 0;
 }

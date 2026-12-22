@@ -810,6 +810,80 @@ import sys
 source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
+    "tile-dep-wrong-boundary": (
+        "                1u | ((previous % width) << 5) |",
+        "                2u | ((previous % width) << 5) |",
+    ),
+    "tile-dep-load-prob": (
+        "  if (!state->dependent)\n"
+        "    {\n"
+        "      probability.slice_type",
+        "  if (true)\n"
+        "    {\n"
+        "      probability.slice_type",
+    ),
+    "tile-dep-add-begintileend": (
+        "  if (!state->dependent)\n"
+        "    {\n"
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,",
+        "  if (true)\n"
+        "    {\n"
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,",
+    ),
+    "tile-dep-wrong-control": (
+        "                 state->start_x | (state->start_y << 16));",
+        "                 start_x | (start_y << 16));",
+    ),
+    "tile-dep-wrong-count": (
+        "          count += 17u;",
+        "          count += 59u;",
+    ),
+    "tile-dep-accept-other-tile": (
+        "          if (ret < 0 || tile_index != states[index - 1u].start_tile ||\n"
+        "              slice->slice_segment_address <= states[index - 1u].start_address)",
+        "          if (ret < 0 ||\n"
+        "              slice->slice_segment_address <= states[index - 1u].start_address)",
+    ),
+    "tile-dep-ignore-pps-flag": (
+        "          if (index == 0 || !pps->dependent_slice_segments_enabled)",
+        "          if (index == 0 || false)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new))
+PY
+for mutation in tile-dep-wrong-boundary tile-dep-load-prob \
+  tile-dep-add-begintileend tile-dep-wrong-control tile-dep-wrong-count \
+  tile-dep-accept-other-tile tile-dep-ignore-pps-flag; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_multislice_stream.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_kvazaar_tile_slices_idr_512x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC dependent tile reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
     "dependent-wrong-prob-transfer": (
         "                                          BCM2711_RPIVID_HEVC_PROB_RELOAD);",
         "                                          BCM2711_RPIVID_HEVC_PROB_BACKUP);",
@@ -845,8 +919,8 @@ mutations = {
     ),
 }
 for name, (old, new) in mutations.items():
-    assert source.count(old) == 1, (name, source.count(old))
-    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+    assert source.count(old) >= 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new))
 PY
 for mutation in dependent-wrong-prob-transfer dependent-wrong-slicestart \
   dependent-add-begintileend dependent-use-full-prob dependent-wrong-count \
@@ -1213,10 +1287,16 @@ mutations = {
         "                 0u);",
     ),
     "tile-picture-wrong-begintileend": (
-        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
-        "                 end_x | (end_y << 16));",
-        "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
-        "                 start_x | (start_y << 16));",
+        "  if (!state->dependent)\n"
+        "    {\n"
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     end_x | (end_y << 16));\n"
+        "    }",
+        "  if (!state->dependent)\n"
+        "    {\n"
+        "      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,\n"
+        "                     start_x | (start_y << 16));\n"
+        "    }",
     ),
     "tile-picture-wrong-boundary-status": (
         "  entry.value = 1u | (end_x << 5) | (end_y << 18);",
@@ -1639,4 +1719,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/runner/real-stream and resource host tests passed.\n'

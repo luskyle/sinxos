@@ -428,16 +428,16 @@ point counts, direct and bounce range failures, late provider rollback and
 runner phase-1→phase-2 completion. Thirteen new parser/builder mutations are
 rejected, bringing RPiVid to 124 reverse controls. The 869-file command
 evidence ELF/raw SHA-256 is
-`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
-`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`; the
+`2e47d82f49e1a11e3901242a9fd26f90712a9a77f8d19f1f197729da34068443` /
+`5774f37d369f283ee4502b2fa0edb5045e7c5ac64524d297a5facc671296c5b8`; the
 874-file decode evidence is
-`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
-`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
+`1694ab5a7de4319b6a1057ed35e4700ae163a2a99b3e46a0834b843e6e5f6552` /
+`5b017537fa4958447619bdc23cfd8c27f940655878f02ac0894b980981286658`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`.
-Dependent tile slices, non-row-aligned WPP boundaries, slices starting inside
-a tile and non-IDR pictures remain unsupported (`hardware_verified=false`).
+Independent slices starting inside a tile, non-row-aligned WPP boundaries and
+non-IDR pictures remain unsupported (`hardware_verified=false`).
 
 ## Dependent WPP slice segments
 
@@ -465,11 +465,11 @@ offsets. SHA-256 is
 The picture needs 136 commands. Eight dependent-source mutations are rejected,
 bringing RPiVid to 141 reverse controls. The 869-file command evidence
 ELF/raw SHA-256 is
-`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
-`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`; the
+`2e47d82f49e1a11e3901242a9fd26f90712a9a77f8d19f1f197729da34068443` /
+`5774f37d369f283ee4502b2fa0edb5045e7c5ac64524d297a5facc671296c5b8`; the
 874-file decode evidence is
-`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
-`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
+`1694ab5a7de4319b6a1057ed35e4700ae163a2a99b3e46a0834b843e6e5f6552` /
+`5b017537fa4958447619bdc23cfd8c27f940655878f02ac0894b980981286658`.
 Default/QEMU retain zero RPiVid symbols and all ELFs have zero unresolved
 symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`.
@@ -505,15 +505,33 @@ reload, coordinates and boundary status. Nine tile-picture source mutations
 are rejected, bringing RPiVid to 133 reverse controls.
 
 The 869-file command evidence ELF/raw SHA-256 is
-`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
-`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`;
+`2e47d82f49e1a11e3901242a9fd26f90712a9a77f8d19f1f197729da34068443` /
+`5774f37d369f283ee4502b2fa0edb5045e7c5ac64524d297a5facc671296c5b8`;
 the 874-file decode evidence is
-`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
-`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
+`1694ab5a7de4319b6a1057ed35e4700ae163a2a99b3e46a0834b843e6e5f6552` /
+`5b017537fa4958447619bdc23cfd8c27f940655878f02ac0894b980981286658`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`.
 The real tile stream has not run on a Pi 4B (`hardware_verified=false`).
+
+## Dependent tile segments
+
+Within a tile grid, a dependent slice segment may continue inside the same
+tile. It inherits the previous segment's QP, SAO, messages and SLICESTART,
+writes no probability or QP command, omits BEGINTILEEND, and uses the actual
+CTB coordinate in CONTROL while TILESTART/TILEEND remain the containing tile
+bounds. The boundary STATUS points to the CTB immediately before the dependent
+segment. For one independent tile slice followed by one dependent segment,
+three remaining tile entries and final status, the bounded test vector is 102
+commands. A new independent segment must still begin at a later tile origin.
+Seven dependent-tile mutations are rejected, bringing RPiVid to 148 reverse
+controls. Command/decode evidence hashes are
+`2e47d82f49e1a11e3901242a9fd26f90712a9a77f8d19f1f197729da34068443` /
+`5774f37d369f283ee4502b2fa0edb5045e7c5ac64524d297a5facc671296c5b8` and
+`1694ab5a7de4319b6a1057ed35e4700ae163a2a99b3e46a0834b843e6e5f6552` /
+`5b017537fa4958447619bdc23cfd8c27f940655878f02ac0894b980981286658`.
+No dependent-tile stream has run on hardware (`hardware_verified=false`).
 
 ## Bounded phase-2 output controller
 

@@ -402,6 +402,7 @@ static int rpivid_idr_append_wpp(
 struct rpivid_picture_slice_s
 {
   bool dependent;
+  uint32_t start_address;
   uint32_t start_row;
   uint32_t row_count;
   uint32_t start_tile;
@@ -555,6 +556,48 @@ static int rpivid_picture_tile_by_index(
   return -EINVAL;
 }
 
+static int rpivid_picture_tile_containing(
+  const struct bcm2711_rpivid_hevc_pps_s *pps, uint32_t ctb_width,
+  uint32_t address, uint32_t *tile_index, uint32_t *tile_x,
+  uint32_t *tile_y, uint32_t *start_x, uint32_t *start_y,
+  uint32_t *end_x, uint32_t *end_y)
+{
+  uint32_t column = address % ctb_width;
+  uint32_t row = address / ctb_width;
+  uint32_t columns = (uint32_t)pps->num_tile_columns_minus1 + 1u;
+  uint32_t rows = (uint32_t)pps->num_tile_rows_minus1 + 1u;
+  uint32_t row_start = 0;
+  uint32_t index = 0;
+
+  for (uint32_t y = 0; y < rows; y++)
+    {
+      uint32_t column_start = 0;
+
+      for (uint32_t x = 0; x < columns; x++)
+        {
+          uint32_t col_end = column_start + pps->tile_column_width[x] - 1u;
+          uint32_t row_end = row_start + pps->tile_row_height[y] - 1u;
+
+          if (column >= column_start && column <= col_end &&
+              row >= row_start && row <= row_end)
+            {
+              *tile_index = index;
+              *tile_x = x;
+              *tile_y = y;
+              *start_x = column_start;
+              *start_y = row_start;
+              *end_x = col_end;
+              *end_y = row_end;
+              return 0;
+            }
+          column_start += pps->tile_column_width[x];
+          index++;
+        }
+      row_start += pps->tile_row_height[y];
+    }
+  return -EINVAL;
+}
+
 static int rpivid_picture_validate(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
@@ -665,6 +708,7 @@ static int rpivid_picture_validate(
             }
           states[index] = states[index - 1u];
           states[index].dependent = true;
+          states[index].start_address = address;
           states[index].start_row = row;
         }
       else
@@ -675,6 +719,7 @@ static int rpivid_picture_validate(
             {
               return ret;
             }
+          states[index].start_address = address;
         }
     }
   for (uint32_t index = 0; index < slice_count; index++)
@@ -771,11 +816,6 @@ static int rpivid_tile_picture_validate(
     {
       return ret;
     }
-  if (slice_count > tiles)
-    {
-      return -ERANGE;
-    }
-
   for (uint32_t index = 0; index < slice_count; index++)
     {
       const struct bcm2711_rpivid_hevc_slice_packet_s *packet = &packets[index];
@@ -799,7 +839,7 @@ static int rpivid_tile_picture_validate(
         }
       if ((slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL &&
            slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_IDR_N_LP) ||
-          slice->slice_type != 2u)
+          (!slice->dependent_slice_segment && slice->slice_type != 2u))
         {
           return -ENOTSUP;
         }
@@ -813,41 +853,85 @@ static int rpivid_tile_picture_validate(
         {
           return -EINVAL;
         }
-      ret = rpivid_picture_tile_locate(
-              pps, width, slice->slice_segment_address, &tile_index,
-              &tile_x, &tile_y, &start_x, &start_y, &end_x, &end_y);
-      if (ret < 0)
+      if (slice->dependent_slice_segment)
         {
-          return ret;
+          if (index == 0 || !pps->dependent_slice_segments_enabled)
+            {
+              return -EINVAL;
+            }
+          ret = rpivid_picture_tile_containing(
+                  pps, width, slice->slice_segment_address, &tile_index,
+                  &tile_x, &tile_y, &start_x, &start_y, &end_x, &end_y);
+          if (ret < 0 || tile_index != states[index - 1u].start_tile ||
+              slice->slice_segment_address <= states[index - 1u].start_address)
+            {
+              return -EINVAL;
+            }
+          states[index] = states[index - 1u];
+          states[index].dependent = true;
+          states[index].start_address = slice->slice_segment_address;
+          states[index].start_tile = tile_index;
+          states[index].tile_x = tile_x;
+          states[index].tile_y = tile_y;
+          states[index].start_x = slice->slice_segment_address % width;
+          states[index].start_y = slice->slice_segment_address / width;
         }
-      if ((index == 0 && tile_index != 0) ||
-          (index != 0 &&
-           tile_index <= states[index - 1u].start_tile))
+      else
         {
-          return -EINVAL;
+          ret = rpivid_picture_tile_locate(
+                  pps, width, slice->slice_segment_address, &tile_index,
+                  &tile_x, &tile_y, &start_x, &start_y, &end_x, &end_y);
+          if (ret < 0 || (index == 0 && tile_index != 0) ||
+              (index != 0 &&
+               tile_index <= states[index - 1u].start_tile))
+            {
+              return -EINVAL;
+            }
+          memset(&states[index], 0, sizeof(states[index]));
+          ret = rpivid_picture_slice_state(sps, pps, slice, ctb_size, 0u,
+                                           &states[index]);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          states[index].start_address = slice->slice_segment_address;
+          states[index].start_tile = tile_index;
+          states[index].tile_x = tile_x;
+          states[index].tile_y = tile_y;
+          states[index].start_x = start_x;
+          states[index].start_y = start_y;
+          states[index].slicestart = start_x | (start_y << 16);
         }
-      memset(&states[index], 0, sizeof(states[index]));
-      ret = rpivid_picture_slice_state(sps, pps, slice, ctb_size, 0u,
-                                       &states[index]);
-      if (ret < 0)
-        {
-          return ret;
-        }
-      states[index].start_tile = tile_index;
-      states[index].tile_x = tile_x;
-      states[index].tile_y = tile_y;
-      states[index].start_x = start_x;
-      states[index].start_y = start_y;
       (void)end_x;
       (void)end_y;
     }
   for (uint32_t index = 0; index < slice_count; index++)
     {
-      uint32_t next_tile = index + 1u < slice_count ?
-                           states[index + 1u].start_tile : tiles;
       const struct bcm2711_rpivid_hevc_slice_s *slice =
         packets[index].slice;
 
+      if (states[index].dependent)
+        {
+          states[index].tile_count = 0;
+          if (slice->num_entry_point_offsets != 0)
+            {
+              return -EINVAL;
+            }
+          continue;
+        }
+      uint32_t next_tile = tiles;
+      if (index + 1u < slice_count && states[index + 1u].dependent)
+        {
+          next_tile = states[index].start_tile + 1u;
+        }
+      else for (uint32_t probe = index + 1u; probe < slice_count; probe++)
+        {
+          if (!states[probe].dependent)
+            {
+              next_tile = states[probe].start_tile;
+              break;
+            }
+        }
       if (next_tile <= states[index].start_tile)
         {
           return -ERANGE;
@@ -1312,14 +1396,18 @@ static int rpivid_picture_tile_append_slice(
       return ret;
     }
 
-  probability.slice_type = BCM2711_RPIVID_HEVC_SLICE_I;
-  probability.cabac_init_flag = false;
-  probability.slice_qp = (uint8_t)(state->qp_register -
-                                   6u * sps->bit_depth_luma_minus8);
-  ret = bcm2711_rpivid_hevc_probability_append(command, &probability, NULL);
-  if (ret < 0)
+  if (!state->dependent)
     {
-      return ret;
+      probability.slice_type = BCM2711_RPIVID_HEVC_SLICE_I;
+      probability.cabac_init_flag = false;
+      probability.slice_qp = (uint8_t)(state->qp_register -
+                                       6u * sps->bit_depth_luma_minus8);
+      ret = bcm2711_rpivid_hevc_probability_append(command, &probability,
+                                                   NULL);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
   ret = rpivid_picture_tile_by_index(pps, state->start_tile, &tile_x,
                                      &tile_y, &start_x, &start_y,
@@ -1341,18 +1429,24 @@ static int rpivid_picture_tile_append_slice(
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SPS1, state->sps1);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_PPS, state->pps);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART,
-                 start_x | (start_y << 16));
+                 state->slicestart);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILESTART,
                  start_x | (start_y << 16));
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_TILEEND,
                  end_x | (end_y << 16));
-  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
-                 end_x | (end_y << 16));
+  if (!state->dependent)
+    {
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_BEGINTILEEND,
+                     end_x | (end_y << 16));
+    }
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICE,
                  rpivid_idr_tile_slice_const(sps, frame, state->slice_base,
                                              end_x, end_y));
-  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_QP,
-                 state->qp_register);
+  if (!state->dependent)
+    {
+      rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_QP,
+                     state->qp_register);
+    }
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE,
                  UINT32_C(0x0000ffff) |
                  ((end_x == frame->ctb_width - 1u ?
@@ -1360,16 +1454,34 @@ static int rpivid_picture_tile_append_slice(
                  ((end_y == frame->ctb_height - 1u ?
                    UINT32_C(1) : 0u) << 18));
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL,
-                 start_x | (start_y << 16));
+                 state->start_x | (state->start_y << 16));
   (void)tile_x;
   (void)tile_y;
   return bcm2711_rpivid_command_append_batch(command, entries, index);
 }
 
 static uint32_t rpivid_tile_picture_count(
-  uint32_t slice_count, uint32_t tile_total)
+  const struct rpivid_picture_slice_s *states, uint32_t slice_count,
+  uint32_t tile_total)
 {
-  return slice_count * 60u + (tile_total - slice_count) * 8u;
+  uint32_t count = 0;
+  uint32_t independent = 0;
+
+  for (uint32_t index = 0; index < slice_count; index++)
+    {
+      if (states[index].dependent)
+        {
+          count += 17u;
+        }
+      else
+        {
+          count += 59u;
+          independent++;
+        }
+    }
+  count += (tile_total - independent) * 8u;
+  count += slice_count;
+  return count;
 }
 
 static int rpivid_tile_picture_append(
@@ -1398,7 +1510,7 @@ static int rpivid_tile_picture_append(
     {
       return ret;
     }
-  needed = rpivid_tile_picture_count(slice_count, tiles);
+  needed = rpivid_tile_picture_count(states, slice_count, tiles);
   ret = rpivid_idr_command_check(command, needed);
   if (ret < 0)
     {
@@ -1420,9 +1532,24 @@ static int rpivid_tile_picture_append(
     {
       if (index != 0)
         {
-          ret = rpivid_picture_tile_finish_previous(
-                  command, sps, &frame, pps, &states[index - 1u],
-                  states[index].start_tile);
+          if (states[index].dependent)
+            {
+              uint32_t previous = states[index].start_address - 1u;
+              struct bcm2711_rpivid_command_entry_s entry =
+              {
+                BCM2711_RPIVID_CMD_REG_STATUS,
+                1u | ((previous % width) << 5) |
+                ((previous / width) << 18)
+              };
+
+              ret = bcm2711_rpivid_command_append_batch(command, &entry, 1u);
+            }
+          else
+            {
+              ret = rpivid_picture_tile_finish_previous(
+                      command, sps, &frame, pps, &states[index - 1u],
+                      states[index].start_tile);
+            }
           if (ret < 0)
             {
               goto rollback;
@@ -1499,7 +1626,7 @@ uint32_t bcm2711_rpivid_hevc_picture_command_count(
         {
           return 0;
         }
-      return rpivid_tile_picture_count(slice_count, tiles);
+      return rpivid_tile_picture_count(states, slice_count, tiles);
     }
 
   if (rpivid_picture_validate(sps, pps, packets, slice_count, &width,
