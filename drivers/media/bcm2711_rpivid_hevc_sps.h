@@ -90,6 +90,11 @@ struct bcm2711_rpivid_hevc_sps_s
   bool amp_enabled;
   bool sample_adaptive_offset_enabled;
   bool pcm_enabled;
+  uint8_t pcm_sample_bit_depth_luma_minus1;
+  uint8_t pcm_sample_bit_depth_chroma_minus1;
+  uint8_t log2_min_pcm_luma_coding_block_size_minus3;
+  uint8_t log2_diff_max_min_pcm_luma_coding_block_size;
+  bool pcm_loop_filter_disabled;
   uint8_t num_short_term_ref_pic_sets;
   struct bcm2711_rpivid_hevc_st_rps_s
     short_term_ref_pic_set[BCM2711_RPIVID_HEVC_MAX_RPS];

@@ -1111,7 +1111,54 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
     }
   if (sps->pcm_enabled)
     {
-      return -ENOTSUP;
+      uint32_t minimum;
+      uint32_t maximum;
+
+      ret = rpivid_sps_bits(&reader, 4u, &value);
+      if (ret == 0)
+        {
+          sps->pcm_sample_bit_depth_luma_minus1 = (uint8_t)value;
+          if (value + 1u > sps->bit_depth_luma_minus8 + 8u)
+            ret = -ERANGE;
+        }
+      if (ret == 0 && sps->chroma_format_idc != 0u)
+        {
+          ret = rpivid_sps_bits(&reader, 4u, &value);
+          if (ret == 0)
+            {
+              sps->pcm_sample_bit_depth_chroma_minus1 = (uint8_t)value;
+              if (value + 1u > sps->bit_depth_chroma_minus8 + 8u)
+                ret = -ERANGE;
+            }
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_sps_ue(&reader, &ue);
+          if (ret == 0 && ue > 2u)
+            ret = -ERANGE;
+          else if (ret == 0)
+            sps->log2_min_pcm_luma_coding_block_size_minus3 = (uint8_t)ue;
+        }
+      if (ret == 0)
+        {
+          ret = rpivid_sps_ue(&reader, &ue);
+          if (ret == 0 && ue > 3u)
+            ret = -ERANGE;
+          else if (ret == 0)
+            sps->log2_diff_max_min_pcm_luma_coding_block_size = (uint8_t)ue;
+        }
+      if (ret == 0)
+        {
+          minimum = (uint32_t)sps->log2_min_pcm_luma_coding_block_size_minus3 + 3u;
+          maximum = minimum +
+            sps->log2_diff_max_min_pcm_luma_coding_block_size;
+          if (minimum > sps->log2_ctb_size || maximum > sps->log2_ctb_size)
+            ret = -EINVAL;
+        }
+      if (ret == 0)
+        ret = rpivid_sps_bit(&reader, &sps->pcm_loop_filter_disabled);
+      if (ret < 0)
+        return ret;
     }
 
   ret = rpivid_sps_ue(&reader, &ue);

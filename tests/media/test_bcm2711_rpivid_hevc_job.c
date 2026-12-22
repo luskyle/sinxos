@@ -262,6 +262,21 @@ int main(void)
            &command, NULL, &sps, &pps, &slice, g_slice,
            UINT64_C(0x00100000), &plan) == 0 && command.count == 1076);
   assert(bcm2711_rpivid_command_reset(&command) == 0);
+  sps.scaling_list_enabled = false;
+  pps.entropy_coding_sync_enabled = false;
+  sps.pcm_enabled = true;
+  sps.pcm_sample_bit_depth_luma_minus1 = 7;
+  sps.pcm_sample_bit_depth_chroma_minus1 = 7;
+  sps.log2_min_pcm_luma_coding_block_size_minus3 = 0;
+  sps.log2_diff_max_min_pcm_luma_coding_block_size = 3;
+  assert(bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 &&
+         (plan.sps1 & UINT32_C(0xffff)) ==
+           (UINT32_C(8) | (UINT32_C(8) << 4) |
+            (UINT32_C(3) << 8) | (UINT32_C(6) << 12)));
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  sps.scaling_list_enabled = true;
   pps.tiles_enabled = false;
   pps.entropy_coding_sync_enabled = true;
   assert(bcm2711_rpivid_hevc_idr_command_count(&sps, &pps) == 1076 &&

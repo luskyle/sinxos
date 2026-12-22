@@ -147,6 +147,25 @@ static int rpivid_scaling_append(
   return output_bytes == RPIVID_SCALING_BYTES ? 0 : -EUCLEAN;
 }
 
+static uint32_t rpivid_sps1_value(
+  const struct bcm2711_rpivid_hevc_sps_s *sps)
+{
+  uint32_t fields = sps->pcm_enabled ?
+    ((uint32_t)sps->pcm_sample_bit_depth_luma_minus1 + 1u) |
+    (((uint32_t)sps->pcm_sample_bit_depth_chroma_minus1 + 1u) << 4) |
+    (((uint32_t)sps->log2_min_pcm_luma_coding_block_size_minus3 + 3u) << 8) |
+    (((uint32_t)sps->log2_min_pcm_luma_coding_block_size_minus3 + 3u +
+       sps->log2_diff_max_min_pcm_luma_coding_block_size) << 12) :
+    UINT32_C(1) | (UINT32_C(1) << 4) | (UINT32_C(3) << 8) |
+    (UINT32_C(3) << 12);
+
+  return fields | ((uint32_t)sps->chroma_format_idc << 16) |
+         ((uint32_t)sps->amp_enabled << 18) |
+         ((uint32_t)sps->pcm_enabled << 19) |
+         ((uint32_t)sps->scaling_list_enabled << 20) |
+         ((uint32_t)sps->strong_intra_smoothing_enabled << 21);
+}
+
 static int rpivid_idr_tile_geometry(
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   uint32_t ctb_width, uint32_t ctb_height, uint32_t *tiles)
@@ -558,12 +577,7 @@ static int rpivid_picture_slice_state(
     (sps->max_transform_hierarchy_depth_intra << 24) |
     (sps->max_transform_hierarchy_depth_inter << 28);
   state->sps1 =
-    UINT32_C(1) | (UINT32_C(1) << 4) | (UINT32_C(3) << 8) |
-    (UINT32_C(3) << 12) | ((uint32_t)sps->chroma_format_idc << 16) |
-    ((uint32_t)sps->amp_enabled << 18) |
-    ((uint32_t)sps->pcm_enabled << 19) |
-    ((uint32_t)sps->scaling_list_enabled << 20) |
-    ((uint32_t)sps->strong_intra_smoothing_enabled << 21);
+    rpivid_sps1_value(sps);
   state->pps =
     ((uint32_t)(sps->log2_ctb_size - pps->diff_cu_qp_delta_depth) << 0) |
     ((uint32_t)pps->cu_qp_delta_enabled << 4) |
@@ -695,8 +709,7 @@ static int rpivid_picture_validate(
       return -ENOTSUP;
     }
   if (!pps->entropy_coding_sync_enabled || pps->tiles_enabled ||
-      sps->pcm_enabled ||
-      sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
+            sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
        sps->bit_depth_luma_minus8 != 2u))
@@ -862,8 +875,7 @@ static int rpivid_tile_picture_validate(
       return -ENOTSUP;
     }
   if (!pps->tiles_enabled || pps->entropy_coding_sync_enabled ||
-      sps->pcm_enabled ||
-      sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
+            sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
        sps->bit_depth_luma_minus8 != 2u))
@@ -1882,8 +1894,7 @@ int bcm2711_rpivid_hevc_idr_job_append(
       return -ENOTSUP;
     }
   if (!slice->first_slice_segment_in_pic || slice->slice_type != 2u ||
-      sps->pcm_enabled ||
-      sps->separate_colour_plane ||
+            sps->separate_colour_plane ||
       sps->chroma_format_idc != 1u || sps->bit_depth_luma_minus8 !=
         sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
@@ -1971,12 +1982,7 @@ int bcm2711_rpivid_hevc_idr_job_append(
     (sps->max_transform_hierarchy_depth_intra << 24) |
     (sps->max_transform_hierarchy_depth_inter << 28);
   local.sps1 =
-    UINT32_C(1) | (UINT32_C(1) << 4) | (UINT32_C(3) << 8) |
-    (UINT32_C(3) << 12) | ((uint32_t)sps->chroma_format_idc << 16) |
-    ((uint32_t)sps->amp_enabled << 18) |
-    ((uint32_t)sps->pcm_enabled << 19) |
-    ((uint32_t)sps->scaling_list_enabled << 20) |
-    ((uint32_t)sps->strong_intra_smoothing_enabled << 21);
+    rpivid_sps1_value(sps);
   local.pps =
     ((uint32_t)(sps->log2_ctb_size - pps->diff_cu_qp_delta_depth) << 0) |
     ((uint32_t)pps->cu_qp_delta_enabled << 4) |
@@ -2387,8 +2393,7 @@ static int rpivid_pred_job_append(
     {
       return -EINVAL;
     }
-  if (sps->pcm_enabled ||
-      sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
+  if (      sps->separate_colour_plane || sps->chroma_format_idc != 1u ||
       sps->bit_depth_luma_minus8 != sps->bit_depth_chroma_minus8 ||
       (sps->bit_depth_luma_minus8 != 0u &&
        sps->bit_depth_luma_minus8 != 2u) || sps->log2_ctb_size < 3u ||
@@ -2506,13 +2511,7 @@ static int rpivid_pred_job_append(
       (sps->max_transform_hierarchy_depth_intra << 24) |
       (sps->max_transform_hierarchy_depth_inter << 28) };
   entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-    { BCM2711_RPIVID_CMD_REG_SPS1,
-      UINT32_C(1) | (UINT32_C(1) << 4) | (UINT32_C(3) << 8) |
-      (UINT32_C(3) << 12) | ((uint32_t)sps->chroma_format_idc << 16) |
-      ((uint32_t)sps->amp_enabled << 18) |
-      ((uint32_t)sps->pcm_enabled << 19) |
-      ((uint32_t)sps->scaling_list_enabled << 20) |
-      ((uint32_t)sps->strong_intra_smoothing_enabled << 21) };
+    { BCM2711_RPIVID_CMD_REG_SPS1, rpivid_sps1_value(sps) };
   entries[index++] = (struct bcm2711_rpivid_command_entry_s)
     { BCM2711_RPIVID_CMD_REG_PPS,
       ((uint32_t)(sps->log2_ctb_size - pps->diff_cu_qp_delta_depth) << 0) |

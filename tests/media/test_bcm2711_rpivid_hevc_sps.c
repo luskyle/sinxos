@@ -49,6 +49,11 @@ struct sps_config_s
   bool amp;
   bool sao;
   bool pcm;
+  uint32_t pcm_luma_minus1;
+  uint32_t pcm_chroma_minus1;
+  uint32_t pcm_min_minus3;
+  uint32_t pcm_diff;
+  bool pcm_loop_filter;
   uint32_t short_term_rps;
   bool rps_predict;
   bool rps_delta_sign;
@@ -288,6 +293,15 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
   writer_bit(&writer, config->amp);
   writer_bit(&writer, config->sao);
   writer_bit(&writer, config->pcm);
+  if (config->pcm)
+    {
+      writer_bits(&writer, 4, config->pcm_luma_minus1);
+      if (config->chroma_format_idc != 0u)
+        writer_bits(&writer, 4, config->pcm_chroma_minus1);
+      writer_ue(&writer, config->pcm_min_minus3);
+      writer_ue(&writer, config->pcm_diff);
+      writer_bit(&writer, config->pcm_loop_filter);
+    }
   writer_ue(&writer, config->short_term_rps);
   for (uint32_t i = 0; i < config->short_term_rps; i++)
     {
@@ -485,10 +499,24 @@ int main(void)
   REJECT_CONFIG(min_cb_minus3, 4, -EINVAL);
   REJECT_CONFIG(diff_tb, 4, -EINVAL);
   REJECT_CONFIG(depth_inter, 9, -ERANGE);
-  REJECT_CONFIG(pcm, true, -ENOTSUP);
   REJECT_CONFIG(extension, true, -ENOTSUP);
   REJECT_CONFIG(trailing_stop, false, -EINVAL);
   REJECT_CONFIG(bad_reserved, true, -EINVAL);
+
+  default_sps(&config);
+  config.pcm = true;
+  config.pcm_luma_minus1 = 7;
+  config.pcm_chroma_minus1 = 7;
+  config.pcm_min_minus3 = 0;
+  config.pcm_diff = 3;
+  config.pcm_loop_filter = true;
+  size = build_sps(nal, &config);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0 &&
+         sps.pcm_enabled && sps.pcm_sample_bit_depth_luma_minus1 == 7 &&
+         sps.pcm_sample_bit_depth_chroma_minus1 == 7 &&
+         sps.log2_min_pcm_luma_coding_block_size_minus3 == 0 &&
+         sps.log2_diff_max_min_pcm_luma_coding_block_size == 3 &&
+         sps.pcm_loop_filter_disabled);
 
   default_sps(&config);
   config.long_term = true;

@@ -10250,6 +10250,9 @@ evidence通过，六ELF无未解析符号。B诊断ELF/raw为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`，
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid HEVC PCM配置：SPS解析PCM位深/块尺寸/滤波标志，作业
+按实际字段编码SPS1并解除PCM拒绝；定向主机用例通过，真机未验收。
+
 2026-12-23 BCM2711 RPiVid单-slice P/B缩放因子命令：接入0x2000起1016条写，
 P双参考作业命令数76→1092；WPP/tile及多slice仍拒绝缩放，真机未验收。
 
