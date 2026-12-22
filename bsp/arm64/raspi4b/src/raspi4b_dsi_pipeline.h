@@ -8,6 +8,7 @@
 #include "raspi4b_dsi_display.h"
 #include "raspi4b_hvs.h"
 #include "raspi4b_pixelvalve.h"
+#include "raspi4b_pixelvalve_irq.h"
 #include "drivers/video/bcm2835_framebuffer_surface.h"
 
 struct raspi4b_dsi_pipeline_config_s
@@ -29,12 +30,15 @@ struct raspi4b_dsi_pipeline_s
   struct raspi4b_hvs_s hvs;
   struct raspi4b_pixelvalve_s pixelvalve;
   struct raspi4b_dsi_display_s display;
+  struct bcm2711_pixelvalve_events_s vsync_events;
+  struct raspi4b_pixelvalve_irq_s vsync_irq;
   int last_error;
   bool ready;
   bool fault;
   bool hvs_started;
   bool pixelvalve_started;
   bool display_started;
+  bool vsync_armed;
 };
 
 /* Bind HVS5, DSI PV0/PV1, and the existing DSI/panel/backlight lifecycle.
@@ -65,6 +69,20 @@ int raspi4b_dsi_pipeline_start_surface(
   struct bcm2835_framebuffer_surface_s *surface,
   const struct bcm2711_pixelvalve_timing_s *timing,
   const struct raspi4b_dsi_clock_limits_s *limits, bool enable_irq);
+
+/* After a fully active pipeline, own VFP_START and enable the VSync GIC line.
+ * DSI1 shares IRQ142 with PV4, so confirm_shared_quiet must be true only after
+ * the caller independently proved PV4 INTEN/pending are clear. DSI0 ignores
+ * that confirmation. Stop/recovery always disarm VSync before PixelValve. */
+int raspi4b_dsi_pipeline_arm_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline, bool confirm_shared_quiet);
+int raspi4b_dsi_pipeline_disarm_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline);
+
+/* Return and clear pending VSync events. An ISR-detected router fault is
+ * propagated into the pipeline on this deferred service path. */
+uint32_t raspi4b_dsi_pipeline_take_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline, uint32_t mask);
 
 /* Healthy stop turns the backlight off, stops PixelValve with its 20 ms
  * settle, stops HVS and finally stops DSI/panel. Completed stages are not

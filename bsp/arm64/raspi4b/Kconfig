@@ -406,6 +406,7 @@ config RASPI4B_DSI_DISPLAY
 config RASPI4B_DSI_PIPELINE
 	bool "Compose Pi 4B HVS5, PixelValve, DSI, panel and backlight pipeline"
 	depends on RASPI4B_HVS && RASPI4B_PIXELVALVE && RASPI4B_DSI_DISPLAY
+	depends on RASPI4B_PIXELVALVE_IRQ
 	depends on BCM2835_FRAMEBUFFER_SURFACE
 	depends on ARCH_ARM64 && BUILD_FLAT
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP

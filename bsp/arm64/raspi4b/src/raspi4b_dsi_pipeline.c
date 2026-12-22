@@ -216,6 +216,148 @@ int raspi4b_dsi_pipeline_start_surface(
                                     enable_irq);
 }
 
+int raspi4b_dsi_pipeline_arm_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline, bool confirm_shared_quiet)
+{
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline->hvs.controller.fault ||
+      pipeline->pixelvalve.controller.fault || pipeline->display.fault ||
+      pipeline->vsync_irq.router.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (pipeline->vsync_armed || !pipeline->hvs_started ||
+      !pipeline->pixelvalve_started || !pipeline->display_started)
+    {
+      return -EBUSY;
+    }
+  if (pipeline->pixelvalve.port == 1u && !confirm_shared_quiet)
+    {
+      return -EPERM;
+    }
+  ret = bcm2711_pixelvalve_events_initialize(
+    &pipeline->vsync_events, &pipeline->pixelvalve.controller,
+    BCM2711_PIXELVALVE_EVENT_VFP_START);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = raspi4b_pixelvalve_irq_initialize(&pipeline->vsync_irq);
+  if (ret < 0)
+    {
+      memset(&pipeline->vsync_events, 0, sizeof(pipeline->vsync_events));
+      return ret;
+    }
+  if (pipeline->pixelvalve.port == 1u)
+    {
+      ret = raspi4b_pixelvalve_irq_cover_quiet(&pipeline->vsync_irq, 4u);
+      if (ret < 0)
+        {
+          (void)raspi4b_pixelvalve_irq_close(&pipeline->vsync_irq);
+          memset(&pipeline->vsync_events, 0, sizeof(pipeline->vsync_events));
+          return ret;
+        }
+    }
+  pipeline->vsync_armed = true;
+  ret = bcm2711_pixelvalve_events_arm(&pipeline->vsync_events);
+  if (ret == 0)
+    {
+      ret = raspi4b_pixelvalve_irq_attach(
+        &pipeline->vsync_irq, &pipeline->pixelvalve,
+        &pipeline->vsync_events);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_pixelvalve_irq_enable(&pipeline->vsync_irq);
+    }
+  if (ret < 0)
+    {
+      return pipeline_fault(pipeline, ret);
+    }
+  return 0;
+}
+
+int raspi4b_dsi_pipeline_disarm_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline)
+{
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline->vsync_irq.router.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!pipeline->vsync_armed)
+    {
+      return -EINVAL;
+    }
+  if (pipeline->vsync_events.pending != 0u)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_pixelvalve_irq_disable(&pipeline->vsync_irq);
+  if (ret == 0)
+    {
+      ret = bcm2711_pixelvalve_events_disarm(&pipeline->vsync_events);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_pixelvalve_irq_detach(&pipeline->vsync_irq,
+                                          &pipeline->pixelvalve);
+    }
+  if (ret < 0)
+    {
+      return pipeline_fault(pipeline, ret);
+    }
+  ret = bcm2711_pixelvalve_events_uninitialize(&pipeline->vsync_events);
+  if (ret < 0)
+    {
+      return pipeline_fault(pipeline, ret);
+    }
+  ret = raspi4b_pixelvalve_irq_close(&pipeline->vsync_irq);
+  if (ret < 0)
+    {
+      return pipeline_fault(pipeline, ret);
+    }
+  pipeline->vsync_armed = false;
+  return 0;
+}
+
+uint32_t raspi4b_dsi_pipeline_take_vsync(
+  struct raspi4b_dsi_pipeline_s *pipeline, uint32_t mask)
+{
+  uint32_t value;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return 0u;
+    }
+  value = raspi4b_pixelvalve_irq_take(
+    &pipeline->vsync_irq, pipeline->pixelvalve.port, mask);
+  if (pipeline->vsync_irq.router.fault)
+    {
+      (void)pipeline_fault(pipeline,
+                           pipeline->vsync_irq.router.last_error);
+    }
+  return value;
+}
+
 int raspi4b_dsi_pipeline_stop(struct raspi4b_dsi_pipeline_s *pipeline)
 {
   int ret;
@@ -229,14 +371,25 @@ int raspi4b_dsi_pipeline_stop(struct raspi4b_dsi_pipeline_s *pipeline)
       return -EPERM;
     }
   if (pipeline->fault || pipeline->hvs.controller.fault ||
-      pipeline->pixelvalve.controller.fault || pipeline->display.fault)
+      pipeline->pixelvalve.controller.fault || pipeline->display.fault ||
+      pipeline->vsync_irq.router.fault)
     {
-      return -EUCLEAN;
+      return pipeline->vsync_irq.router.fault ?
+             pipeline_fault(pipeline, pipeline->vsync_irq.router.last_error) :
+             -EUCLEAN;
     }
   if (!pipeline->hvs_started && !pipeline->pixelvalve_started &&
       !pipeline->display_started)
     {
       return -EINVAL;
+    }
+  if (pipeline->vsync_armed)
+    {
+      ret = raspi4b_dsi_pipeline_disarm_vsync(pipeline);
+      if (ret < 0)
+        {
+          return ret;
+        }
     }
   if (pipeline->display_started && pipeline_backlight_ready(pipeline))
     {
@@ -293,7 +446,8 @@ int raspi4b_dsi_pipeline_recover_close(
       return -EPERM;
     }
   if (!pipeline->fault && !pipeline->hvs.controller.fault &&
-      !pipeline->pixelvalve.controller.fault && !pipeline->display.fault)
+      !pipeline->pixelvalve.controller.fault && !pipeline->display.fault &&
+      !pipeline->vsync_irq.router.fault)
     {
       return (pipeline->hvs_started || pipeline->pixelvalve_started ||
               pipeline->display_started) ?
@@ -308,6 +462,39 @@ int raspi4b_dsi_pipeline_recover_close(
         {
           return pipeline_fault(pipeline, ret);
         }
+    }
+  if (pipeline->vsync_armed || pipeline->vsync_irq.router.fault)
+    {
+      ret = raspi4b_pixelvalve_irq_recover_close(&pipeline->vsync_irq);
+      if (ret < 0)
+        {
+          return pipeline_fault(pipeline, ret);
+        }
+      if (pipeline->vsync_events.identity != NULL)
+        {
+          (void)bcm2711_pixelvalve_events_take(
+            &pipeline->vsync_events, BCM2711_PIXELVALVE_EVENT_ALL);
+        }
+      if (pipeline->vsync_events.identity != NULL &&
+          (pipeline->vsync_events.armed || pipeline->vsync_events.fault))
+        {
+          ret = bcm2711_pixelvalve_events_recover_close(
+            &pipeline->vsync_events);
+          if (ret < 0)
+            {
+              return pipeline_fault(pipeline, ret);
+            }
+        }
+      if (pipeline->vsync_events.identity != NULL)
+        {
+          ret = bcm2711_pixelvalve_events_uninitialize(
+            &pipeline->vsync_events);
+          if (ret < 0)
+            {
+              return pipeline_fault(pipeline, ret);
+            }
+        }
+      pipeline->vsync_armed = false;
     }
   if (pipeline->pixelvalve_started)
     {

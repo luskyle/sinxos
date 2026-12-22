@@ -2155,6 +2155,64 @@ print(
     f'Pi 4B PV IRQ reverse controls rejected: '
     f'{len(raspi4b_pvirq_mutations)}'
 )
+
+vsync_mutations = {
+    'arm-shared-pv4-irq-without-quiet-proof': (
+        'if (pipeline->pixelvalve.port == 1u && !confirm_shared_quiet)',
+        'if (false && confirm_shared_quiet)',
+    ),
+    'stop-pipeline-before-disarming-vsync': (
+        '  if (pipeline->vsync_armed)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_pipeline_disarm_vsync(pipeline);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_dsi_pipeline_disarm_vsync(pipeline);',
+    ),
+    'disarm-pipeline-with-pending-vsync': (
+        'if (pipeline->vsync_events.pending != 0u)',
+        'if (false)',
+    ),
+    'recover-pipeline-without-vsync-cleanup': (
+        'if (pipeline->vsync_armed || pipeline->vsync_irq.router.fault)',
+        'if (false)',
+    ),
+}
+for name, (old, new) in vsync_mutations.items():
+    if pipeline_source.count(old) != 1:
+        raise SystemExit(f'missing pipeline VSync mutation anchor: {name}')
+    mutated = out / f'pipeline-vsync-{name}.c'
+    binary = out / f'pipeline-vsync-{name}'
+    mutated.write_text(pipeline_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/video'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_dsi_pipeline.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_hvs.c'),
+            str(root / 'drivers/gpu/bcm2711_pixelvalve.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'Pipeline VSync mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'Pipeline VSync mutation was not rejected: {name}'
+        )
+print(
+    f'Pipeline VSync reverse controls rejected: {len(vsync_mutations)}'
+)
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
