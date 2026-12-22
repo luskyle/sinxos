@@ -2277,6 +2277,11 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid runner IRAP路由修正：`prepare_frame`不再只把IDR交给
+IRAP I作业，而是把SPS 16..21的CRA/BLA统一路由；三表面runner用CRA首图完成
+60条phase-1和80写phase-2后，后续P/B仍按DPB顺序运行。定向runner用例通过，
+RASL与真机未验收，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid只读字符设备：新增默认关闭的`BCM2711_RPIVID_DEV`与
 `RASPI4B_RPIVID_DEV`，注册`/dev/rpivid0`，每次读取返回二进制顺序/时钟探测记录；
 设备不claim clock、不挂IRQ、不分配DMA或启动解码。主机验证只读门禁、分次读取、

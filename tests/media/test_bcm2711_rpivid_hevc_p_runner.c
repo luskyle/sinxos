@@ -310,6 +310,7 @@ int main(int argc, char **argv)
   memset(&runner, 0, sizeof(runner));
   assert(bcm2711_rpivid_hevc_job_initialize_dpb(
            &runner, &buffers, &phase1, &phase2, &dpb) == 0);
+  idr.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_CRA;
   assert(bcm2711_rpivid_hevc_job_prepare_frame(
            &runner, &sps, &pps, &idr, idr_nal->data, 0, 96) == 0);
   assert(runner.dpb_pending && dpb.generation == 0 &&
