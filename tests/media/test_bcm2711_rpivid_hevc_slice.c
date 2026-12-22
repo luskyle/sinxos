@@ -153,58 +153,61 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
           bits(&w, slice_address_bits(sps), c->slice_address);
         }
     }
-  bits(&w, pps->num_extra_slice_header_bits, c->reserved_bits);
-  ue(&w, c->slice_type);
-  if (pps->output_flag_present)
+  if (!c->dependent)
     {
-      bit(&w, c->output_flag);
-    }
-  if (sps->separate_colour_plane)
-    {
-      bits(&w, 2, c->colour_plane_id);
-    }
-  if (sps->sample_adaptive_offset_enabled)
-    {
-      bit(&w, c->sao_luma);
-      if (sps->chroma_format_idc != 0)
+      bits(&w, pps->num_extra_slice_header_bits, c->reserved_bits);
+      ue(&w, c->slice_type);
+      if (pps->output_flag_present)
         {
-          bit(&w, c->sao_chroma);
+          bit(&w, c->output_flag);
         }
-    }
-  if (c->slice_type == 2)
-    {
-      se(&w, c->qp_delta);
-      if (pps->slice_chroma_qp_offsets_present)
+      if (sps->separate_colour_plane)
         {
-          se(&w, c->cb_qp);
-          se(&w, c->cr_qp);
+          bits(&w, 2, c->colour_plane_id);
         }
-      if (pps->deblocking_filter_override_enabled)
+      if (sps->sample_adaptive_offset_enabled)
         {
-          bit(&w, c->deblock_disabled);
-        }
-      if (!(pps->deblocking_filter_override_enabled ?
-            c->deblock_disabled : pps->deblocking_filter_disabled))
-        {
-          se(&w, c->beta);
-          se(&w, c->tc);
-        }
-      if (pps->loop_filter_across_slices_enabled &&
-          (c->sao_luma || c->sao_chroma || !c->deblock_disabled))
-        {
-          bit(&w, c->loop_filter);
-        }
-      if (pps->tiles_enabled || pps->entropy_coding_sync_enabled)
-        {
-          ue(&w, c->entry_points);
-          if (c->entry_points != 0)
+          bit(&w, c->sao_luma);
+          if (sps->chroma_format_idc != 0)
             {
-              ue(&w, c->entry_len_minus1);
-              for (uint32_t i = 0; i < c->entry_points; i++)
-                {
-                  bits(&w, c->entry_len_minus1 + 1u,
-                       i == 0 ? c->entry0 : c->entry1);
-                }
+              bit(&w, c->sao_chroma);
+            }
+        }
+      if (c->slice_type == 2)
+        {
+          se(&w, c->qp_delta);
+          if (pps->slice_chroma_qp_offsets_present)
+            {
+              se(&w, c->cb_qp);
+              se(&w, c->cr_qp);
+            }
+          if (pps->deblocking_filter_override_enabled)
+            {
+              bit(&w, c->deblock_disabled);
+            }
+          if (!(pps->deblocking_filter_override_enabled ?
+                c->deblock_disabled : pps->deblocking_filter_disabled))
+            {
+              se(&w, c->beta);
+              se(&w, c->tc);
+            }
+          if (pps->loop_filter_across_slices_enabled &&
+              (c->sao_luma || c->sao_chroma || !c->deblock_disabled))
+            {
+              bit(&w, c->loop_filter);
+            }
+        }
+    }
+  if (pps->tiles_enabled || pps->entropy_coding_sync_enabled)
+    {
+      ue(&w, c->entry_points);
+      if (c->entry_points != 0)
+        {
+          ue(&w, c->entry_len_minus1);
+          for (uint32_t i = 0; i < c->entry_points; i++)
+            {
+              bits(&w, c->entry_len_minus1 + 1u,
+                   i == 0 ? c->entry0 : c->entry1);
             }
         }
     }
@@ -314,8 +317,10 @@ int main(void)
          slice.entry_point_offset_minus1[0] == 3);
   config.dependent = true;
   size = build_slice(nal, &config, &sps, &pps);
-  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
-         -ENOTSUP);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.dependent_slice_segment &&
+         slice.slice_segment_address == 8 &&
+         slice.num_entry_point_offsets == 1 && slice.slice_type == 0);
   pps.dependent_slice_segments_enabled = false;
 
   sps.separate_colour_plane = true;

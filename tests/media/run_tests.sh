@@ -122,6 +122,21 @@ PY
 "${tmp}/rpivid-hevc-multislice" \
   "${root}/tests/media/fixtures/rpivid_x265_slices_wpp_idr_256x256.h265"
 
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_dependent_wpp_stream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-dependent-wpp"
+"${tmp}/rpivid-hevc-dependent-wpp" \
+  "${root}/tests/media/fixtures/rpivid_kvazaar_wpp_slices_idr_256x256.h265"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_tile_stream.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
   "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
@@ -749,15 +764,9 @@ mutations = {
         "  if (reader.position >= reader.size)",
         "  if (reader.position > reader.size)",
     ),
-    "accept-dependent-slice": (
-        "          if (bit)\n"
-        "            {\n"
-        "              return -ENOTSUP;\n"
-        "            }",
-        "          if (false)\n"
-        "            {\n"
-        "              return -ENOTSUP;\n"
-        "            }",
+    "ignore-dependent-flag": (
+        "              slice->dependent_slice_segment = true;",
+        "              slice->dependent_slice_segment = false;",
     ),
     "accept-zero-slice-address": (
         "      if (value == 0 || value >= ctb_count)",
@@ -778,7 +787,7 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   accept-p-slice accept-too-many-entry-points ignore-alignment-stop \
-  accept-empty-slice-data accept-dependent-slice \
+  accept-empty-slice-data ignore-dependent-flag \
   accept-zero-slice-address accept-overflow-slice-address \
   wrong-slice-address-width; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_slice.c" \
@@ -801,6 +810,76 @@ import sys
 source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
+    "dependent-wrong-prob-transfer": (
+        "                                          BCM2711_RPIVID_HEVC_PROB_RELOAD);",
+        "                                          BCM2711_RPIVID_HEVC_PROB_BACKUP);",
+    ),
+    "dependent-wrong-slicestart": (
+        "                 state->slicestart);",
+        "                 state->start_row << 16);",
+    ),
+    "dependent-add-begintileend": (
+        "  if (!state->dependent)",
+        "  if (true)",
+    ),
+    "dependent-use-full-prob": (
+        "  if (!state->dependent || frame->ctb_width == 1u)",
+        "  if (true)",
+    ),
+    "dependent-wrong-count": (
+        "      count += states[index].dependent ? (width == 1u ? 58u : 19u) : 59u;",
+        "      count += states[index].dependent ? (width == 1u ? 58u : 59u) : 59u;",
+    ),
+    "dependent-accept-first": (
+        "          if (index == 0 || !pps->dependent_slice_segments_enabled)",
+        "          if (!pps->dependent_slice_segments_enabled)",
+    ),
+    "dependent-accept-entry-points": (
+        "          if (states[index].row_count != 1u ||\n"
+        "              slice->num_entry_point_offsets != 0)",
+        "          if (states[index].row_count != 1u)",
+    ),
+    "dependent-ignore-pps-flag": (
+        "          if (index == 0 || !pps->dependent_slice_segments_enabled)",
+        "          if (index == 0 || false)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in dependent-wrong-prob-transfer dependent-wrong-slicestart \
+  dependent-add-begintileend dependent-use-full-prob dependent-wrong-count \
+  dependent-accept-first dependent-accept-entry-points \
+  dependent-ignore-pps-flag; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_dependent_wpp_stream.c" \
+    "${tmp}/rpivid-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase1.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_kvazaar_wpp_slices_idr_256x256.h265" \
+       "${tmp}/rpivid-${mutation}.log"; then
+    printf 'RPiVid HEVC dependent WPP reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
     "multi-wrong-slice-id": (
         "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
         "                 3u | (slice_index << 8));",
@@ -810,7 +889,7 @@ mutations = {
     ),
     "multi-wrong-slicestart": (
         "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART,\n"
-        "                 state->start_row << 16);",
+        "                 state->slicestart);",
         "  rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_SLICESTART,\n"
         "                 0u);",
     ),
@@ -832,8 +911,10 @@ mutations = {
         "      if (slice->first_slice_segment_in_pic || address >= ctb_count)",
     ),
     "multi-accept-missing-entry-points": (
-        "      if (slice->num_entry_point_offsets != states[index].row_count - 1u)",
-        "      if (slice->num_entry_point_offsets > states[index].row_count - 1u)",
+        "          if (slice->num_entry_point_offsets !=\n"
+        "                states[index].row_count - 1u &&",
+        "          if (slice->num_entry_point_offsets >\n"
+        "                states[index].row_count - 1u &&",
     ),
     "multi-wrong-final-status": (
         "  entry.value = 1u | ((frame->ctb_width - 1u) << 5) |\n"
@@ -1558,4 +1639,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/MULTISLICE/TILE/TILE-MULTISLICE/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-slice/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/runner/real-stream and resource host tests passed.\n'

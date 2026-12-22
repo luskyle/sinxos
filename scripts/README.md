@@ -285,8 +285,8 @@ SPS 验证宽度/CTB/变换块字段，再解析 PPS 验证 QP/参考/tile/并�
 输出 `RPIVIDCMDTEST PASS/SKIP/FAIL`，用于证明缓冲与启动前规划已进入真实
 ARM64 镜像，不能作为真机解码验收。
 通用IDR作业构造器现支持无WPP的60条基线、最多17行的WPP序列、多slice行对齐
-WPP、PPS平面tile及tile多slice网格；主机夹具分别覆盖256×256单slice WPP的
-100条、双slice WPP的152条、2×2 tile的84条和每tile一片的240条规划，runner也
+WPP、dependent WPP、PPS平面tile及tile多slice网格；主机夹具分别覆盖256×256单slice WPP的
+100条、双slice WPP的152条、dependent WPP的136条、2×2 tile的84条和每tile一片的240条规划，runner也
 支持多slice WPP/tile准备。命令/解码ARM64镜像编入这些构造器但不执行扩展夹具，
 `--rpivid-command-test`自身仍只生成固定60条无WPP样本，不扩大原镜像的硬件写序列。
 

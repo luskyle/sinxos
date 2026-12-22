@@ -428,16 +428,52 @@ point counts, direct and bounce range failures, late provider rollback and
 runner phase-1→phase-2 completion. Thirteen new parser/builder mutations are
 rejected, bringing RPiVid to 124 reverse controls. The 869-file command
 evidence ELF/raw SHA-256 is
-`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` /
-`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`; the
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`; the
 874-file decode evidence is
-`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` /
-`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`.
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`.
-Dependent slices, non-row-aligned WPP boundaries, slices starting inside a
-tile and non-IDR pictures remain unsupported (`hardware_verified=false`).
+Dependent tile slices, non-row-aligned WPP boundaries, slices starting inside
+a tile and non-IDR pictures remain unsupported (`hardware_verified=false`).
+
+## Dependent WPP slice segments
+
+The slice parser now records `dependent_slice_segment`. A dependent segment
+contains the IRAP no-output bit, PPS id, dependent flag, fixed-width segment
+address, entry-point offsets and byte alignment; its slice QP, SAO, deblocking
+and message state are inherited from the preceding independent segment. The
+WPP picture planner accepts a dependent chain only when PPS dependent segments
+are enabled, the first segment is independent, and each dependent segment
+covers exactly one CTB row with zero entry-point offsets.
+
+For dependent WPP rows wider than one CTB, the command stream omits the
+40-word probability initialization and writes one `TRANSFER=PROB_RELOAD`.
+`SLICESTART` repeats the preceding independent segment's registered start,
+while the new WPP entry uses the dependent segment's row in `TILEEND` and
+`CONTROL`, omits `BEGINTILEEND`, and reuses inherited QP/SAO/message state.
+This gives 19 commands per dependent row instead of 59 for an independent row.
+
+`tests/media/fixtures/rpivid_kvazaar_wpp_slices_idr_256x256.h265` is a
+332-byte Kvazaar 2.3.2 `--slices wpp` stream. Its first IDR_W_RADL is
+independent at address 0 with three global WPP entry offsets; the next three
+IDR_W_RADL segments are dependent at addresses 4, 8 and 12 with zero entry
+offsets. SHA-256 is
+`302d36d8e3e5fe85ee75d094218caf7cdaa6951431b3c055b81bc9fe467bd7c3`.
+The picture needs 136 commands. Eight dependent-source mutations are rejected,
+bringing RPiVid to 141 reverse controls. The 869-file command evidence
+ELF/raw SHA-256 is
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`; the
+874-file decode evidence is
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
+Default/QEMU retain zero RPiVid symbols and all ELFs have zero unresolved
+symbols. Evidence:
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`.
+The path has not run on a Pi 4B (`hardware_verified=false`).
 
 ## Multi-slice planar-tile IDR pictures
 
@@ -469,11 +505,11 @@ reload, coordinates and boundary status. Nine tile-picture source mutations
 are rejected, bringing RPiVid to 133 reverse controls.
 
 The 869-file command evidence ELF/raw SHA-256 is
-`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` /
-`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`;
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` /
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`;
 the 874-file decode evidence is
-`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` /
-`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`.
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` /
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`.
 Default hardware/QEMU images retain zero RPiVid symbols and all four ELFs have
 zero unresolved symbols. Evidence:
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`.

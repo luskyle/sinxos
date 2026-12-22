@@ -222,7 +222,7 @@ static int rpivid_slice_parse_header(
             }
           if (bit)
             {
-              return -ENOTSUP;
+              slice->dependent_slice_segment = true;
             }
         }
       if (sps->log2_ctb_size < 3 || sps->log2_ctb_size > 6)
@@ -275,123 +275,126 @@ static int rpivid_slice_parse_header(
       slice->slice_segment_address = 0;
     }
 
-  for (index = 0; index < pps->num_extra_slice_header_bits; index++)
+  if (!slice->dependent_slice_segment)
     {
-      ret = rpivid_slice_bit(&reader, &bit);
-      if (ret < 0)
+      for (index = 0; index < pps->num_extra_slice_header_bits; index++)
         {
-          return ret;
-        }
-      slice->reserved_header_bits =
-        (uint16_t)((slice->reserved_header_bits << 1) | (uint16_t)bit);
-    }
-  ret = rpivid_slice_ue(&reader, &ue);
-  if (ret < 0)
-    {
-      return ret;
-    }
-  if (ue != 2u)
-    {
-      return -ENOTSUP;
-    }
-  slice->slice_type = (uint8_t)ue;
-  if (pps->output_flag_present)
-    {
-      ret = rpivid_slice_bit(&reader, &slice->output_flag);
-      if (ret < 0)
-        {
-          return ret;
-        }
-    }
-  if (sps->separate_colour_plane)
-    {
-      ret = rpivid_slice_bits(&reader, 2, &value);
-      if (ret < 0)
-        {
-          return ret;
-        }
-      slice->colour_plane_id = (uint8_t)value;
-    }
-
-  /* IDR_W_RADL/IDR_N_LP carry no POC or reference-picture-set syntax. */
-  if (sps->sample_adaptive_offset_enabled)
-    {
-      ret = rpivid_slice_bit(&reader, &slice->sao_luma);
-      if (ret == 0 && sps->chroma_format_idc != 0)
-        {
-          ret = rpivid_slice_bit(&reader, &slice->sao_chroma);
-        }
-      if (ret < 0)
-        {
-          return ret;
-        }
-    }
-  {
-    int32_t delta;
-    int32_t slice_qp;
-
-    ret = rpivid_slice_se(&reader, &delta);
-    if (ret == 0)
-      {
-        slice_qp = 26 + pps->init_qp_minus26 + delta;
-        if (slice_qp < 0 || slice_qp > 51)
-          {
-            ret = -ERANGE;
-          }
-        else
-          {
-            slice->slice_qp_delta = (int8_t)delta;
-          }
-      }
-    if (ret < 0)
-      {
-        return ret;
-      }
-  }
-  if (pps->slice_chroma_qp_offsets_present)
-    {
-      ret = rpivid_slice_offsets(&reader, 12, &slice->cb_qp_offset);
-      if (ret == 0)
-        {
-          ret = rpivid_slice_offsets(&reader, 12, &slice->cr_qp_offset);
-        }
-      if (ret < 0)
-        {
-          return ret;
-        }
-    }
-
-  slice->deblocking_filter_disabled = pps->deblocking_filter_disabled;
-  slice->beta_offset_div2 = pps->beta_offset_div2;
-  slice->tc_offset_div2 = pps->tc_offset_div2;
-  if (pps->deblocking_filter_override_enabled)
-    {
-      ret = rpivid_slice_bit(&reader,
-                             &slice->deblocking_filter_disabled);
-      if (ret == 0 && !slice->deblocking_filter_disabled)
-        {
-          ret = rpivid_slice_offsets(&reader, 6,
-                                     &slice->beta_offset_div2);
-          if (ret == 0)
+          ret = rpivid_slice_bit(&reader, &bit);
+          if (ret < 0)
             {
-              ret = rpivid_slice_offsets(&reader, 6,
-                                         &slice->tc_offset_div2);
+              return ret;
+            }
+          slice->reserved_header_bits =
+            (uint16_t)((slice->reserved_header_bits << 1) | (uint16_t)bit);
+        }
+      ret = rpivid_slice_ue(&reader, &ue);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if (ue != 2u)
+        {
+          return -ENOTSUP;
+        }
+      slice->slice_type = (uint8_t)ue;
+      if (pps->output_flag_present)
+        {
+          ret = rpivid_slice_bit(&reader, &slice->output_flag);
+          if (ret < 0)
+            {
+              return ret;
             }
         }
-      if (ret < 0)
+      if (sps->separate_colour_plane)
         {
-          return ret;
+          ret = rpivid_slice_bits(&reader, 2, &value);
+          if (ret < 0)
+            {
+              return ret;
+            }
+          slice->colour_plane_id = (uint8_t)value;
         }
-    }
-  if (pps->loop_filter_across_slices_enabled &&
-      (slice->sao_luma || slice->sao_chroma ||
-       !slice->deblocking_filter_disabled))
-    {
-      ret = rpivid_slice_bit(&reader,
-                             &slice->loop_filter_across_slices);
-      if (ret < 0)
+
+      /* IDR_W_RADL/IDR_N_LP carry no POC or reference-picture-set syntax. */
+      if (sps->sample_adaptive_offset_enabled)
         {
-          return ret;
+          ret = rpivid_slice_bit(&reader, &slice->sao_luma);
+          if (ret == 0 && sps->chroma_format_idc != 0)
+            {
+              ret = rpivid_slice_bit(&reader, &slice->sao_chroma);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      {
+        int32_t delta;
+        int32_t slice_qp;
+
+        ret = rpivid_slice_se(&reader, &delta);
+        if (ret == 0)
+          {
+            slice_qp = 26 + pps->init_qp_minus26 + delta;
+            if (slice_qp < 0 || slice_qp > 51)
+              {
+                ret = -ERANGE;
+              }
+            else
+              {
+                slice->slice_qp_delta = (int8_t)delta;
+              }
+          }
+        if (ret < 0)
+          {
+            return ret;
+          }
+      }
+      if (pps->slice_chroma_qp_offsets_present)
+        {
+          ret = rpivid_slice_offsets(&reader, 12, &slice->cb_qp_offset);
+          if (ret == 0)
+            {
+              ret = rpivid_slice_offsets(&reader, 12, &slice->cr_qp_offset);
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+
+      slice->deblocking_filter_disabled = pps->deblocking_filter_disabled;
+      slice->beta_offset_div2 = pps->beta_offset_div2;
+      slice->tc_offset_div2 = pps->tc_offset_div2;
+      if (pps->deblocking_filter_override_enabled)
+        {
+          ret = rpivid_slice_bit(&reader,
+                                 &slice->deblocking_filter_disabled);
+          if (ret == 0 && !slice->deblocking_filter_disabled)
+            {
+              ret = rpivid_slice_offsets(&reader, 6,
+                                         &slice->beta_offset_div2);
+              if (ret == 0)
+                {
+                  ret = rpivid_slice_offsets(&reader, 6,
+                                             &slice->tc_offset_div2);
+                }
+            }
+          if (ret < 0)
+            {
+              return ret;
+            }
+        }
+      if (pps->loop_filter_across_slices_enabled &&
+          (slice->sao_luma || slice->sao_chroma ||
+           !slice->deblocking_filter_disabled))
+        {
+          ret = rpivid_slice_bit(&reader,
+                                 &slice->loop_filter_across_slices);
+          if (ret < 0)
+            {
+              return ret;
+            }
         }
     }
   if (pps->tiles_enabled || pps->entropy_coding_sync_enabled)

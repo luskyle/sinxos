@@ -2397,11 +2397,11 @@ point，SHA-256为
 `dde8af419b3aaa7709753647070ba89de6202aa9dbc1638044934c77ece4c538`，精确生成
 152条命令。新增13份解析/构造反向控制使RPiVid累计124份；完整媒体/GPU/配置/
 冒烟回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
-`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
-`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` 与
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`；解码
 874源文件为
-`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
-`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` 与
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`；
 默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-multislice-20261222-arm64`。
 下一步扩展tile多slice、任意CTB起点及非IDR/参考帧；多slice仍无真机运行结果，
@@ -2420,12 +2420,32 @@ offset，SHA-256为
 240条命令；另一个每片2 tile的136条向量验证tile步进status/reload/坐标和
 boundary status。9份tile-picture反向控制使RPiVid累计133份；完整媒体/GPU/配置/
 冒烟回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
-`ab87ec4b4976290baf4e397b192e88480855511cfab80438574b2015b813bead` 与
-`a85eb5d52b2bf9879591f09186bf572b37c5513c88ff6e4bc7455b6a06a1506b`；解码
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` 与
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`；解码
 874源文件为
-`df9e731b6e979e2252621a25d3d593dc3cef130412f41bff3baed779aff1f1f1` 与
-`724d912dde0556c8fd5c22f9a8eabb3289f8a004a4cf08f60672e9f33bcd23ee`；
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` 与
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`；
 默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-tile-multislice-20261222-arm64`。
 下一步扩展tile内部任意CTB起点及非IDR/参考帧；tile多slice尚无真机运行结果，
+`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC dependent WPP：slice解析记录dependent flag，
+解析IRAP no-output、PPS id、固定地址、entry points和字节对齐；画面构造器允许
+PPS开启dependent且首片独立后的单行dependent链，逐片继承前独立片的QP/SAO/
+去块/消息与SLICESTART。宽度>1时dependent片不重写40字概率，只发一条
+`PROB_RELOAD`；初始entry写本行TILEEND/CONTROL、省略BEGINTILEEND，每片19条而非
+59条。Kvazaar 2.3.2 `--slices wpp`的332字节256×256夹具首片独立地址0/3个全局
+entry offsets，后三片dependent地址4/8/12/0 entry offset，SHA-256为
+`302d36d8e3e5fe85ee75d094218caf7cdaa6951431b3c055b81bc9fe467bd7c3`，生成
+136条命令。8份dependent反向控制使RPiVid累计141份；完整媒体/GPU/配置/冒烟
+回归和四组ARM64构建通过。命令869源文件ELF/raw SHA-256为
+`ae2477405c4ae1ac67b47eef313101db0bade2f7b3b45d59138f75f33eec5289` 与
+`2a0a546a13a1915a18993d796604210983f24da03433a8ba4423caf2dfbc9cdd`；解码
+874源文件为
+`46e9a3335762dabdebf596f190c63c5e8090375ef4f478023717c80cd5d203bf` 与
+`a55363ab6c9e3c0bce1a43ad533f6fa03ec0bad58ad7fddc9fbdfd77ea4b5d00`；
+默认真机/QEMU各834源文件且无RPiVid符号，四ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-wpp-20261222-arm64`。
+下一步扩展dependent tile及非IDR/参考帧；dependent WPP尚无真机运行结果，
 `hardware_verified=false`。
