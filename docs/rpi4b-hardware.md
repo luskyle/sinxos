@@ -10685,5 +10685,10 @@ Linux v6.6 vc4寄存器定义独立实现DSI0/DSI1映射、ID、格式/lane divi
 D-PHY CLT/DLT计算、AFE/PHY/DISP1/DISP0编程、逐写回读和故障后只进不退的
 display→port→lane清理。主机覆盖两种variant、连续/非连续时钟、坏ID、写失败、
 读回腐蚀与恢复，新增4份反向控制；ARM64专用配置和强制七API ELF零未解析，
-默认镜像无DSI入口。尚无板级clock/power/GPIO/panel provider、命令包、TE、背光、
-HVS/KMS或真实显示器验收，全部20类硬件目标未完成，`hardware_verified=false`。
+默认镜像无DSI入口。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-core-20261223-arm64`，
+强制ELF/raw SHA-256为
+`80f7074fa81376c104c20603333ac6db601b28bd43bf461ea39a53a6faf4bc39` /
+`f4006d1e7c401e4945b65d990d848a2102af34d38b454e6af91c54b1d7e9a1cd`。
+尚无板级clock/power/GPIO/panel provider、命令包、TE、背光、HVS/KMS或真实显示器
+验收，全部20类硬件目标未完成，`hardware_verified=false`。

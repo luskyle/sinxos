@@ -3353,6 +3353,10 @@ PHY/高速时序、timeout、DISP1、port和DISP0；持久register逐写barrier/
 软复位与STAT W1C仅验总线。任何失败保留active/FAULT，recover_close只执行
 DISP0→port→lane disable且不重放编程。主机覆盖DSI0/DSI1格式、连续/非连续时钟、
 错误ID、mid-program失败、readback腐蚀、健康stop和recover，新增4份反向控制；
-ARM64专用配置、强制七API ELF和默认隔离通过。仍无真实CPRMAN/供电/面板provider、
-DSI命令、TE/背光、HVS/KMS或真机显示验收，`hardware_verified=false`，全部20类
-硬件目标未完成。
+ARM64专用配置、强制七API ELF和默认隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-core-20261223-arm64`，
+强制ELF/raw SHA-256为
+`80f7074fa81376c104c20603333ac6db601b28bd43bf461ea39a53a6faf4bc39` /
+`f4006d1e7c401e4945b65d990d848a2102af34d38b454e6af91c54b1d7e9a1cd`。
+仍无真实CPRMAN/供电/面板provider、DSI命令、TE/背光、HVS/KMS或真机显示验收，
+`hardware_verified=false`，全部20类硬件目标未完成。
