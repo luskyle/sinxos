@@ -233,6 +233,36 @@ config RASPI4B_CSI_DSI_RESOURCES
 	  parser accesses no MMIO, clock, power, GPIO or IRQ resource, publishes
 	  output atomically, and performs no boot registration or unlock.
 
+config RASPI4B_UNICAM_NATIVE
+	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
+	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Accept one active validated CSI0/CSI1 resource description and expose
+	  strict allowlisted getreg32/putreg32 callbacks for the Unicam core plus
+	  identity-mapped cache invalidation around caller DMA windows. Reject
+	  writes to IBWP and every unlisted offset, check all-ones reads, and
+	  perform no boot access or clock/power acquisition by itself.
+
+config RASPI4B_UNICAM
+	bool "Run explicit Pi 4B Unicam power, clock and capture transactions"
+	depends on RASPI4B_CSI_DSI_RESOURCES && RASPI4B_UNICAM_NATIVE
+	depends on BCM2835_UNICAM && BCM2835_UNICAM_DEVICE
+	depends on RASPI4B_FIRMWARE && FIRMWARE_CLOCK && RASPI4B_PM
+	depends on BCM2711_CPRMAN && ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind one explicitly selected enabled CSI0/CSI1 node to firmware power
+	  domain12/13, owned firmware VPU clock4, exclusive CPRMAN CAM0/1 clock at
+	  no more than 100 MHz, allowlisted Unicam MMIO and cache maintenance.
+	  Start requires a measured VPU rate of at least 250 MHz under the caller's
+	  continuous-clock contract. Stop restores clocks and power in reverse
+	  order; failed or drifted state requires explicit recovery. No boot call,
+	  sensor configuration, node, GIC or DMA queue is provided.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

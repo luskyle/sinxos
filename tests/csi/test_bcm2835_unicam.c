@@ -192,6 +192,7 @@ static struct bcm2835_unicam_capture_config_s default_config(void)
       .height = 4u,
       .stride = 640u,
       .dma_address = 0x80000000u,
+      .cpu_address = 0x80000000u,
       .data_lanes = 2u,
       .data_type = 0x2au,
       .unpack = BCM2835_UNICAM_UNPACK_10,

@@ -391,16 +391,20 @@ static int unicam_fail(struct bcm2835_unicam_s *session, int ret)
   return ret;
 }
 
-static int unicam_config_valid(const struct bcm2835_unicam_s *session,
-                               const struct bcm2835_unicam_capture_config_s *c,
-                               uint32_t *expected_bytes)
+int bcm2835_unicam_config_validate(
+  unsigned int maximum_lanes,
+  const struct bcm2835_unicam_capture_config_s *c,
+  uint32_t *expected_bytes)
 {
   uint64_t end;
   uint64_t bytes;
 
-  if (c->data_lanes < 1u || c->data_lanes > session->maximum_lanes ||
+  if (c == NULL || expected_bytes == NULL || maximum_lanes < 1u ||
+      maximum_lanes > BCM2835_UNICAM_MAX_LANES ||
+      c->data_lanes < 1u || c->data_lanes > maximum_lanes ||
       c->data_type < 1u || c->data_type > 0x3fu || c->width == 0 ||
       c->height == 0 || c->width > c->stride ||
+      c->cpu_address == 0 ||
       c->stride < UNICAM_STRIDE_ALIGNMENT ||
       c->stride > UNICAM_MAX_STRIDE ||
       (c->stride % UNICAM_STRIDE_ALIGNMENT) != 0 ||
@@ -674,7 +678,8 @@ int bcm2835_unicam_start_capture(
     {
       return -EINVAL;
     }
-  ret = unicam_config_valid(session, config, &bytes);
+  ret = bcm2835_unicam_config_validate(session->maximum_lanes, config,
+                                       &bytes);
   if (ret < 0)
     {
       return ret;

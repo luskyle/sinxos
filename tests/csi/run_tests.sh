@@ -6,8 +6,15 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp /tmp/rpivid-csi-resources-test.XXXXXX)"
 fixture="$(mktemp /tmp/rpivid-csi-fixture.XXXXXX)"
 unicam_binary="$(mktemp /tmp/rpivid-unicam-core-test.XXXXXX)"
+device_binary="$(mktemp /tmp/rpivid-unicam-device-test.XXXXXX)"
+native_binary="$(mktemp /tmp/rpivid-unicam-native-test.XXXXXX)"
+controller_binary="$(mktemp /tmp/rpivid-unicam-controller-test.XXXXXX)"
+native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
+core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
+device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
+controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -50,6 +57,47 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/media/bcm2835_unicam.c" -o "${unicam_binary}"
 "${unicam_binary}"
 
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" "${root}/tests/csi/test_bcm2835_unicam_device.c" \
+  "${root}/drivers/media/bcm2835_unicam_device.c" \
+  "${root}/drivers/media/bcm2835_unicam.c" -o "${device_binary}"
+"${device_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/genet/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_unicam_native.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_unicam_native.c" \
+  -o "${native_binary}"
+"${native_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/genet/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  -c "${root}/bsp/arm64/raspi4b/src/raspi4b_unicam_native.c" \
+  -o "${native_object}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  -c "${root}/drivers/media/bcm2835_unicam.c" -o "${core_object}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  -c "${root}/drivers/media/bcm2835_unicam_device.c" -o "${device_object}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  -c "${root}/bsp/arm64/raspi4b/src/raspi4b_unicam.c" \
+  -o "${controller_object}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}" -I"${root}/tests/pmu/include" \
+  -I"${root}/drivers/media" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_raspi4b_unicam_controller.c" \
+  "${native_object}" "${core_object}" "${device_object}" \
+  "${controller_object}" -o "${controller_binary}"
+"${controller_binary}"
+
 python3 - "${root}" "${mutation_dir}" <<'PY'
 from pathlib import Path
 import subprocess
@@ -64,7 +112,7 @@ mutations = {
         "return 0;",
     ),
     "allow-excess-lanes": (
-        "c->data_lanes > session->maximum_lanes",
+        "c->data_lanes > maximum_lanes",
         "false",
     ),
     "ignore-overflow": (
@@ -107,6 +155,175 @@ for name, (old, new) in mutations.items():
     if run_result.returncode == 0:
         raise SystemExit(f"mutation was not rejected: {name}")
 print(f"Unicam reverse controls rejected: {len(mutations)}")
+
+device_source = (root / "drivers/media/bcm2835_unicam_device.c").read_text()
+device_mutations = {
+    "healthy-release-as-recover": (
+        "release(device->platform_context, false)",
+        "release(device->platform_context, true)",
+    ),
+    "omit-before-cleanup": (
+        "ret = device->platform_ops->before_dma(device->platform_context,\n"
+        "                                         config->cpu_address,\n"
+        "                                         config->dma_address, bytes);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return device_rollback(device, ret);",
+        "ret = device->platform_ops->before_dma(device->platform_context,\n"
+        "                                         config->cpu_address,\n"
+        "                                         config->dma_address, bytes);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;",
+    ),
+    "publish-after-cache-failure": (
+        "if (ret < 0)\n"
+        "    {\n"
+        "      device->fault = true;\n"
+        "      return ret;\n"
+        "    }\n"
+        "  *frame = local;",
+        "(void)ret;\n  *frame = local;",
+    ),
+}
+for name, (old, new) in device_mutations.items():
+    if old not in device_source:
+        raise SystemExit(f"missing device mutation anchor: {name}")
+    mutated = out / f"device-{name}.c"
+    binary = out / f"device-{name}"
+    mutated.write_text(device_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/pmu/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_unicam_device.c"),
+            str(mutated), str(root / "drivers/media/bcm2835_unicam.c"),
+            "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"device mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"device mutation was not rejected: {name}")
+print(f"Unicam device reverse controls rejected: {len(device_mutations)}")
+
+native_source = (root / "bsp/arm64/raspi4b/src/raspi4b_unicam_native.c").read_text()
+native_mutations = {
+    "allow-ibwp-write": (
+        "case 0x11cu: /* IBWP is observation-only. */\n      return !write;",
+        "case 0x11cu: /* IBWP is observation-only. */\n      return true;",
+    ),
+    "omit-gate-base": (
+        "if (base == native->control_base && offset == 0 &&\n"
+        "      native->control_size >= sizeof(uint32_t))\n"
+        "    {\n"
+        "      result = getreg32((unsigned long)base);",
+        "if (false)\n    {\n      result = getreg32((unsigned long)base);",
+    ),
+    "omit-cache-invalidation": (
+        "  up_invalidate_dcache(cpu, cpu + size);\n"
+        "  ARM64_DSB();\n"
+        "  return 0;",
+        "  return 0;",
+    ),
+}
+for name, (old, new) in native_mutations.items():
+    if old not in native_source:
+        raise SystemExit(f"missing native mutation anchor: {name}")
+    mutated = out / f"native-{name}.c"
+    binary = out / f"native-{name}"
+    mutated.write_text(native_source.replace(old, new, 1))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_unicam_native.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(f"native mutation compile failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"native mutation was not rejected: {name}")
+print(f"Unicam native reverse controls rejected: {len(native_mutations)}")
+
+controller_source = (root / "bsp/arm64/raspi4b/src/raspi4b_unicam.c").read_text()
+controller_mutations = {
+    "accept-low-vpu": (
+        "if (rate < UNICAM_VPU_MIN_HZ)",
+        "if (false)",
+    ),
+    "skip-cam-release": (
+        "if (session->csi_clock_acquired)\n"
+        "    {\n"
+        "      ret = bcm2711_cprman_release_clock(session->cprman);",
+        "if (false)\n    {\n      ret = bcm2711_cprman_release_clock(session->cprman);",
+    ),
+    "healthy-power-in-recovery": (
+        "ret = recover ? raspi_firmware_power_session_recover_close(\n"
+        "                        &session->power_session) :\n"
+        "                      raspi_firmware_power_session_close(\n"
+        "                        &session->power_session);",
+        "ret = raspi_firmware_power_session_close(\n"
+        "                        &session->power_session);",
+    ),
+}
+for name, (old, new) in controller_mutations.items():
+    if old not in controller_source:
+        raise SystemExit(f"missing controller mutation anchor: {name}")
+    mutated = out / f"controller-{name}.c"
+    binary = out / f"controller-{name}"
+    mutated.write_text(controller_source.replace(old, new, 1))
+    native_object = out / f"controller-{name}-native.o"
+    native_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-g", "-I", str(root),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            "-c", str(root / "bsp/arm64/raspi4b/src/raspi4b_unicam_native.c"),
+            "-o", str(native_object),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if native_result.returncode != 0:
+        sys.stdout.buffer.write(native_result.stdout)
+        raise SystemExit(f"controller mutation compile failed: {name}")
+    link_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/pmu/include"),
+            "-I", str(root / "drivers/media"),
+            "-I", str(root / "bsp/arm64/raspi4b/src"),
+            str(root / "tests/csi/test_raspi4b_unicam_controller.c"),
+            str(mutated), str(root / "drivers/media/bcm2835_unicam.c"),
+            str(root / "drivers/media/bcm2835_unicam_device.c"),
+            str(native_object), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if link_result.returncode != 0:
+        sys.stdout.buffer.write(link_result.stdout)
+        raise SystemExit(f"controller mutation link failed: {name}")
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(f"controller mutation was not rejected: {name}")
+print(f"Unicam controller reverse controls rejected: {len(controller_mutations)}")
 PY
 
 echo "CSI/DSI resource validation tests passed."

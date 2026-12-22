@@ -50,6 +50,7 @@ struct bcm2835_unicam_capture_config_s
   uint32_t height;
   uint32_t stride;
   uint32_t dma_address;
+  uintptr_t cpu_address;
   uint8_t data_lanes;
   uint8_t data_type;
   enum bcm2835_unicam_unpack_e unpack;
@@ -91,6 +92,14 @@ struct bcm2835_unicam_s
   bool owned;
   bool fault;
 };
+
+/* Validate capture geometry, format, lane, CPU address and the complete
+ * aligned 32-bit DMA window without touching hardware. expected_bytes is
+ * written only on success. */
+int bcm2835_unicam_config_validate(
+  unsigned int maximum_lanes,
+  const struct bcm2835_unicam_capture_config_s *config,
+  uint32_t *expected_bytes);
 
 /* Initialize snapshots all controller configuration read by this driver and
  * accepts only a peripheral with capture and output disabled. It performs no

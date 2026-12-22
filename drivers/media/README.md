@@ -36,10 +36,68 @@ possible hardware update; five compile-success source mutations are rejected.
 The dedicated ARM64 build compiles 835 objects; default `libdrivers.a` and
 `sinxos-init` contain no Unicam symbols, while a forced-API ELF retains all
 seven public functions with zero unresolved symbols. Its ELF/raw SHA-256 are
-`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
-`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`.
+`1543032486c04052a4d226a51352e5e5e888d2275a3662d20c4f624c57304f74` /
+`9c0cf43773a5915b55ea354314af57df0cd73c0dfece1a4c39f582fbf3565058`.
 No Pi 4B MMIO capture, sensor stream, interrupt or pixel test has run, so
 `hardware_verified=false`.
+
+### Platform-owned Unicam transaction
+
+`bcm2835_unicam_device.c/.h` is the default-off `BCM2835_UNICAM_DEVICE` wrapper.
+It validates the complete capture and CPU/DMA addresses before invoking the
+platform `prepare` callback, then performs before-DMA cache preparation,
+initializes and starts the core, and publishes a frame only after completion
+and successful after-DMA cache maintenance. Partial failures roll back core
+before platform in reverse order. A failed prepare or failed cleanup retains
+ownership and FAULT for `recover_close`; healthy stop uses only the non-recovery
+platform release so external drift is rejected.
+
+Host ASan/UBSan runs 18 scenarios covering no-touch initialization, invalid
+capture admission, two capture/stop/reuse cycles, prepare/before-DMA/core
+initialization/core-start failures with applied and unapplied writes, cleanup
+failure, cache failure, drift, IRQ-context rejection and full recovery retry.
+Three compile-success source mutations are rejected. Its dedicated ARM64
+configuration compiles 836 objects; default `libdrivers.a` and `sinxos-init`
+contain no Unicam symbols, while a forced 14-API ELF has zero unresolved
+symbols and ELF/raw SHA-256
+`e04b4652040d57982aa1427f74a1034dfdd9e7d402d825f7e1270348243c4fd4` /
+`2e4d41364beb5a5d32545f6bb71cc0ef4821015f27a2ff30f7ca557f5c6c288c`.
+The generic wrapper still selects no hardware provider, so real power, clock,
+pin, cache, sensor and frame behavior remain unverified (`hardware_verified=false`).
+
+### Pi 4B native MMIO and resource controller
+
+`RASPI4B_UNICAM_NATIVE` binds a validated active CSI0/1 description to strict
+`getreg32/putreg32` callbacks. Reads and writes are allowlisted to the exact
+Unicam/core and passworded lane-gate registers, IBWP is read-only, all-ones
+reads fail, and every write includes an ARM64 DSB. Before/after DMA callbacks
+validate the complete CPU and 32-bit physical window and invalidate the caller's
+identity-mapped cache range twice. Twenty-five ASan/UBSan scenarios and three
+compile-success mutations verify address, width, protection, gate and cache
+behavior.
+
+`RASPI4B_UNICAM` is the default-off explicit Pi 4B controller. Discovery binds
+one operator-selected active CSI0/1 node and performs no hardware access.
+Start initializes a single-domain firmware power session, owns firmware VPU
+clock4, enables its original domain/clock, requires a measured VPU rate of at
+least 250 MHz under the caller's continuous-clock contract, then acquires the
+CAM0/1 gate from the oscillator at no more than 100 MHz. Native MMIO/cache and
+the platform transaction wrapper then run the bounded polling capture. Stop
+releases CAM, restores VPU and power in reverse acquisition order. If CPRMAN
+retains a lease after its own failed automatic recovery, the controller tracks
+that uncertain lease and retries it through the explicit recovery path.
+
+Host models run 15 controller scenarios over injected firmware power/clock,
+CPRMAN and MMIO behavior, checking exact start/release order, low VPU rejection,
+partial prepare failure, retained CPRMAN lease, release failure and recovery
+retry. Three compile-success controller mutations are rejected. The complete
+ARM64 configuration compiles 855 objects and retains 25 Unicam core/device/native/
+controller symbols in a forced ELF with zero unresolved symbols; default board,
+driver and image builds contain no Unicam symbol. ELF/raw SHA-256 are
+`c58477752be14ad3f40f15e63184c6f73719c3c83160372d18454eaa362934af` /
+`09e65c8cc5f17d5d02ba3de5632e660321312f95c3bd45c775175b6f8049521e`.
+No boot/shell/node calls, sensor register configuration, GIC/DMA queue, real
+overlay run or physical frame has been verified (`hardware_verified=false`).
 
 `bcm2711_rpivid.c` is the default-off `BCM2711_RPIVID` read-only discovery
 layer for the Raspberry Pi 4 RPiVid HEVC decoder. Register offsets and status

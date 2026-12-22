@@ -3073,8 +3073,35 @@ DMA和状态寄存器后逐字段回读。`wait_frame`有界轮询并区分overf
 边界、超时/状态/IBWP错误、漂移及start/stop每个写入的应用与未应用两种故障；
 5份错误源码突变均编译成功后被拒绝。专用ARM64配置835对象，普通库/镜像无
 Unicam符号，强制保留7个公开API的ELF零未解析，ELF/raw SHA-256为
-`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
-`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`。
+`1543032486c04052a4d226a51352e5e5e888d2275a3662d20c4f624c57304f74` /
+`9c0cf43773a5915b55ea354314af57df0cd73c0dfece1a4c39f582fbf3565058`。
 尚无实际VPU/CSI连续频率与PM、pin、cache/DMA provider连接、传感器配置、GIC/
 DMA队列、节点或真机帧验收，`hardware_verified=false`；下一步须先建立真实
 运行时资源与持续时钟/电源生命周期，再接指定IMX219/OV5647和输出验证。
+
+2026-12-23 Unicam平台事务层：新增默认关闭的`BCM2835_UNICAM_DEVICE`，把完整
+捕获/CPU/32位DMA校验置于任何平台动作之前。prepare成功后依次执行before_dma、
+core initialize/start；部分失败按core→platform逆序回滚，prepare或回滚失败保留
+FAULT/所有权供recover_close。wait仅在core完成后执行after_dma成功才发布帧，
+缓存失败同样保留活动事务；stop使用健康平台release并在core释放后清空对象，
+故障/外部漂移拒绝正常close而走显式recover。主机18个ASan/UBSan场景覆盖两轮
+启停复用、所有阶段失败、回滚清理失败及恢复重试，3份源码突变被拒绝；专用
+ARM64配置836对象、强制14API ELF零未解析，普通库/镜像零Unicam符号，ELF/raw
+SHA-256为`e04b4652040d57982aa1427f74a1034dfdd9e7d402d825f7e1270348243c4fd4` /
+`2e4d41364beb5a5d32545f6bb71cc0ef4821015f27a2ff30f7ca557f5c6c288c`。该层尚未
+提供Pi 4B电源/VPU-CSI时钟/pinctrl/cache/sensor的具体provider，下一步须绑定
+固件power domain12/13、firmware VPU clock4、CPRMAN CAM0/1与服务实际缓冲区。
+
+2026-12-23 Pi 4B Unicam原生与资源控制器：`RASPI4B_UNICAM_NATIVE`把已接纳活动
+CSI0/1资源变成严格的getreg32/putreg32白名单，IBWP只读、全1读报EIO、每次写
+DSB，并核对CPU/32位DMA窗口后维护缓存。`RASPI4B_UNICAM`再组合固件单域电源
+session、firmware VPU clock4、CPRMAN CAM0/1和原生核心/cache；不设boot入口。
+start/acquire核验VPU实测>=250MHz与CAM<=100MHz，stop按CAM→VPU→电源逆序，
+任何部分失败保留状态；若CPRMAN在自身恢复失败后仍持有lease，控制器记录并在
+显式recover中归还。25个native与15个controller ASan/UBSan场景、6份新增反向
+控制通过；完整ARM64配置855对象、强制25API ELF零未解析，默认库/镜像零Unicam
+符号，ELF/raw SHA-256为
+`c58477752be14ad3f40f15e63184c6f73719c3c83160372d18454eaa362934af` /
+`09e65c8cc5f17d5d02ba3de5632e660321312f95c3bd45c775175b6f8049521e`。当前
+仍缺真实传感器I2C/寄存器与stream on/off、pin/regulator归属、GIC或DMA队列、
+CSI节点和真实Pi 4B像素帧；DSI/KMS与全部其余硬件范围不变。

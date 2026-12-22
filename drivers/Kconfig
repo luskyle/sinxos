@@ -110,6 +110,18 @@ config BCM2835_UNICAM
 	  documented completion/error status. The core does not change VPU or CSI
 	  clock rates, power domains, pinmux, interrupts or sensor state.
 
+config BCM2835_UNICAM_DEVICE
+	bool "BCM2835 Unicam platform-owned capture transaction"
+	depends on ARCH_ARM64 && BCM2835_UNICAM
+	default n
+	help
+	  Compose the Unicam polling core with explicit platform prepare/release
+	  ownership and before/after DMA cache-maintenance callbacks. Validate the
+	  complete capture before power or MMIO access, roll back partial failures,
+	  retain failed cleanup for recover_close, and publish a frame only after
+	  completion and cache maintenance. No clock, power, GPIO, IRQ or cache
+	  provider is selected by this generic layer.
+
 config BCM2711_RPIVID
 	bool "Broadcom BCM2711 RPiVid HEVC decoder read-only identity"
 	depends on ARCH_ARM64

@@ -10411,7 +10411,41 @@ ASan/UBSan场景覆盖1..4 lane、连续/非连续clock、CSI1上限、模式/�
 超时/状态/IBWP错误、启动漂移、MMIO读写错误以及start/stop每个写位置在写入
 生效前后故障，5份错误源码突变均编译成功后被拒绝。专用ARM64配置835对象，
 默认libdrivers/镜像无Unicam符号，强制七API ELF零未解析；ELF/raw SHA-256为
-`5192f9d0708d4de049d8075b581685f569d65411b18efbef4dc11cb8994e3b92` /
-`cab736e4ba8bb333359f91eda9f26977987b0a84f875afd16e4523c7f71c6365`。
+`1543032486c04052a4d226a51352e5e5e888d2275a3662d20c4f624c57304f74` /
+`9c0cf43773a5915b55ea354314af57df0cd73c0dfece1a4c39f582fbf3565058`。
 尚无实际Unicam MMIO读写、VPU/CSI频率、电源/引脚、缓存维护、传感器CSI-2流、
 中断或真实像素/帧验收，`hardware_verified=false`。
+
+2026-12-23 Unicam平台事务封装：新增默认关闭的`BCM2835_UNICAM_DEVICE`，初始
+化仅保存core回调、平台prepare/release、DMA前后缓存回调及CPU/DMA描述，不访问
+硬件。start先校验CPU地址和完整32位DMA窗口再prepare，随后before_dma、core
+initialize和start；任何一步失败均按core→platform逆序清理，清理失败保留FAULT
+与已取得资源。wait只在core成功完成且after_dma成功后原子发布frame；stop按
+core stop→健康platform release→uninit顺序，外部漂移或平台失败保留归
+recover_close显式处理。主机18个ASan/UBSan场景覆盖两轮复用、部分失败、写入
+生效/未生效、缓存及清理失败、IRQ拒绝和恢复重试，3份源码突变被拒绝。专用
+ARM64配置编入836对象；默认libdrivers/镜像零Unicam符号，强制14API ELF零未解析
+符号，ELF/raw SHA-256为
+`e04b4652040d57982aa1427f74a1034dfdd9e7d402d825f7e1270348243c4fd4` /
+`2e4d41364beb5a5d32545f6bb71cc0ef4821015f27a2ff30f7ca557f5c6c288c`。
+尚无Pi 4B具体power/clock/pin/cache provider绑定、实际cache线宽处理、传感器
+流、节点或真机帧验收，`hardware_verified=false`。
+
+2026-12-23 Pi 4B Unicam原生MMIO与控制器：`RASPI4B_UNICAM_NATIVE`依据已验证的
+活动CSI0/1资源限制直接MMIO，只允许Unicam核心窗口白名单偏移及独立密码lane
+gate，IBWP不可写，全1读报EIO，写后执行DSB；DMA前后检查完整CPU和32位物理
+区间并失效身份映射缓存。25个主机场景覆盖资源拒绝、每个白名单偏移、非法写、
+gate及cache边界，3份源码突变被拒绝。
+
+`RASPI4B_UNICAM`为显式Pi 4B组合，不在boot自动运行。initialize只解析并绑定
+一个选定活动CSI；start创建单域固件power session、取得VPU clock4所有权并
+按需启用，要求实测VPU不低于250MHz（连续稳定仍由调用者承诺），再从振荡器
+独占CAM0/1且不超过100MHz，之后才访问Unicam。release按CAM→VPU→电源逆序；
+CPRMAN自动恢复失败而保留的lease会被追踪并在显式recover中再次归还。15个
+控制器模型场景、3份源码突变拒绝，完整ARM64配置855对象；默认库/镜像无
+Unicam符号，强制ELF保留25个core/device/native/controller API且零未解析，
+ELF/raw SHA-256为
+`c58477752be14ad3f40f15e63184c6f73719c3c83160372d18454eaa362934af` /
+`09e65c8cc5f17d5d02ba3de5632e660321312f95c3bd45c775175b6f8049521e`。
+尚无真实电源/VPU/CAM寄存器操作、传感器I2C与stream控制、pin/regulator、GIC/
+DMA队列、节点、overlay启动或实际帧验收，`hardware_verified=false`。
