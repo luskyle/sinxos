@@ -128,6 +128,13 @@ int bcm2835_unicam_wait_frame(struct bcm2835_unicam_s *session,
                               unsigned int poll_limit,
                               struct bcm2835_unicam_frame_s *frame);
 
+/* Validate and complete one already-signalled frame without polling. A
+ * controller with no PI0/BUF0_RDY completion returns -EAGAIN and stays active.
+ * Error status preserves the active transaction for a normal stop. MMIO or
+ * write-pointer ambiguity latches FAULT for recover_close. */
+int bcm2835_unicam_complete_frame(struct bcm2835_unicam_s *session,
+                                  struct bcm2835_unicam_frame_s *frame);
+
 /* Healthy stop verifies the programmed configuration, disables lanes and the
  * output engine, restores every snapshotted register and the clock gate, then
  * verifies the original state. Failure retains ownership and FAULT. */

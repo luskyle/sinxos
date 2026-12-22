@@ -10583,3 +10583,16 @@ ELF/raw SHA-256为
 `raspi4b-cli`镜像无Unicam IRQ符号或未解析符号。中断层尚未组成DMA帧队列、
 接入捕获字符路径或产生/消费真实硬件事件，真实GIC134/135、连续帧和像素仍
 未验收，`hardware_verified=false`。
+
+2026-12-23 Unicam非轮询完成与IRQ帧桥：核心新增`complete_frame`，单次读取
+STA/IBWP验证PI0或BUF0_RDY、错误状态与活动DMA范围，未就绪返回EAGAIN，
+MMIO/指针歧义保留FAULT；平台封装在帧发布前执行after-DMA缓存维护。新增
+`bcm2835_unicam_irq_wait_frame`桥，只有观察FE/IBOB才触发完成，EAGAIN消耗
+当前事件并在有限期限内继续，故障/超时保留既有stop/recover路径。主机核心
+100、设备20、IRQ/桥5场景，新增5份反向控制，总回归303场景/61份；完整
+ARM64配置880对象，强制完成/设备/控制器/IRQ桥ELF零未解析，ELF/raw
+SHA-256为
+`852e7047be818200e1612cdbadbb8ce4cf32c08e9fb02d630e73eb2fc85af820` /
+`3b47eab7aeee25b9897797d18cc0b73e4b31591d237e0511f53a98108e6d5306`。默认
+`raspi4b-cli`镜像无新增符号。该桥尚未接入生产字符服务或多缓冲持续stream，
+真实GIC触发、寄存器重装、连续帧和像素仍待验收，`hardware_verified=false`。

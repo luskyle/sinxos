@@ -124,7 +124,7 @@ config BCM2835_UNICAM_DEVICE
 
 config BCM2835_UNICAM_IRQ
 	bool "BCM2835/BCM2711 Unicam exclusive GIC interrupt ownership"
-	depends on ARCH_ARM64 && BCM2835_UNICAM
+	depends on ARCH_ARM64 && BCM2835_UNICAM && BCM2835_UNICAM_DEVICE
 	default n
 	help
 	  Own one Unicam GIC line after the capture core is active. Preserve the

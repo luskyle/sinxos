@@ -723,13 +723,48 @@ static int unicam_status_error(uint32_t status)
   return (status & UNICAM_STA_OVERFLOW) != 0 ? -ENOSPC : -EIO;
 }
 
+static int unicam_complete_ready(struct bcm2835_unicam_s *session,
+                                 uint32_t status, unsigned int polls,
+                                 struct bcm2835_unicam_frame_s *frame)
+{
+  struct bcm2835_unicam_frame_s local;
+  uint32_t start;
+  uint32_t end;
+  int ret;
+
+  memset(&local, 0, sizeof(local));
+  local.status = status;
+  local.polls = polls;
+  ret = unicam_read_plain(session, UNICAM_IBWP, &local.write_pointer);
+  if (ret < 0)
+    {
+      return unicam_fail(session, ret);
+    }
+  start = session->active_config.dma_address;
+  end = start + (uint32_t)(session->active_config.stride *
+                           session->active_config.height);
+  if (local.write_pointer < start || local.write_pointer > end)
+    {
+      return unicam_fail(session, -EUCLEAN);
+    }
+  local.write_pointer_offset = local.write_pointer - start;
+  local.expected_bytes = end - start;
+  local.frame_ready = true;
+
+  ret = unicam_write_plain(session, UNICAM_STA, local.status);
+  if (ret < 0)
+    {
+      return unicam_fail(session, ret);
+    }
+  *frame = local;
+  return 0;
+}
+
 int bcm2835_unicam_wait_frame(struct bcm2835_unicam_s *session,
                               unsigned int poll_limit,
                               struct bcm2835_unicam_frame_s *frame)
 {
   struct bcm2835_unicam_frame_s local;
-  uint32_t start;
-  uint32_t end;
   unsigned int poll;
   int ret;
 
@@ -775,29 +810,44 @@ int bcm2835_unicam_wait_frame(struct bcm2835_unicam_s *session,
       return -ETIMEDOUT;
     }
 
-  ret = unicam_read_plain(session, UNICAM_IBWP, &local.write_pointer);
-  if (ret < 0)
-    {
-      return unicam_fail(session, ret);
-    }
-  start = session->active_config.dma_address;
-  end = start + (uint32_t)(session->active_config.stride *
-                           session->active_config.height);
-  if (local.write_pointer < start || local.write_pointer > end)
-    {
-      return unicam_fail(session, -EUCLEAN);
-    }
-  local.write_pointer_offset = local.write_pointer - start;
-  local.expected_bytes = end - start;
-  local.frame_ready = true;
+  return unicam_complete_ready(session, local.status, local.polls, frame);
+}
 
-  ret = unicam_write_plain(session, UNICAM_STA, local.status);
+int bcm2835_unicam_complete_frame(struct bcm2835_unicam_s *session,
+                                  struct bcm2835_unicam_frame_s *frame)
+{
+  uint32_t status;
+  int ret;
+
+  if (!unicam_valid(session) || frame == NULL || !session->active ||
+      !session->owned)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+
+  ret = unicam_read_plain(session, UNICAM_STA, &status);
   if (ret < 0)
     {
       return unicam_fail(session, ret);
     }
-  *frame = local;
-  return 0;
+  ret = unicam_status_error(status);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((status & (UNICAM_STA_PI0 | UNICAM_STA_BUF0_RDY)) == 0)
+    {
+      return -EAGAIN;
+    }
+  return unicam_complete_ready(session, status, 0, frame);
 }
 
 int bcm2835_unicam_stop_capture(struct bcm2835_unicam_s *session)

@@ -1227,3 +1227,21 @@ grouped scenarios covering lifecycle, ISR ownership, runtime re-arm, wrong
 IRQ, readback ambiguity and start/stop/recovery failures; six source mutations
 are rejected. The explicit hook is not yet consumed by the polling camera
 capture path or a DMA frame queue, and `hardware_verified=false`.
+
+## Non-polling Unicam completion and IRQ frame bridge
+
+`bcm2835_unicam_complete_frame()` validates an already-signalled controller
+without polling: one STA read maps overflow/error status, a missing PI0 or
+BUF0_RDY returns EAGAIN without touching active ownership, and a completion
+validates IBWP in the active DMA window before publishing and W1C-clearing the
+observed STA value. The device wrapper performs after-DMA cache maintenance
+before publication and the Pi 4B wrapper exposes the same operation.
+
+`bcm2835_unicam_irq_capture.c` composes that completion with the exclusive
+IRQ owner. Only observed FE/IBOB events trigger completion; EAGAIN consumes
+the event and continues to the bounded deadline, while faults/timeouts retain
+the active transaction for the existing stop/recovery path. Core tests now
+cover ready, EAGAIN, error and bad-pointer completion; the device test covers
+success and cache failure; the IRQ bridge covers event gating and EAGAIN.
+The capture character path still uses the original polling transaction and
+there is no continuous multi-buffer queue yet (`hardware_verified=false`).

@@ -871,3 +871,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-015 | H | 新增默认关闭的`RASPI4B_CAMERA_CAPTURE_BOOT`/`--camera-boot`：服务支持从overlay自动选CSI；late init在PM/固件初始化后注册`/dev/camera0`但不自动stream，脚本补齐依赖并拒绝QEMU。291场景/47反向控制、专用875单元镜像零未解析、board调用链/默认隔离与ELF/raw哈希通过；未真机执行，`hardware_verified=false`。 |
 | CSI-016 | A | 新增默认关闭的`BCM2835_UNICAM_IRQ`独占中断层：保留ICTL行计数、先掩码清owned状态再开GIC、ISR只清实际观察位、支持arm与安全停用/恢复；4场景/6反向控制、完整ARM64强制14 API ELF零未解析。尚未接入capture DMA队列或真机IRQ触发，`hardware_verified=false`。 |
 | CSI-017 | A/H | 新增默认关闭的`RASPI4B_UNICAM_IRQ`：校验CSI0/1对应GIC134/135，接入真实native MMIO和GIC attach/detach/enable/disable而不自动启动；2场景/3反向控制、297总场景/56反向控制、ARM64 879对象及强制ELF零未解析通过；未接入capture或真机验收，`hardware_verified=false`。 |
+| CSI-018 | A | 新增Unicam非轮询完成与IRQ帧桥：complete一次验证STA/IBWP，设备层在发布前after-DMA，IRQ仅在FE/IBOB后触发并处理EAGAIN/超时/故障；核心100、设备20、IRQ桥5场景，总303场景/61反向控制，ARM64 880对象及强制ELF零未解析；仍未接入连续多缓冲队列或真机验收，`hardware_verified=false`。 |

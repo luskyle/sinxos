@@ -75,6 +75,13 @@ int bcm2835_unicam_device_wait_frame(
   struct bcm2835_unicam_device_s *device, unsigned int poll_limit,
   struct bcm2835_unicam_frame_s *frame);
 
+/* Validate one interrupt-signalled frame without polling. A not-ready
+ * controller returns -EAGAIN. Successful status validation receives after_dma
+ * before the frame is published; cache/platform failure latches FAULT. */
+int bcm2835_unicam_device_complete_frame(
+  struct bcm2835_unicam_device_s *device,
+  struct bcm2835_unicam_frame_s *frame);
+
 /* Stop the core, release platform resources in healthy mode, then clear the
  * core resident state. Any failure retains the transaction for recover_close. */
 int bcm2835_unicam_device_stop_capture(

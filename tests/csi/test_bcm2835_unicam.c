@@ -668,6 +668,64 @@ static void test_interrupt_and_state_rejection(void)
   g_scenarios++;
 }
 
+static void test_complete_without_poll(void)
+{
+  struct bcm2835_unicam_s session;
+  struct bcm2835_unicam_capture_config_s c = default_config();
+  struct bcm2835_unicam_frame_s frame;
+  struct bcm2835_unicam_frame_s sentinel;
+
+  memset(&sentinel, 0x8b, sizeof(sentinel));
+  start_and_make_wait(&session);
+  g_regs[0x004u / 4u] = 0;
+  g_regs[0x11cu / 4u] = 0x80000010u;
+  frame = sentinel;
+  assert(bcm2835_unicam_complete_frame(&session, &frame) == -EAGAIN);
+  assert(memcmp(&frame, &sentinel, sizeof(frame)) == 0);
+  assert(session.active && !session.fault);
+  g_regs[0x004u / 4u] = 1u << 15;
+  assert(bcm2835_unicam_complete_frame(&session, &frame) == 0);
+  assert(frame.status == (1u << 15) &&
+         frame.write_pointer == 0x80000010u &&
+         frame.write_pointer_offset == 0x10u &&
+         frame.expected_bytes == 2560u && frame.polls == 0u &&
+         frame.frame_ready);
+  assert(g_regs[0x004u / 4u] == 0u);
+  assert(bcm2835_unicam_stop_capture(&session) == 0);
+  check_original_registers();
+  g_scenarios++;
+
+  start_and_make_wait(&session);
+  g_regs[0x004u / 4u] = 1u << 5;
+  frame = sentinel;
+  assert(bcm2835_unicam_complete_frame(&session, &frame) == -ENOSPC);
+  assert(memcmp(&frame, &sentinel, sizeof(frame)) == 0);
+  assert(session.active && !session.fault);
+  assert(bcm2835_unicam_stop_capture(&session) == 0);
+  check_original_registers();
+  g_scenarios++;
+
+  start_and_make_wait(&session);
+  g_regs[0x004u / 4u] = 1u << 15;
+  g_regs[0x11cu / 4u] = 0x80000a04u;
+  frame = sentinel;
+  assert(bcm2835_unicam_complete_frame(&session, &frame) == -EUCLEAN);
+  assert(memcmp(&frame, &sentinel, sizeof(frame)) == 0);
+  assert(session.fault && session.owned);
+  assert(bcm2835_unicam_recover_close(&session) == 0);
+  check_original_registers();
+  g_scenarios++;
+
+  start_and_make_wait(&session);
+  g_in_interrupt = true;
+  assert(bcm2835_unicam_complete_frame(&session, &frame) == -EPERM);
+  g_in_interrupt = false;
+  assert(bcm2835_unicam_complete_frame(NULL, &frame) == -EINVAL);
+  assert(bcm2835_unicam_complete_frame(&session, NULL) == -EINVAL);
+  assert(bcm2835_unicam_stop_capture(&session) == 0);
+  (void)c;
+}
+
 int main(void)
 {
   test_initialize_and_validation();
@@ -676,6 +734,7 @@ int main(void)
   test_mmio_failure_recovery();
   test_stop_and_recovery_failures();
   test_interrupt_and_state_rejection();
+  test_complete_without_poll();
 
   printf("BCM2835 Unicam capture tests passed: %u scenarios, %u start writes.\n",
          g_scenarios, g_recorded_start_writes);

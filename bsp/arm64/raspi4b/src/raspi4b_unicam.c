@@ -284,6 +284,16 @@ int raspi4b_unicam_wait(struct raspi4b_unicam_s *session,
                                           frame);
 }
 
+int raspi4b_unicam_complete(struct raspi4b_unicam_s *session,
+                            struct bcm2835_unicam_frame_s *frame)
+{
+  if (session == NULL || session->identity != session || !session->ready)
+    {
+      return -ENODEV;
+    }
+  return bcm2835_unicam_device_complete_frame(&session->device, frame);
+}
+
 int raspi4b_unicam_stop(struct raspi4b_unicam_s *session)
 {
   if (session == NULL || session->identity != session || !session->ready)

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "drivers/media/bcm2835_unicam_irq.h"
+#include "drivers/media/bcm2835_unicam_irq_capture.h"
 
 #define TEST_BASE ((uintptr_t)0x1000u)
 #define ICTL_OFFSET 0x100u
@@ -34,6 +35,7 @@ struct fake_s
   unsigned int reads;
   unsigned int writes;
   unsigned int barriers;
+  unsigned int relax_calls;
   int fail_read_index;
   int fail_write_index;
   bool ignore_w1c;
@@ -53,6 +55,8 @@ struct fake_s
 static struct fake_s g_fake;
 static bool g_interrupt;
 static unsigned int g_scenarios;
+static unsigned int g_complete_calls;
+static int g_complete_ret;
 
 bool up_interrupt_context(void)
 {
@@ -129,6 +133,7 @@ static void mmio_barrier(void *context)
 static void mmio_relax(void *context)
 {
   assert(context == &g_fake);
+  g_fake.relax_calls++;
 }
 
 static const struct bcm2835_unicam_ops_s g_mmio_ops =
@@ -213,6 +218,20 @@ static const struct bcm2835_unicam_irq_gic_ops_s g_gic_ops =
   .disable = gic_disable
 };
 
+int bcm2835_unicam_device_complete_frame(
+  struct bcm2835_unicam_device_s *device,
+  struct bcm2835_unicam_frame_s *frame)
+{
+  assert(device != NULL && frame != NULL);
+  g_complete_calls++;
+  if (g_complete_ret < 0)
+    {
+      return g_complete_ret;
+    }
+  frame->frame_ready = true;
+  return 0;
+}
+
 static void reset_model(void)
 {
   memset(&g_fake, 0, sizeof(g_fake));
@@ -221,6 +240,8 @@ static void reset_model(void)
   g_fake.fail_read_index = -1;
   g_fake.fail_write_index = -1;
   g_interrupt = false;
+  g_complete_calls = 0;
+  g_complete_ret = 0;
 }
 
 static void initialize_ok(struct bcm2835_unicam_irq_s *session,
@@ -443,12 +464,96 @@ static void test_start_stop_failures(void)
   g_scenarios++;
 }
 
+static void setup_device(struct bcm2835_unicam_device_s *device,
+                         struct bcm2835_unicam_irq_s *session)
+{
+  memset(device, 0, sizeof(*device));
+  device->identity = device;
+  device->core_ops = &g_mmio_ops;
+  device->core_context = &g_fake;
+  device->base = TEST_BASE;
+  device->ready = true;
+  device->prepared = true;
+  device->core_initialized = true;
+  device->active = true;
+  device->core.identity = &device->core;
+  device->core.ops = &g_mmio_ops;
+  device->core.context = &g_fake;
+  device->core.ready = true;
+  device->core.active = true;
+  device->core.owned = true;
+  assert(session->active);
+}
+
+static void test_irq_capture_bridge(void)
+{
+  struct bcm2835_unicam_irq_s session;
+  struct bcm2835_unicam_device_s device;
+  struct bcm2835_unicam_frame_s frame;
+
+  reset_model();
+  initialize_ok(&session, FE | IBOB);
+  assert(bcm2835_unicam_irq_start(&session) == 0);
+  setup_device(&device, &session);
+  assert(bcm2835_unicam_irq_wait_frame(
+    NULL, &device, 1, &frame) == -EINVAL);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, NULL, 1, &frame) == -EINVAL);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 0, &frame) == -EINVAL);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, NULL) == -EINVAL);
+  device.core_context = NULL;
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == -EINVAL);
+  device.core_context = &g_fake;
+  g_interrupt = true;
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == -EPERM);
+  g_interrupt = false;
+
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 3, &frame) == -ETIMEDOUT);
+  assert(g_fake.relax_calls == 2u && g_complete_calls == 0u);
+  device.fault = true;
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == -EUCLEAN);
+  device.fault = false;
+
+  g_complete_ret = -EAGAIN;
+  g_fake.ista = FE;
+  assert(invoke_handler(134u) == 0);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == -ETIMEDOUT);
+  assert(g_complete_calls == 1u);
+
+  g_complete_ret = 0;
+  g_fake.ista = FE;
+  assert(invoke_handler(134u) == 0);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == 0);
+  assert(frame.frame_ready && g_complete_calls == 2u);
+  g_fake.ista = IBOB;
+  assert(invoke_handler(134u) == 0);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == 0);
+  assert(g_complete_calls == 3u);
+  g_fake.ista = 0;
+  assert(invoke_handler(134u) == -ENOENT);
+  assert(session.fault);
+  assert(bcm2835_unicam_irq_wait_frame(
+    &session, &device, 1, &frame) == -EUCLEAN);
+  assert(bcm2835_unicam_irq_recover_close(&session) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_initialize_and_lifecycle();
   test_handler_and_pending_ownership();
   test_arm_and_runtime_faults();
   test_start_stop_failures();
+  test_irq_capture_bridge();
   printf("BCM2835 Unicam IRQ tests passed: %u scenarios.\n", g_scenarios);
   return 0;
 }

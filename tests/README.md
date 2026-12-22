@@ -4120,3 +4120,15 @@ ARM64配置879对象，强制14个Unicam IRQ API ELF零未解析，ELF/raw SHA-2
 `raspi4b-cli`镜像无Unicam IRQ符号或未解析符号。中断层尚未接入真实capture
 DMA队列，生产读路径仍为有限轮询，未上板验证真实GIC134/135中断，
 `hardware_verified=false`。
+
+Unicam非轮询完成与IRQ帧桥回归（2026-12-23）：核心新增100场景覆盖直接
+complete的未就绪EAGAIN、STA状态/IBWP有效完成、overflow错误、越界指针FAULT和
+中断上下文拒绝；设备20场景覆盖after-DMA成功与缓存失败。IRQ模型增至5场景，
+新增仅观察FE/IBOB才调用设备完成、EAGAIN继续、故障传播、超时与缓存/状态
+发布验证；新增核心2、设备1、IRQ桥2共5份源码反向控制。总回归303场景/61份
+反向控制；完整ARM64配置880对象，强制完成/平台/控制器/IRQ桥ELF零未解析，
+ELF/raw SHA-256为
+`852e7047be818200e1612cdbadbb8ce4cf32c08e9fb02d630e73eb2fc85af820` /
+`3b47eab7aeee25b9897797d18cc0b73e4b31591d237e0511f53a98108e6d5306`。默认
+`raspi4b-cli`镜像无新增符号。尚未接入多帧持续stream或字符路径，未真机验证
+硬件完成中断和像素，`hardware_verified=false`。

@@ -215,6 +215,50 @@ int bcm2835_unicam_device_wait_frame(
   return 0;
 }
 
+int bcm2835_unicam_device_complete_frame(
+  struct bcm2835_unicam_device_s *device,
+  struct bcm2835_unicam_frame_s *frame)
+{
+  struct bcm2835_unicam_frame_s local;
+  int ret;
+
+  if (!device_valid(device) || frame == NULL || !device->active ||
+      !device->prepared || !device->core_initialized)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (device->fault)
+    {
+      return -EUCLEAN;
+    }
+
+  ret = bcm2835_unicam_complete_frame(&device->core, &local);
+  if (ret < 0)
+    {
+      if (device->core.fault)
+        {
+          device->fault = true;
+        }
+      return ret;
+    }
+
+  ret = device->platform_ops->after_dma(device->platform_context,
+                                        device->active_config.cpu_address,
+                                        device->active_config.dma_address,
+                                        device->active_bytes);
+  if (ret < 0)
+    {
+      device->fault = true;
+      return ret;
+    }
+  *frame = local;
+  return 0;
+}
+
 int bcm2835_unicam_device_stop_capture(
   struct bcm2835_unicam_device_s *device)
 {

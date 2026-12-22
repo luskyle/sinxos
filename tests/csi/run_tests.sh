@@ -135,6 +135,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}" -I"${root}/drivers/media" \
   "${root}/tests/csi/test_bcm2835_unicam_irq.c" \
   "${root}/drivers/media/bcm2835_unicam_irq.c" \
+  "${root}/drivers/media/bcm2835_unicam_irq_capture.c" \
   -o "${irq_binary}"
 "${irq_binary}"
 
@@ -258,6 +259,14 @@ mutations = {
         "  if (ret < 0)",
         "ret = 0;\n  if (ret < 0)",
     ),
+    "complete-without-ready": (
+        "if ((status & (UNICAM_STA_PI0 | UNICAM_STA_BUF0_RDY)) == 0)",
+        "if (false)",
+    ),
+    "complete-without-status-clear": (
+        "ret = unicam_write_plain(session, UNICAM_STA, local.status);",
+        "ret = 0;",
+    ),
 }
 for name, (old, new) in mutations.items():
     if old not in source:
@@ -313,6 +322,10 @@ device_mutations = {
         "    }\n"
         "  *frame = local;",
         "(void)ret;\n  *frame = local;",
+    ),
+    "skip-core-complete": (
+        "ret = bcm2835_unicam_complete_frame(&device->core, &local);",
+        "ret = 0;",
     ),
 }
 for name, (old, new) in device_mutations.items():
@@ -906,7 +919,9 @@ for name, (old, new) in unicam_irq_mutations.items():
             "-I", str(root / "tests/genet/include"),
             "-I", str(root / "drivers/media"),
             str(root / "tests/csi/test_bcm2835_unicam_irq.c"),
-            str(mutated), "-o", str(binary),
+            str(mutated),
+            str(root / "drivers/media/bcm2835_unicam_irq_capture.c"),
+            "-o", str(binary),
         ],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
@@ -921,6 +936,56 @@ for name, (old, new) in unicam_irq_mutations.items():
 print(
     f"Unicam IRQ reverse controls rejected: "
     f"{len(unicam_irq_mutations)}"
+)
+
+irq_capture_source = (
+    root / "drivers/media/bcm2835_unicam_irq_capture.c"
+).read_text()
+irq_capture_mutations = {
+    "ignore-device-fault": (
+        "if (irq->fault || device->fault)",
+        "if (false)",
+    ),
+    "return-eagain": (
+        "if (ret != -EAGAIN)",
+        "if (true)",
+    ),
+}
+for name, (old, new) in irq_capture_mutations.items():
+    if old not in irq_capture_source:
+        raise SystemExit(f"missing Unicam IRQ capture mutation anchor: {name}")
+    mutated = out / f"unicam-irq-capture-{name}.c"
+    binary = out / f"unicam-irq-capture-{name}"
+    replace_count = -1 if name == "ignore-device-fault" else 1
+    mutated.write_text(irq_capture_source.replace(old, new, replace_count))
+    compile_result = subprocess.run(
+        [
+            "gcc", "-std=c11", "-I", str(root),
+            "-I", str(root / "tests/csi/dev_include"),
+            "-I", str(root / "tests/video/dev_include"),
+            "-I", str(root / "tests/genet/include"),
+            "-I", str(root / "drivers/media"),
+            str(root / "tests/csi/test_bcm2835_unicam_irq.c"),
+            str(root / "drivers/media/bcm2835_unicam_irq.c"),
+            str(mutated), "-o", str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if compile_result.returncode != 0:
+        sys.stdout.buffer.write(compile_result.stdout)
+        raise SystemExit(
+            f"Unicam IRQ capture mutation compile failed: {name}"
+        )
+    run_result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if run_result.returncode == 0:
+        raise SystemExit(
+            f"Unicam IRQ capture mutation was not rejected: {name}"
+        )
+print(
+    f"Unicam IRQ capture reverse controls rejected: "
+    f"{len(irq_capture_mutations)}"
 )
 
 uncam_irq_binding_source = (

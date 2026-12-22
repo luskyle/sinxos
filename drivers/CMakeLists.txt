@@ -96,10 +96,13 @@ if(CONFIG_BCM2835_UNICAM_DEVICE)
 endif()
 
 if(CONFIG_BCM2835_UNICAM_IRQ)
-  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_UNICAM)
-    message(FATAL_ERROR "BCM2835_UNICAM_IRQ requires ARM64 and BCM2835_UNICAM")
+  if(NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BCM2835_UNICAM OR
+     NOT CONFIG_BCM2835_UNICAM_DEVICE)
+    message(FATAL_ERROR "BCM2835_UNICAM_IRQ requires ARM64, BCM2835_UNICAM and BCM2835_UNICAM_DEVICE")
   endif()
-  target_sources(drivers PRIVATE media/bcm2835_unicam_irq.c)
+  target_sources(drivers PRIVATE
+    media/bcm2835_unicam_irq.c
+    media/bcm2835_unicam_irq_capture.c)
 endif()
 
 if(CONFIG_BCM2835_CAMERA_SENSOR)

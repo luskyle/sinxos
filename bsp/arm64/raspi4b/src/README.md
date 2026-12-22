@@ -408,3 +408,14 @@ arm可带GIC禁用重装事件，stop恢复core编程值后再让core做漂移�
 对象，强制14个IRQ API ELF零未解析，默认镜像无IRQ符号。当前仅提供所有权与
 事件积累，尚未接入capture轮询替换、DMA帧队列或真实GIC134/135触发，
 `hardware_verified=false`。
+
+非轮询帧完成阶段（2026-12-23）：Unicam核心新增`complete_frame`，单次读取
+STA/IBWP验证PI0或BUF0_RDY及完整DMA范围，不轮询，未就绪返回EAGAIN，错误保留
+活动事务，MMIO/指针歧义保留FAULT。平台封装在发布前执行after-DMA缓存维护，
+Pi 4B控制器暴露`raspi4b_unicam_complete`。新增
+`bcm2835_unicam_irq_wait_frame`桥：仅FE/IBOB事件触发非轮询完成，EAGAIN消耗
+事件继续到调用者期限，故障/超时保留现有安全停用与恢复。核心场景增至100、
+设备20、IRQ/桥5；总回归303场景/61份反向控制。完整ARM64配置880对象，强制
+新完成/设备/控制器/IRQ桥API ELF零未解析，默认镜像无新符号。生产字符服务仍
+使用原轮询事务，尚未组成连续多缓冲帧队列或进行真机中断/像素验收，
+`hardware_verified=false`。

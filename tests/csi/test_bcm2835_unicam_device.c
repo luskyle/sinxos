@@ -482,12 +482,64 @@ static void test_wait_stop_recovery(void)
   g_scenarios++;
 }
 
+static void test_complete_without_poll(void)
+{
+  struct bcm2835_unicam_device_s device;
+  struct bcm2835_unicam_capture_config_s c = config();
+  struct bcm2835_unicam_frame_s frame;
+  struct bcm2835_unicam_frame_s sentinel;
+
+  memset(&sentinel, 0x91, sizeof(sentinel));
+  model_reset();
+  initialize_ok(&device);
+  assert(bcm2835_unicam_device_start_capture(&device, &c) == 0);
+  g_regs[0x004u / 4u] = 0;
+  g_regs[0x11cu / 4u] = 0x1080u;
+  frame = sentinel;
+  assert(bcm2835_unicam_device_complete_frame(&device, &frame) == -EAGAIN);
+  assert(memcmp(&frame, &sentinel, sizeof(frame)) == 0 &&
+         g_after_calls == 0u && device.active && !device.fault);
+  g_regs[0x004u / 4u] = 1u << 15;
+  assert(bcm2835_unicam_device_complete_frame(&device, &frame) == 0);
+  assert(frame.frame_ready && frame.expected_bytes == 256u &&
+         frame.write_pointer_offset == 0x80u && frame.polls == 0u);
+  assert(g_after_calls == 1u && g_last_size == 256u);
+  assert(bcm2835_unicam_device_stop_capture(&device) == 0);
+  assert(bcm2835_unicam_device_close(&device) == 0);
+  g_scenarios++;
+
+  model_reset();
+  initialize_ok(&device);
+  assert(bcm2835_unicam_device_start_capture(&device, &c) == 0);
+  g_regs[0x004u / 4u] = 1u << 15;
+  g_regs[0x11cu / 4u] = 0x1080u;
+  g_after_fail = true;
+  frame = sentinel;
+  assert(bcm2835_unicam_device_complete_frame(&device, &frame) == -EIO);
+  assert(memcmp(&frame, &sentinel, sizeof(frame)) == 0 &&
+         device.fault && device.active && g_after_calls == 1u);
+  assert(bcm2835_unicam_device_recover_close(&device) == 0);
+  g_scenarios++;
+
+  model_reset();
+  initialize_ok(&device);
+  assert(bcm2835_unicam_device_start_capture(&device, &c) == 0);
+  g_in_irq = true;
+  assert(bcm2835_unicam_device_complete_frame(&device, &frame) == -EPERM);
+  g_in_irq = false;
+  assert(bcm2835_unicam_device_complete_frame(NULL, &frame) == -EINVAL);
+  assert(bcm2835_unicam_device_complete_frame(&device, NULL) == -EINVAL);
+  assert(bcm2835_unicam_device_stop_capture(&device) == 0);
+  assert(bcm2835_unicam_device_close(&device) == 0);
+}
+
 int main(void)
 {
   test_initialize_and_validation();
   test_success_and_reuse();
   test_prepare_and_cleanup_failures();
   test_wait_stop_recovery();
+  test_complete_without_poll();
 
   printf("BCM2835 Unicam device tests passed: %u scenarios.\n", g_scenarios);
   return 0;

@@ -60,6 +60,8 @@ int raspi4b_unicam_start(struct raspi4b_unicam_s *session,
 int raspi4b_unicam_wait(struct raspi4b_unicam_s *session,
                         unsigned int poll_limit,
                         struct bcm2835_unicam_frame_s *frame);
+int raspi4b_unicam_complete(struct raspi4b_unicam_s *session,
+                            struct bcm2835_unicam_frame_s *frame);
 int raspi4b_unicam_stop(struct raspi4b_unicam_s *session);
 int raspi4b_unicam_close(struct raspi4b_unicam_s *session);
 int raspi4b_unicam_recover_close(struct raspi4b_unicam_s *session);
