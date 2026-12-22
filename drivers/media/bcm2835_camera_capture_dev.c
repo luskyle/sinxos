@@ -115,6 +115,7 @@ static int capture_dev_acquire_frame(
 
   *out = frame;
   dev->offset = 0;
+  dev->notified = false;
   dev->state = BCM2835_CAMERA_CAPTURE_DEV_READING;
   return 0;
 }
@@ -356,12 +357,123 @@ static int capture_dev_ioctl(struct file *filep, int cmd, unsigned long arg)
   return capture_dev_unlock(dev, ret);
 }
 
+static void capture_dev_notify_callback(void *context, uint32_t events)
+{
+  bcm2835_camera_capture_dev_signal(context, events);
+}
+
+void bcm2835_camera_capture_dev_signal(
+  struct bcm2835_camera_capture_dev_s *dev, uint32_t events)
+{
+  pollevent_t poll_events = 0;
+
+  if (dev == NULL || dev->identity != dev || !dev->registered)
+    {
+      return;
+    }
+  if ((events & BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY) != 0)
+    {
+      dev->notified = true;
+      poll_events |= POLLIN;
+    }
+  if ((events & BCM2835_CAMERA_CAPTURE_DEV_EVENT_FAULT) != 0)
+    {
+      poll_events |= POLLERR;
+    }
+  if (poll_events != 0 && dev->poll != NULL)
+    {
+      poll_notify(&dev->poll, 1, poll_events);
+    }
+}
+
+static int capture_dev_poll(struct file *filep, struct pollfd *fds,
+                            bool setup)
+{
+  struct bcm2835_camera_capture_dev_s *dev = capture_dev(filep);
+  pollevent_t events = 0;
+  int ret;
+
+  if (dev == NULL)
+    {
+      return -ENODEV;
+    }
+  if (fds == NULL)
+    {
+      return -EINVAL;
+    }
+  if ((filep->f_oflags & O_ACCMODE) != O_RDONLY)
+    {
+      return -EBADF;
+    }
+  ret = capture_dev_lock(dev);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!dev->registered)
+    {
+      ret = -ENODEV;
+    }
+  else if (setup)
+    {
+      if (dev->poll != NULL || fds->priv != NULL)
+        {
+          ret = -EBUSY;
+        }
+      else
+        {
+          dev->poll = fds;
+          fds->priv = dev;
+          if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_FAULT)
+            {
+              events = POLLERR;
+            }
+          else if (dev->state == BCM2835_CAMERA_CAPTURE_DEV_READING ||
+                   dev->state == BCM2835_CAMERA_CAPTURE_DEV_DRAINED)
+            {
+              events = POLLIN;
+            }
+          else if (dev->ops->ready != NULL)
+            {
+              int ready = dev->ops->ready(dev->context);
+
+              if (ready > 0)
+                {
+                  events = POLLIN;
+                }
+              else if (ready < 0)
+                {
+                  events = POLLERR;
+                }
+            }
+          else if (dev->notified)
+            {
+              events = POLLIN;
+            }
+          poll_notify(&dev->poll, 1, events);
+          ret = 0;
+        }
+    }
+  else if (dev->poll != fds || fds->priv != dev)
+    {
+      ret = -EINVAL;
+    }
+  else
+    {
+      dev->poll = NULL;
+      fds->priv = NULL;
+      ret = 0;
+    }
+  return capture_dev_unlock(dev, ret);
+}
+
 static const struct file_operations g_camera_capture_dev_fops =
 {
   .open = capture_dev_open,
   .close = capture_dev_close,
   .read = capture_dev_read,
-  .ioctl = capture_dev_ioctl
+  .ioctl = capture_dev_ioctl,
+  .poll = capture_dev_poll
 };
 
 int bcm2835_camera_capture_dev_register(
@@ -399,6 +511,10 @@ int bcm2835_camera_capture_dev_register(
       return ret;
     }
   dev->registered = true;
+  if (dev->ops->set_notify != NULL)
+    {
+      dev->ops->set_notify(dev->context, capture_dev_notify_callback, dev);
+    }
   return 0;
 }
 
@@ -429,9 +545,17 @@ int bcm2835_camera_capture_dev_unregister(
       return capture_dev_unlock(dev, -EBUSY);
     }
 
+  if (dev->ops->set_notify != NULL)
+    {
+      dev->ops->set_notify(dev->context, NULL, NULL);
+    }
   ret = unregister_driver(dev->path);
   if (ret < 0)
     {
+      if (dev->ops->set_notify != NULL)
+        {
+          dev->ops->set_notify(dev->context, capture_dev_notify_callback, dev);
+        }
       return capture_dev_unlock(dev, ret);
     }
   dev->registered = false;

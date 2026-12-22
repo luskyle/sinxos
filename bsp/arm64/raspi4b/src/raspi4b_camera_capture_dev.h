@@ -8,8 +8,11 @@
 #include "drivers/media/bcm2835_camera_capture_dev.h"
 #include "raspi4b_camera_capture.h"
 #ifdef CONFIG_BCM2835_UNICAM_STREAM
+#  include "sinxos/libs/clock.h"
 #  include "drivers/media/bcm2835_unicam_stream.h"
 #  include "raspi4b_unicam_irq.h"
+#  include "sinxos/libs/semaphore.h"
+#  include "sinxos/libs/wqueue.h"
 #endif
 
 struct raspi4b_camera_capture_dev_s
@@ -31,6 +34,14 @@ struct raspi4b_camera_capture_dev_s
   uint32_t dummy_dma;
   bool continuous;
   bool stream_started;
+  volatile bool work_queued;
+  bool wait_initialized;
+  struct work_s stream_work;
+  sem_t stream_wait;
+  volatile uint32_t stream_waiters;
+  int stream_error;
+  void (*notify)(void *context, uint32_t events);
+  void *notify_context;
 #endif
 };
 

@@ -7,6 +7,7 @@
 
 #include "sinxos/fs/ioctl.h"
 #include "sinxos/libs/mutex.h"
+#include "sinxos/poll.h"
 #include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
@@ -20,6 +21,9 @@
  * device and performs one explicit backend recovery transaction on FAULT. */
 #define BCM2835_CAMERA_CAPTURE_IOCTL_STATUS _VIDIOC(0x00e0)
 #define BCM2835_CAMERA_CAPTURE_IOCTL_RECOVER _VIDIOC(0x00e1)
+
+#define BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY (1u << 0)
+#define BCM2835_CAMERA_CAPTURE_DEV_EVENT_FAULT (1u << 1)
 
 enum bcm2835_camera_capture_dev_state_e
 {
@@ -59,6 +63,17 @@ struct bcm2835_camera_capture_dev_ops_s
   /* Recover retained hardware and pending USER ownership, then leave the
    * backend ready for another frame() call. */
   int (*recover)(void *context);
+
+  /* Optional nonblocking readiness query for poll(). Positive means one
+   * frame is queued, zero means none and negative reports a backend error. */
+  int (*ready)(void *context);
+
+  /* Optional notification hook. The device supplies a callback that may run
+   * from ISR context; the backend must not call it under a lock that blocks
+   * the device. */
+  void (*set_notify)(void *context,
+                     void (*notify)(void *context, uint32_t events),
+                     void *notify_context);
 };
 
 struct bcm2835_camera_capture_dev_s
@@ -72,7 +87,9 @@ struct bcm2835_camera_capture_dev_s
   uint32_t offset;
   uint32_t opens;
   int32_t last_error;
+  struct pollfd *poll;
   enum bcm2835_camera_capture_dev_state_e state;
+  bool notified;
   bool registered;
 };
 
@@ -92,3 +109,7 @@ int bcm2835_camera_capture_dev_unregister(
  * Healthy devices return 0 without calling the backend. */
 int bcm2835_camera_capture_dev_recover(
   struct bcm2835_camera_capture_dev_s *dev);
+
+/* Backend-to-device readiness/fault notification. Safe from ISR context. */
+void bcm2835_camera_capture_dev_signal(
+  struct bcm2835_camera_capture_dev_s *dev, uint32_t events);

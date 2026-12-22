@@ -33,6 +33,9 @@ struct fake_context_s
   int frame_error;
   int release_error;
   int recover_error;
+  int ready_result;
+  void (*notify)(void *context, uint32_t events);
+  void *notify_context;
 };
 
 static unsigned int g_scenarios;
@@ -52,6 +55,9 @@ static bool g_fail_lock;
 static bool g_interrupt;
 static unsigned int g_events[64];
 static unsigned int g_event_count;
+static unsigned int g_poll_notify_calls;
+static struct pollfd *g_poll_notify_fds;
+static uint32_t g_poll_notify_events;
 
 static void event(unsigned int value)
 {
@@ -130,6 +136,15 @@ int unregister_driver(const char *path)
   return 0;
 }
 
+void poll_notify(struct pollfd **fds, int count, pollevent_t events)
+{
+  assert(fds != NULL && count == 1 && fds[0] != NULL);
+  g_poll_notify_calls++;
+  g_poll_notify_fds = fds[0];
+  g_poll_notify_events = events;
+  fds[0]->revents |= events;
+}
+
 static void reset_model(void)
 {
   g_fops = NULL;
@@ -147,6 +162,9 @@ static void reset_model(void)
   g_fail_lock = false;
   g_interrupt = false;
   g_event_count = 0;
+  g_poll_notify_calls = 0;
+  g_poll_notify_fds = NULL;
+  g_poll_notify_events = 0;
 }
 
 static void fake_reset(struct fake_context_s *context)
@@ -193,11 +211,30 @@ static int fake_recover(void *opaque)
   return context->recover_error;
 }
 
+static int fake_ready(void *opaque)
+{
+  struct fake_context_s *context = opaque;
+
+  return context->ready_result;
+}
+
+static void fake_set_notify(void *opaque,
+                            void (*notify)(void *context, uint32_t events),
+                            void *notify_context)
+{
+  struct fake_context_s *context = opaque;
+
+  context->notify = notify;
+  context->notify_context = notify_context;
+}
+
 static const struct bcm2835_camera_capture_dev_ops_s g_fake_ops =
 {
   .frame = fake_frame,
   .release = fake_release,
-  .recover = fake_recover
+  .recover = fake_recover,
+  .ready = fake_ready,
+  .set_notify = fake_set_notify
 };
 
 static void register_ok(struct bcm2835_camera_capture_dev_s *dev,
@@ -208,6 +245,7 @@ static void register_ok(struct bcm2835_camera_capture_dev_s *dev,
                                               &g_fake_ops, context) == 0);
   assert(g_fops != NULL && g_private == dev && g_mode == 0444u &&
          strcmp(g_path, "/dev/camera0") == 0);
+  assert(context->notify != NULL && context->notify_context == dev);
 }
 
 static void attach_file(struct bcm2835_camera_capture_dev_s *dev,
@@ -290,6 +328,7 @@ static void test_registration_and_open(void)
   assert(g_fops->close(&file) == -EUCLEAN);
   assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
   assert(dev.identity == NULL && !dev.registered && !g_driver_registered);
+  assert(context.notify == NULL && context.notify_context == NULL);
   assert(bcm2835_camera_capture_dev_unregister(&dev) == -ENODEV);
   g_scenarios++;
 }
@@ -496,6 +535,7 @@ static void test_unregister_retry_and_lock_faults(void)
   assert(bcm2835_camera_capture_dev_unregister(&dev) == -EBUSY);
   assert(dev.identity == &dev && dev.registered && g_driver_registered &&
          g_fops != NULL && g_unregister_calls == 1u);
+  assert(context.notify != NULL && context.notify_context == &dev);
   g_unregister_result = 0;
   assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
   assert(dev.identity == NULL && !dev.registered && !g_driver_registered &&
@@ -524,6 +564,90 @@ static void test_unregister_retry_and_lock_faults(void)
   g_scenarios++;
 }
 
+static void test_poll_and_notification(void)
+{
+  struct bcm2835_camera_capture_dev_s dev;
+  struct fake_context_s context;
+  struct inode inode;
+  struct file file;
+  struct pollfd pollfd = {0};
+  struct pollfd second = {0};
+  char output[12];
+  unsigned int notifications;
+
+  reset_model();
+  fake_reset(&context);
+  register_ok(&dev, &context);
+  open_ok(&dev, &inode, &file);
+  assert(g_fops->poll(&file, NULL, true) == -EINVAL);
+  file.f_oflags = O_RDWR;
+  assert(g_fops->poll(&file, &pollfd, true) == -EBADF);
+  file.f_oflags = O_RDONLY;
+  assert(g_fops->poll(&file, &pollfd, true) == 0);
+  assert(pollfd.revents == 0u && pollfd.priv == &dev &&
+         dev.poll == &pollfd && g_poll_notify_fds == &pollfd &&
+         g_poll_notify_events == 0u);
+  assert(g_fops->poll(&file, &second, true) == -EBUSY);
+
+  notifications = g_poll_notify_calls;
+  context.notify(context.notify_context,
+                 BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY);
+  assert(dev.notified && (pollfd.revents & POLLIN) != 0 &&
+         g_poll_notify_calls == notifications + 1u &&
+         g_poll_notify_events == POLLIN);
+  context.notify(context.notify_context,
+                 BCM2835_CAMERA_CAPTURE_DEV_EVENT_FAULT);
+  assert((pollfd.revents & POLLERR) != 0 &&
+         g_poll_notify_events == POLLERR);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+  assert(dev.poll == NULL && pollfd.priv == NULL);
+  assert(g_fops->poll(&file, &pollfd, false) == -EINVAL);
+
+  memset(&pollfd, 0, sizeof(pollfd));
+  context.ready_result = 1;
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         (pollfd.revents & POLLIN) != 0);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+  memset(&pollfd, 0, sizeof(pollfd));
+  context.ready_result = -EIO;
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         (pollfd.revents & POLLERR) != 0);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+
+  context.ready_result = 0;
+  assert(g_fops->read(&file, output, 3) == 3);
+  memset(&pollfd, 0, sizeof(pollfd));
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         (pollfd.revents & POLLIN) != 0);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+  assert(g_fops->read(&file, output, sizeof(output)) == 9);
+  memset(&pollfd, 0, sizeof(pollfd));
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         dev.state == BCM2835_CAMERA_CAPTURE_DEV_DRAINED &&
+         (pollfd.revents & POLLIN) != 0);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+  assert(g_fops->close(&file) == 0);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
+
+  reset_model();
+  fake_reset(&context);
+  register_ok(&dev, &context);
+  open_ok(&dev, &inode, &file);
+  context.frame_error = -EIO;
+  assert(g_fops->read(&file, output, 1) == -EIO);
+  memset(&pollfd, 0, sizeof(pollfd));
+  assert(g_fops->poll(&file, &pollfd, true) == 0 &&
+         (pollfd.revents & POLLERR) != 0);
+  assert(g_fops->poll(&file, &pollfd, false) == 0);
+  assert(g_fops->close(&file) == 0);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == -EUCLEAN);
+  assert(g_fops->open(&file) == 0);
+  assert(bcm2835_camera_capture_dev_recover(&dev) == 0);
+  assert(g_fops->close(&file) == 0);
+  assert(bcm2835_camera_capture_dev_unregister(&dev) == 0);
+  g_scenarios++;
+}
+
 int main(void)
 {
   test_registration_and_open();
@@ -531,6 +655,7 @@ int main(void)
   test_close_and_release_fault();
   test_capture_and_invalid_frame_faults();
   test_unregister_retry_and_lock_faults();
+  test_poll_and_notification();
   printf("BCM2835 camera capture device tests passed: %u scenarios.\n",
          g_scenarios);
   return 0;

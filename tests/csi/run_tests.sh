@@ -827,6 +827,22 @@ capture_dev_mutations = {
         "dev->state = BCM2835_CAMERA_CAPTURE_DEV_FAULT;\n      return ret;",
         "return ret;",
     ),
+    "ignore-ready-query-for-poll": (
+        "if (ready > 0)",
+        "if (false)",
+    ),
+    "drop-signal-poll-notify": (
+        "if (poll_events != 0 && dev->poll != NULL)",
+        "if (poll_events == 0 && dev->poll != NULL)",
+    ),
+    "report-poll-fault-as-ready": (
+        "poll_events |= POLLERR;",
+        "poll_events |= POLLIN;",
+    ),
+    "keep-notify-after-unregister": (
+        "      dev->ops->set_notify(dev->context, NULL, NULL);",
+        "      (void)dev->context;",
+    ),
 }
 for name, (old, new) in capture_dev_mutations.items():
     if old not in capture_dev_source:
@@ -956,6 +972,31 @@ stream_binding_mutations = {
     "skip-stream-irq-recover": (
         "ret = bcm2835_unicam_irq_recover_close(&binding->irq.irq);",
         "ret = 0;",
+    ),
+    "skip-stream-irq-notify": (
+        "bcm2835_unicam_irq_set_notify(&binding->irq.irq,\n"
+        "                                    capture_dev_irq_notify, binding);",
+        "(void)binding;",
+    ),
+    "skip-stream-work-cancel": (
+        "ret = work_cancel_sync(HPWORK, &binding->stream_work);",
+        "ret = -ENOENT;",
+    ),
+    "ignore-stream-service-failure": (
+        "if (ret < 0)\n            {\n              goto fault;\n            }",
+        "if (false)\n            {\n              goto fault;\n            }",
+    ),
+    "ignore-stream-sem-init-failure": (
+        "ret = nxsem_init(&binding->stream_wait, 0, 0);",
+        "ret = 0;",
+    ),
+    "ignore-stream-work-queue-failure": (
+        "ret = work_queue(HPWORK, &binding->stream_work,\n"
+        "                   capture_dev_stream_work, binding, 0);\n"
+        "  if (ret < 0)",
+        "ret = work_queue(HPWORK, &binding->stream_work,\n"
+        "                   capture_dev_stream_work, binding, 0);\n"
+        "  if (false)",
     ),
 }
 for name, (old, new) in stream_binding_mutations.items():
@@ -1115,6 +1156,13 @@ unicam_irq_mutations = {
     "skip-stale-status-clear": (
         "observed = status & mask;\n  if (observed == 0)",
         "observed = status & mask;\n  if (true)",
+    ),
+    "drop-isr-notify": (
+        "  if (session->notify != NULL)\n"
+        "    {\n"
+        "      session->notify(session->notify_context, observed);\n"
+        "    }",
+        "  (void)observed;",
     ),
 }
 for name, (old, new) in unicam_irq_mutations.items():

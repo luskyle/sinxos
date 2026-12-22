@@ -1194,6 +1194,7 @@ if [[ "${CAMERA_BOOT}" -eq 1 ]]; then
                  "CONFIG_BCM2835_CAMERA_CAPTURE_DEV=y"
                  "CONFIG_RASPI4B_CAMERA_CAPTURE_DEV=y"
                  "CONFIG_RASPI4B_CAMERA_CAPTURE_SERVICE=y"
+                 "CONFIG_SCHED_WORKQUEUE=y"
                  "CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT=y")
 fi
 if [[ "${I2S_TONE}" -eq 1 ]]; then

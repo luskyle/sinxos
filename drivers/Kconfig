@@ -138,6 +138,7 @@ config BCM2835_UNICAM_STREAM
 	bool "BCM2835/BCM2711 double-buffered Unicam frame stream"
 	depends on ARCH_ARM64 && BCM2835_UNICAM_DEVICE && BCM2835_UNICAM_IRQ
 	depends on BCM2835_CAMERA_BUFFER_POOL
+	select SCHED_HPWORK
 	default n
 	help
 	  Schedule the next DMA target at FRAME_START and retire/promote it at

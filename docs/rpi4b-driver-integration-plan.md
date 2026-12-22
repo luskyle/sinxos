@@ -3257,3 +3257,25 @@ Unicam stop→queue abort→READY drain；恢复重建IRQ/Unicam/模式和captur
 服务/流/字符节点API ELF零未解析，`--camera-boot`已包含IRQ/stream链但启动
 仍不取帧。下一步需受控真机确认FS换页、FE提交、dummy丢帧和字符连续读取，再
 增加非阻塞/poll及完整V4L2/mmaps；当前仍不能宣称摄像头或全硬件完成。
+
+2026-12-23 摄像头ISR下半部与字符poll：Unicam IRQ新增可选notify，ISR在
+W1C并核对owned状态、累计pending事件后仅调用短回调；Pi 4B持续绑定把回调
+限制为向HPWORK排入单个work。HPWORK在非中断上下文以中断临界区取得事件、
+服务FS/FE、保留服务错误、发布READY并唤醒等待者；工作执行期间保留
+`work_queued`，最后一次原子排空后才清零，ISR在通知期间追加的事件进入下一
+轮而不丢失或自排队。持续read改为按原100ms预算换算tick的信号量等待，先清
+旧token再复查READY/fault，故障保留实际错误。关闭和恢复先原子解除ISR通知，
+再同步取消工作；初始化和清理负责信号量创建/销毁，并修正了忙碌对象销毁顺序。
+通用字符设备新增单waiter `poll`：READY/READ、DRAINED报告`POLLIN`，FAULT与
+后端ready错误报告`POLLERR`，注销失败重新绑定通知。Kconfig显式选择工作队列，
+构建脚本在`--camera-boot`中加入`SCHED_WORKQUEUE`，修复了配置虽有HPWORK但
+ARM64链接不包含`work_queue`/`work_cancel_sync`的实际缺口。
+
+17个CSI/DSI专项测试二进制全部通过，脚本输出共310个场景；反向控制由76份
+增至86份，覆盖漏绑ISR通知、漏取消工作、漏处理队列/服务失败、poll ready查询、
+唤醒和故障映射退化。专用ARM64 `--camera-boot`镜像编译链接成功，强制包含
+服务、流、IRQ通知、字符poll和后端signal的12 API ELF零未解析；默认
+`raspi4b-cli`镜像零未解析且无摄像头服务或Unicam流符号。证据与哈希由本轮归档
+给出，`hardware_verified=false`。仍缺受控Pi 4B上的首次read、连续多帧、poll
+唤醒、dummy丢帧和故障恢复验证，以及完整V4L2/mmap；DSI/KMS、HDMI显示链和
+其余USB3、Wi-Fi、音频等板载硬件目标继续未完成。

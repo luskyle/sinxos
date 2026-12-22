@@ -178,7 +178,27 @@ static int unicam_irq_handler(int irq, void *context, void *argument)
 
   session->pending_events |= observed;
   session->observed_events |= observed;
+  if (session->notify != NULL)
+    {
+      session->notify(session->notify_context, observed);
+    }
   return 0;
+}
+
+void bcm2835_unicam_irq_set_notify(
+  struct bcm2835_unicam_irq_s *session,
+  void (*notify)(void *context, uint32_t events), void *context)
+{
+  irqstate_t flags;
+
+  if (!unicam_irq_valid(session))
+    {
+      return;
+    }
+  flags = enter_critical_section();
+  session->notify = notify;
+  session->notify_context = notify == NULL ? NULL : context;
+  leave_critical_section(flags);
 }
 
 int bcm2835_unicam_irq_initialize(

@@ -57,6 +57,9 @@ static bool g_interrupt;
 static unsigned int g_scenarios;
 static unsigned int g_complete_calls;
 static int g_complete_ret;
+static unsigned int g_notify_calls;
+static uint32_t g_notify_events;
+static void *g_notify_context;
 
 bool up_interrupt_context(void)
 {
@@ -67,6 +70,13 @@ static void event(enum event_e value)
 {
   assert(g_fake.event_count < sizeof(g_fake.events) / sizeof(g_fake.events[0]));
   g_fake.events[g_fake.event_count++] = value;
+}
+
+static void notified(void *context, uint32_t events)
+{
+  g_notify_context = context;
+  g_notify_events = events;
+  g_notify_calls++;
 }
 
 static int mmio_read(void *context, uintptr_t base, uint32_t offset,
@@ -242,6 +252,9 @@ static void reset_model(void)
   g_interrupt = false;
   g_complete_calls = 0;
   g_complete_ret = 0;
+  g_notify_calls = 0;
+  g_notify_events = 0;
+  g_notify_context = NULL;
 }
 
 static void initialize_ok(struct bcm2835_unicam_irq_s *session,
@@ -371,6 +384,25 @@ static void test_handler_and_pending_ownership(void)
   assert(session.fault && !g_fake.enabled);
   g_fake.ignore_w1c = false;
   assert(bcm2835_unicam_irq_recover_close(&session) == 0);
+
+  reset_model();
+  initialize_ok(&session, FE);
+  assert(bcm2835_unicam_irq_start(&session) == 0);
+  bcm2835_unicam_irq_set_notify(&session, notified, &session);
+  g_fake.ista = FE | LIP;
+  assert(invoke_handler(134u) == 0);
+  assert(g_notify_calls == 1u && g_notify_events == FE &&
+         g_notify_context == &session &&
+         session.pending_events == FE);
+  g_fake.ista = FE;
+  assert(invoke_handler(134u) == 0 && g_notify_calls == 2u);
+  assert(bcm2835_unicam_irq_take(&session, FE) == FE);
+  bcm2835_unicam_irq_set_notify(&session, NULL, &session);
+  g_fake.ista = FE;
+  assert(invoke_handler(134u) == 0 && g_notify_calls == 2u &&
+         session.pending_events == FE);
+  assert(bcm2835_unicam_irq_stop(&session) == 0);
+  assert(bcm2835_unicam_irq_close(&session) == 0);
   g_scenarios++;
 }
 

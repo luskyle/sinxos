@@ -7,7 +7,7 @@
 #include "sinxos/string.h"
 
 #ifdef CONFIG_BCM2835_UNICAM_STREAM
-#  include "sinxos/arch/arch.h"
+#  include "sinxos/arch/irq.h"
 #endif
 
 #include "raspi4b_camera_capture_dev.h"
@@ -27,55 +27,271 @@ static bool capture_dev_available(
 }
 
 #ifdef CONFIG_BCM2835_UNICAM_STREAM
+static void capture_dev_stream_notify(
+  struct raspi4b_camera_capture_dev_s *binding, uint32_t events)
+{
+  void (*notify)(void *, uint32_t);
+  void *context;
+  irqstate_t flags = enter_critical_section();
+
+  notify = binding->notify;
+  context = binding->notify_context;
+  leave_critical_section(flags);
+  if (notify != NULL)
+    {
+      notify(context, events);
+    }
+}
+
+static int capture_dev_stream_wake(
+  struct raspi4b_camera_capture_dev_s *binding)
+{
+  int count;
+  int ret;
+
+  if (binding->stream_waiters == 0 || !binding->wait_initialized)
+    {
+      return 0;
+    }
+  ret = nxsem_get_value(&binding->stream_wait, &count);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return count < 1 ? nxsem_post(&binding->stream_wait) : 0;
+}
+
+static int capture_dev_stream_fail(
+  struct raspi4b_camera_capture_dev_s *binding, int error)
+{
+  binding->fault = true;
+  binding->stream_error = error;
+  return error;
+}
+
+static void capture_dev_stream_work(void *context)
+{
+  struct raspi4b_camera_capture_dev_s *binding = context;
+  uint32_t events;
+  irqstate_t flags;
+  int ret;
+
+  if (!capture_dev_available(binding) || !binding->continuous ||
+      !binding->stream_started)
+    {
+      flags = enter_critical_section();
+      binding->work_queued = false;
+      leave_critical_section(flags);
+      return;
+    }
+
+  for (;;)
+    {
+      bool ready = false;
+
+      flags = enter_critical_section();
+      events = bcm2835_unicam_irq_take(&binding->irq.irq,
+                                       BCM2835_UNICAM_STREAM_EVENTS);
+      if (events == 0)
+        {
+          /* Closing this interval while interrupts are off prevents an ISR
+           * from leaving pending work stranded with work_queued still set. */
+          binding->work_queued = false;
+          leave_critical_section(flags);
+          return;
+        }
+      leave_critical_section(flags);
+
+      while (events != 0)
+        {
+          ret = bcm2835_unicam_stream_service(&binding->stream, events);
+          if (ret < 0)
+            {
+              goto fault;
+            }
+          if (binding->pool->ready_count != 0)
+            {
+              ready = true;
+            }
+          flags = enter_critical_section();
+          events = bcm2835_unicam_irq_take(&binding->irq.irq,
+                                           BCM2835_UNICAM_STREAM_EVENTS);
+          leave_critical_section(flags);
+        }
+
+      if (ready)
+        {
+          capture_dev_stream_notify(
+            binding, BCM2835_CAMERA_CAPTURE_DEV_EVENT_READY);
+          ret = capture_dev_stream_wake(binding);
+          if (ret < 0)
+            {
+              goto fault;
+            }
+        }
+    }
+
+fault:
+  binding->fault = true;
+  binding->stream_error = ret;
+  flags = enter_critical_section();
+  binding->work_queued = false;
+  leave_critical_section(flags);
+  capture_dev_stream_notify(binding,
+                            BCM2835_CAMERA_CAPTURE_DEV_EVENT_FAULT);
+  (void)capture_dev_stream_wake(binding);
+}
+
+static void capture_dev_irq_notify(void *context, uint32_t events)
+{
+  struct raspi4b_camera_capture_dev_s *binding = context;
+  int ret;
+
+  (void)events;
+  if (!capture_dev_available(binding) || !binding->continuous ||
+      !binding->stream_started || binding->work_queued)
+    {
+      return;
+    }
+  binding->work_queued = true;
+  ret = work_queue(HPWORK, &binding->stream_work,
+                   capture_dev_stream_work, binding, 0);
+  if (ret < 0)
+    {
+      binding->work_queued = false;
+      binding->fault = true;
+      binding->stream_error = ret;
+    }
+}
+
+static int capture_dev_stream_cancel_work(
+  struct raspi4b_camera_capture_dev_s *binding)
+{
+  irqstate_t flags;
+  int ret;
+
+  flags = enter_critical_section();
+  if (binding->irq.irq.identity == &binding->irq.irq)
+    {
+      bcm2835_unicam_irq_set_notify(&binding->irq.irq, NULL, NULL);
+    }
+  leave_critical_section(flags);
+  ret = work_cancel_sync(HPWORK, &binding->stream_work);
+  if (ret == -ENOENT)
+    {
+      ret = 0;
+    }
+  if (ret >= 0)
+    {
+      binding->work_queued = false;
+    }
+  return ret;
+}
+
+static int capture_dev_stream_ready(void *context)
+{
+  struct raspi4b_camera_capture_dev_s *binding = context;
+
+  if (!capture_dev_linked(binding))
+    {
+      return -ENODEV;
+    }
+  if (binding->fault)
+    {
+      return binding->stream_error < 0 ? binding->stream_error : -EUCLEAN;
+    }
+  if (!binding->continuous)
+    {
+      return 0;
+    }
+  return binding->user_index >= 0 || binding->pool->ready_count != 0 ? 1 : 0;
+}
+
+static void capture_dev_stream_set_notify(
+  void *context, void (*notify)(void *context, uint32_t events),
+  void *notify_context)
+{
+  struct raspi4b_camera_capture_dev_s *binding = context;
+  irqstate_t flags;
+
+  flags = enter_critical_section();
+  binding->notify = notify;
+  binding->notify_context = notify_context;
+  leave_critical_section(flags);
+}
+
 static int capture_dev_stream_wait(
   struct raspi4b_camera_capture_dev_s *binding,
   unsigned int poll_limit,
   struct bcm2835_camera_capture_dev_frame_s *frame)
 {
-  unsigned int poll;
   unsigned int index;
-  uint32_t events;
+  uint32_t ticks;
+  int waited = 0;
   int ret;
 
-  for (poll = 1; poll <= poll_limit; poll++)
+  if (!binding->wait_initialized)
     {
-      events = bcm2835_unicam_irq_take(&binding->irq.irq,
-                                       BCM2835_UNICAM_STREAM_EVENTS);
-      if (events != 0)
+      binding->fault = true;
+      binding->stream_error = -EINVAL;
+      return -EINVAL;
+    }
+
+  while ((ret = nxsem_trywait(&binding->stream_wait)) == 0)
+    {
+    }
+  if (ret != -EAGAIN)
+    {
+      return ret;
+    }
+
+  binding->stream_waiters++;
+  if (binding->pool->ready_count == 0 && !binding->fault &&
+      !binding->irq.irq.fault && !binding->stream.fault &&
+      !binding->capture.fault)
+    {
+      ticks = USEC2TICK(poll_limit);
+      if (ticks == 0)
         {
-          ret = bcm2835_unicam_stream_service(&binding->stream, events);
-          if (ret < 0)
-            {
-              binding->fault = true;
-              return ret;
-            }
+          ticks = 1;
         }
-      if (binding->pool->ready_count != 0)
+      waited = nxsem_tickwait(&binding->stream_wait, ticks);
+      if (waited < 0 && waited != -ETIMEDOUT)
         {
-          ret = bcm2835_camera_buffer_pool_take_ready(binding->pool, &index);
-          if (ret < 0)
-            {
-              binding->fault = true;
-              return ret;
-            }
-          binding->user_index = (int)index;
-          frame->cpu_address = binding->pool->buffers[index].cpu_address;
-          frame->size_bytes = binding->pool->buffers[index].size;
-          return 0;
-        }
-      if (binding->irq.irq.fault || binding->stream.fault ||
-          binding->capture.fault)
-        {
-          binding->fault = true;
-          return -EUCLEAN;
-        }
-      if (poll != poll_limit)
-        {
-          up_udelay(1);
+          binding->stream_waiters--;
+          return waited;
         }
     }
+  binding->stream_waiters--;
+
+  if (binding->pool->ready_count != 0)
+    {
+      ret = bcm2835_camera_buffer_pool_take_ready(binding->pool, &index);
+      if (ret < 0)
+        {
+          binding->fault = true;
+          binding->stream_error = ret;
+          return ret;
+        }
+      binding->user_index = (int)index;
+      frame->cpu_address = binding->pool->buffers[index].cpu_address;
+      frame->size_bytes = binding->pool->buffers[index].size;
+      return 0;
+    }
+  if (binding->fault)
+    {
+      return binding->stream_error < 0 ? binding->stream_error : -EUCLEAN;
+    }
+  if (binding->irq.irq.fault || binding->stream.fault ||
+      binding->capture.fault)
+    {
+      binding->fault = true;
+      binding->stream_error = -EUCLEAN;
+      return -EUCLEAN;
+    }
   binding->fault = true;
-  return -ETIMEDOUT;
+  binding->stream_error = waited < 0 ? waited : -ETIMEDOUT;
+  return binding->stream_error;
 }
 
 static int capture_dev_stream_frame(
@@ -114,21 +330,19 @@ static int capture_dev_stream_frame(
       ret = raspi4b_camera_capture_start_receiver(&binding->capture, &buffer);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
       ret = bcm2835_camera_sensor_mode(binding->camera->sensor.type, &mode);
       if (ret < 0 || mode == NULL)
         {
-          binding->fault = true;
-          return ret < 0 ? ret : -ENODEV;
+          return capture_dev_stream_fail(binding,
+                                         ret < 0 ? ret : -ENODEV);
         }
       ret = raspi4b_unicam_irq_initialize(
         &binding->irq, binding->unicam, BCM2835_UNICAM_STREAM_EVENTS);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
       memset(&stream_config, 0, sizeof(stream_config));
       stream_config.device = &binding->unicam->device;
@@ -140,22 +354,21 @@ static int capture_dev_stream_frame(
                                              &stream_config);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
       ret = bcm2835_unicam_stream_start(&binding->stream);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
+      binding->stream_started = true;
+      bcm2835_unicam_irq_set_notify(&binding->irq.irq,
+                                    capture_dev_irq_notify, binding);
       ret = raspi4b_camera_capture_start_sensor(&binding->capture);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
-      binding->stream_started = true;
     }
   return capture_dev_stream_wait(binding, poll_limit, frame);
 }
@@ -327,6 +540,12 @@ static int capture_dev_stream_recover(
 {
   int ret;
 
+  ret = capture_dev_stream_cancel_work(binding);
+  if (ret < 0)
+    {
+      binding->fault = true;
+      return ret;
+    }
   if (binding->irq.irq.identity == &binding->irq.irq)
     {
       ret = bcm2835_unicam_irq_recover_close(&binding->irq.irq);
@@ -423,6 +642,7 @@ static int capture_dev_stream_recover(
   memset(&binding->irq, 0, sizeof(binding->irq));
   memset(&binding->stream, 0, sizeof(binding->stream));
   binding->stream_started = false;
+  binding->stream_error = 0;
   binding->fault = false;
   return 0;
 }
@@ -518,7 +738,11 @@ static const struct bcm2835_camera_capture_dev_ops_s
 {
   .frame = capture_dev_frame,
   .release = capture_dev_release,
-  .recover = capture_dev_recover
+  .recover = capture_dev_recover,
+#ifdef CONFIG_BCM2835_UNICAM_STREAM
+  .ready = capture_dev_stream_ready,
+  .set_notify = capture_dev_stream_set_notify
+#endif
 };
 
 static int capture_dev_initialize_common(
@@ -606,6 +830,13 @@ int raspi4b_camera_capture_dev_stream_initialize(
     {
       return ret;
     }
+  ret = nxsem_init(&binding->stream_wait, 0, 0);
+  if (ret < 0)
+    {
+      memset(binding, 0, sizeof(*binding));
+      return ret;
+    }
+  binding->wait_initialized = true;
   binding->dummy_cpu = dummy_cpu;
   binding->dummy_dma = dummy_dma;
   binding->continuous = true;
@@ -630,18 +861,37 @@ int raspi4b_camera_capture_dev_uninitialize(
     {
       return -EUCLEAN;
     }
-#ifdef CONFIG_BCM2835_UNICAM_STREAM
-  if (binding->stream_started || binding->stream.identity != NULL ||
-      binding->irq.irq.identity != NULL)
-    {
-      return -EBUSY;
-    }
-#endif
   if (binding->user_index >= 0 || binding->capture.active ||
       binding->pool->capturing >= 0)
     {
       return -EBUSY;
     }
+#ifdef CONFIG_BCM2835_UNICAM_STREAM
+  if (binding->continuous)
+    {
+      int cancel;
+
+      if (binding->stream_started || binding->stream.identity != NULL ||
+          binding->irq.irq.identity != NULL || binding->stream_waiters != 0)
+        {
+          return -EBUSY;
+        }
+      cancel = capture_dev_stream_cancel_work(binding);
+      if (cancel < 0)
+        {
+          return cancel;
+        }
+      if (binding->wait_initialized)
+        {
+          cancel = nxsem_destroy(&binding->stream_wait);
+          if (cancel < 0)
+            {
+              return cancel;
+            }
+          binding->wait_initialized = false;
+        }
+    }
+#endif
   memset(binding, 0, sizeof(*binding));
   return 0;
 }
@@ -664,25 +914,29 @@ int raspi4b_camera_capture_dev_close(
 #ifdef CONFIG_BCM2835_UNICAM_STREAM
   if (binding->continuous)
     {
+      ret = capture_dev_stream_cancel_work(binding);
+      if (ret < 0)
+        {
+          binding->fault = true;
+          binding->stream_error = ret;
+          return ret;
+        }
       if (binding->stream_started)
         {
           ret = bcm2835_unicam_stream_stop_irq(&binding->stream);
           if (ret < 0)
             {
-              binding->fault = true;
-              return ret;
+          return capture_dev_stream_fail(binding, ret);
             }
           ret = raspi4b_camera_capture_stop(&binding->capture);
           if (ret < 0)
             {
-              binding->fault = true;
-              return ret;
+          return capture_dev_stream_fail(binding, ret);
             }
           ret = bcm2835_unicam_stream_abort(&binding->stream);
           if (ret < 0)
             {
-              binding->fault = true;
-              return ret;
+          return capture_dev_stream_fail(binding, ret);
             }
           binding->stream_started = false;
         }
@@ -691,24 +945,23 @@ int raspi4b_camera_capture_dev_close(
           ret = raspi4b_camera_capture_stop(&binding->capture);
           if (ret < 0)
             {
-              binding->fault = true;
-              return ret;
+              return capture_dev_stream_fail(binding, ret);
             }
         }
       ret = capture_dev_stream_release_user(binding);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
       ret = capture_dev_stream_drain(binding);
       if (ret < 0)
         {
-          binding->fault = true;
-          return ret;
+          return capture_dev_stream_fail(binding, ret);
         }
       memset(&binding->irq, 0, sizeof(binding->irq));
       memset(&binding->stream, 0, sizeof(binding->stream));
+      binding->stream_started = false;
+      binding->stream_error = 0;
       return 0;
     }
 #endif

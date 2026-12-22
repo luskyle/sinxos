@@ -58,6 +58,8 @@ struct bcm2835_unicam_irq_s
   uint64_t dispatches;
   uint64_t errors;
   int last_error;
+  void (*notify)(void *context, uint32_t events);
+  void *notify_context;
   bool ready;
   bool attached;
   bool active;
@@ -84,6 +86,13 @@ int bcm2835_unicam_irq_arm(struct bcm2835_unicam_irq_s *session,
 int bcm2835_unicam_irq_stop(struct bcm2835_unicam_irq_s *session);
 int bcm2835_unicam_irq_close(struct bcm2835_unicam_irq_s *session);
 int bcm2835_unicam_irq_recover_close(struct bcm2835_unicam_irq_s *session);
+
+/* Optional ISR-side notification after owned events are acknowledged. The
+ * callback runs in interrupt context, must be short and must not sleep; it is
+ * intended only to queue deferred work. */
+void bcm2835_unicam_irq_set_notify(
+  struct bcm2835_unicam_irq_s *session,
+  void (*notify)(void *context, uint32_t events), void *context);
 
 uint32_t bcm2835_unicam_irq_take(struct bcm2835_unicam_irq_s *session,
                                  uint32_t mask);
