@@ -10875,6 +10875,13 @@ GPIO顺序前进。PWM适配器新增release，可在恢复原快照并关闭会
 无入口。仍无真实PWM周期/背光亮度、自动panel命令表、TE、HVS/KMS/像素管线或
 真机显示验收，`hardware_verified=false`，20类目标保持未完成。
 
+DSI背光组合阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-lifecycle-20261223-arm64`，强制ELF/raw SHA-256为
+`77508867d84521421f6e00023144b6330c537efbe0cf736fd8ed6ae2aa35ea84` /
+`fb6c943848d3ae639ead30d78934e3937ab18ab6448261c554862321c34de7b3`；
+证据含完整video回归、11份display反向控制、882构建步骤、76 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
+
 DSI背光阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-20261223-arm64`，强制ELF/raw SHA-256为
 `41a167d94ffe62b54f63888ddd562dc4291fd69fda71d14f4ce7a01d179f5c40` /

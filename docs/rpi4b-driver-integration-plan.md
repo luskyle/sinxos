@@ -3560,3 +3560,10 @@ restore GPIO。recover在面板侧带清理后先恢复backlight再恢复GPIO，
 拒绝，完整video回归、`--dsi` 882对象ARM64镜像及强制76 API ELF零未解析，
 默认镜像无入口。尚无真实PWM/背光、自动命令表、TE、HVS/KMS或像素验收，
 `hardware_verified=false`，20类目标未完成。
+
+DSI背光组合阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-backlight-lifecycle-20261223-arm64`，强制ELF/raw SHA-256为
+`77508867d84521421f6e00023144b6330c537efbe0cf736fd8ed6ae2aa35ea84` /
+`fb6c943848d3ae639ead30d78934e3937ab18ab6448261c554862321c34de7b3`；
+证据含完整video回归、11份display反向控制、882构建步骤、76 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
