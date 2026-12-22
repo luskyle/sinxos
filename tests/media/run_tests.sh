@@ -101,6 +101,21 @@ PY
   "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265"
 
 "${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-hevc-b-dpb"
+"${tmp}/rpivid-hevc-b-dpb" \
+  "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265"
+
+"${cc}" "${common[@]}" \
   "${root}/tests/media/test_bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
   "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
@@ -142,7 +157,8 @@ PY
   "${root}/drivers/media/bcm2711_rpivid_command.c" \
   -o "${tmp}/rpivid-hevc-p-runner"
 "${tmp}/rpivid-hevc-p-runner" \
-  "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265"
+  "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
+  "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265"
 
 python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" "${tmp}" <<'PY'
 from pathlib import Path
@@ -168,7 +184,8 @@ mutations = {
         "          if (local.rps[index].delta_poc > 0 &&",
     ),
     "accept-p-ref-overdraft": (
-        "      if (active_refs > local.l0_count)",
+        "      if (active_l0 > before_count + after_count ||\n"
+        "          active_l1 > before_count + after_count)",
         "      if (false)",
     ),
     "ignore-collocated-aux-missing": (
@@ -212,6 +229,145 @@ for mutation in ignore-poc-wrap-forward accept-dependent-slice \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "swap-b-l1-order": (
+        "          local.l1[index] = index < after_count ? after[index] :\n"
+        "                            before[index - after_count];",
+        "          local.l1[index] = index < before_count ? before[index] :\n"
+        "                            after[index - before_count];",
+    ),
+    "omit-b-l1-backward-check": (
+        "          if (dpb->slot[local.l1[index]].pic_order_cnt > current_poc)",
+        "          if (false)",
+    ),
+    "ignore-b-collocated-list": (
+        "          const uint8_t *list = slice->collocated_from_l0_flag ?\n"
+        "                                local.l0 : local.l1;",
+        "          const uint8_t *list = local.l0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-b-dpb-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in swap-b-l1-order omit-b-l1-backward-check \
+  ignore-b-collocated-list; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
+    "${tmp}/rpivid-hevc-b-dpb-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-hevc-b-dpb-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-b-dpb-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
+       "${tmp}/rpivid-hevc-b-dpb-${mutation}.log"; then
+    printf 'RPiVid HEVC B DPB reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "wrong-b-slice-code": (
+        "  command_slice = (uint16_t)(bipred ? 3u : 2u) |",
+        "  command_slice = (uint16_t)(bipred ? 2u : 2u) |",
+    ),
+    "wrong-b-l1-count-command": (
+        "                  (uint16_t)(l0_refs << 2) | (uint16_t)(l1_refs << 6) |",
+        "                  (uint16_t)(l0_refs << 2) |",
+    ),
+    "omit-b-l1-reference-messages": (
+        "  if (ret == 0 && bipred)\n"
+        "    {\n"
+        "      ret = rpivid_pred_reference_messages(",
+        "  if (false)\n"
+        "    {\n"
+        "      ret = rpivid_pred_reference_messages(",
+    ),
+    "omit-b-l1-slice-register": (
+        "    (slice_type == 0u ?\n"
+        "      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |\n"
+        "      ((uint32_t)slice->mvd_l1_zero_flag << 16) : 0u) |",
+        "    (slice_type == 0u ? 0u : 0u) |",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-b-job-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in wrong-b-slice-code wrong-b-l1-count-command \
+  omit-b-l1-reference-messages omit-b-l1-slice-register; do
+  "${cc}" "${common[@]}" \
+    "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
+    "${tmp}/rpivid-hevc-b-job-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_phase2.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    -o "${tmp}/rpivid-hevc-b-job-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-b-job-${mutation}" \
+       "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
+       "${tmp}/rpivid-hevc-b-job-${mutation}.log"; then
+    printf 'RPiVid HEVC B job reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/media/bcm2711_rpivid_phase2.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+old = ("           (slice->slice_type == 0u || slice->slice_type == 1u ||\n"
+       "            slice->slice_type == 2u) &&\n")
+new = ("           (slice->slice_type == 1u ||\n"
+       "            slice->slice_type == 2u) &&\n")
+assert source.count(old) == 1
+(out / "rpivid-phase2-b-reject.c").write_text(source.replace(old, new, 1))
+PY
+"${cc}" "${common[@]}" \
+  "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_dpb.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_bitstream.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  "${tmp}/rpivid-phase2-b-reject.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  -o "${tmp}/rpivid-phase2-b-reject"
+if ! expect_assert_failure "${tmp}/rpivid-phase2-b-reject" \
+     "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
+     "${tmp}/rpivid-phase2-b-reject.log"; then
+  printf 'RPiVid phase-2 B acceptance was not required.\n' >&2
+  exit 1
+fi
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_job.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -224,15 +380,15 @@ mutations = {
         "  return 58u + messages;",
     ),
     "wrong-p-slice-type-message": (
-        "  command_slice = UINT16_C(2) |",
-        "  command_slice = UINT16_C(1) |",
+        "  command_slice = (uint16_t)(bipred ? 3u : 2u) |",
+        "  command_slice = (uint16_t)(bipred ? 3u : 1u) |",
     ),
     "omit-no-backward-message": (
         "                  (uint16_t)(dpb->no_backward_prediction << 10) |",
         "                  (uint16_t)(0u << 10) |",
     ),
     "omit-weighted-reference-flag": (
-        "(uint16_t)(pps->weighted_pred ? UINT16_C(3 << 5) :",
+        "(uint16_t)(weighted ? UINT16_C(3 << 5) :",
         "(uint16_t)(false ? UINT16_C(3 << 5) :",
     ),
     "wrong-p-luma-weight": (
@@ -240,7 +396,7 @@ mutations = {
         "          int32_t luma_weight = (INT32_C(1) << (luma_denom - 1u)) +",
     ),
     "wrong-p-slice-register": (
-        "    (1u << 12) | ((uint32_t)slice->sao_luma << 14) |",
+        "    (slice_type << 12) | ((uint32_t)slice->sao_luma << 14) |",
         "    (2u << 12) | ((uint32_t)slice->sao_luma << 14) |",
     ),
 }
@@ -1961,13 +2117,17 @@ mutations = {
         "            runner->dpb, &runner->dpb_plan);",
         "          ret = 0;",
     ),
+    "omit-b-job-route": (
+        "  else if (slice->slice_type == 0u)",
+        "  else if (false)",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
     (out / f"rpivid-p-runner-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in omit-dpb-reference-mask use-legacy-phase2-for-p \
-  invalidate-wrong-output-slot omit-dpb-commit; do
+  invalidate-wrong-output-slot omit-dpb-commit omit-b-job-route; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_p_runner.c" \
     "${tmp}/rpivid-p-runner-${mutation}.c" \
@@ -1984,7 +2144,8 @@ for mutation in omit-dpb-reference-mask use-legacy-phase2-for-p \
     "${root}/drivers/media/bcm2711_rpivid_command.c" \
     -o "${tmp}/rpivid-p-runner-${mutation}"
   if ! expect_assert_failure "${tmp}/rpivid-p-runner-${mutation}" \
-       "${root}/tests/media/fixtures/rpivid_x265_two_frame_black_64x64.h265" \
+       "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
+       "${root}/tests/media/fixtures/rpivid_x265_b_frame_black_64x64.h265" \
        "${tmp}/rpivid-p-runner-${mutation}.log"; then
     printf 'RPiVid P runner reverse control was not rejected: %s\n' \
       "${mutation}" >&2
@@ -2162,4 +2323,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/P-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/P-job/B-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

@@ -252,7 +252,7 @@ int main(int argc, char **argv)
   expect_plan_reject(&dpb, &sps, &pps, &next, -EINVAL);
   next = p;
   next.nal_unit_type = 0;
-  next.slice_type = 0;
+  next.slice_type = 3;
   expect_plan_reject(&dpb, &sps, &pps, &next, -ENOTSUP);
   next = p;
   next.nal_unit_type = 21;

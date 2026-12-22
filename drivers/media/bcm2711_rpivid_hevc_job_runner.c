@@ -396,7 +396,9 @@ int bcm2711_rpivid_hevc_job_prepare_frame(
   idr = slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL ||
         slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_IDR_N_LP;
   needed = idr ? bcm2711_rpivid_hevc_idr_command_count(sps, pps) :
-                 bcm2711_rpivid_hevc_p_command_count(sps, pps, slice);
+           slice->slice_type == 0u ?
+             bcm2711_rpivid_hevc_b_command_count(sps, pps, slice) :
+             bcm2711_rpivid_hevc_p_command_count(sps, pps, slice);
   if (needed == 0)
     {
       return -ENOTSUP;
@@ -413,6 +415,20 @@ int bcm2711_rpivid_hevc_job_prepare_frame(
               &runner->command, &runner->bounce, &runner->sps, &runner->pps,
               &runner->slice, nal, dma_address, NULL);
       runner->dpb_plan = selection;
+    }
+  else if (slice->slice_type == 0u)
+    {
+      ret = bcm2711_rpivid_hevc_b_job_append(
+              &runner->command, &runner->bounce, runner->dpb,
+              &runner->sps, &runner->pps, &runner->slice, nal, dma_address,
+              &runner->dpb_plan, &p_plan);
+      if (ret == 0 &&
+          (runner->dpb_plan.generation != selection.generation ||
+           runner->dpb_plan.current_slot != selection.current_slot ||
+           runner->dpb_plan.current_poc != selection.current_poc))
+        {
+          ret = -EUCLEAN;
+        }
     }
   else
     {

@@ -2590,3 +2590,25 @@ P专用875源文件且RPiVid符号268，命令/IDR诊断符号220/267，默认�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`。
 DPB/P作业/phase-2仍拒绝B，尚未实现L1列表构造、参考排序和显示重排，真机未执行，
 `hardware_verified=false`；下一步实现B的L1 DPB选择与硬件消息规划。
+
+
+2026-12-22 BCM2711 RPiVid HEVC B DPB与硬件规划：DPB新增初始L0（过去used→未来）与
+L1（未来→过去used）列表，同时检查两列表生成no_backward_prediction，并按B的
+collocated_from_l0从对应列表解析槽和aux；提交校验L1引用，保留RPS参考，非参考
+TRAIL_N B完成后释放输出即可清槽。Linux RPiVid B消息选择type3、L0/L1数量、merge、
+no_backward和collocated位，依次编码L0/L1槽号、完整参考POC及各自权重/偏移，最终
+输出filter/QP；B slice寄存器同时携带L0/L1活动数和mvd_l1_zero。真实133字节x265
+IDR(0)→P(2)→B(1)夹具生成19条消息/76条phase-1命令，phase-2为80写并映射槽0/1
+参考、完整POC=1、槽2 MVBASE及L1 collocated槽1 COLBASE，runner完成事务后提交
+DPB generation。9份新增DPB/job/phase-2/runner反向控制使RPiVid累计202份；完整
+媒体/GPU/配置/冒烟回归通过。五组ARM64 evidence中命令870源文件ELF/raw为
+`0d28f5bea5c3cdaf3f366824632083d6e6df1572f8c7e0d2d0edc018dd85347c` /
+`e6fb2ce6462d8cdd4f24e21c706e4b9bd98410de5add10cdb1c7f23838d82dae`，
+解码875源文件为
+`190641bd0a48bb4f3771e244eaa1b564ae1f1a61a166f41f2e8abd1ae4e25921` /
+`3ff583c152a20270d198b56a117aa77861ec648b303d550301f5eaed192f6d11`；
+P专用875源文件且RPiVid符号273，命令/IDR诊断225/272，默认真机/QEMU各834源文件
+且零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`。
+显示重排、B专用真机诊断和真实B输出仍未实现，`hardware_verified=false`；下一步
+加入按POC输出队列/显示重排并构建三表面IDR→P→B专用诊断。

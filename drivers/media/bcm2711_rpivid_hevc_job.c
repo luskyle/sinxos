@@ -2015,62 +2015,80 @@ int bcm2711_rpivid_hevc_idr_job_append(
   return 0;
 }
 
-uint32_t bcm2711_rpivid_hevc_p_command_count(
+static uint32_t rpivid_pred_command_count(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
-  const struct bcm2711_rpivid_hevc_slice_s *slice)
+  const struct bcm2711_rpivid_hevc_slice_s *slice, uint8_t slice_type)
 {
-  uint32_t refs;
+  uint32_t refs_l0;
+  uint32_t refs_l1 = 0;
   uint32_t messages;
+  bool weighted;
 
   if (sps == NULL || pps == NULL || slice == NULL ||
       pps->sps_id != sps->sps_id || slice->pps_id != pps->pps_id ||
       (slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_N &&
        slice->nal_unit_type != BCM2711_RPIVID_HEVC_NAL_TRAIL_R) ||
-      slice->slice_type != 1u || !slice->first_slice_segment_in_pic ||
+      slice->slice_type != slice_type || !slice->first_slice_segment_in_pic ||
       slice->dependent_slice_segment || pps->tiles_enabled ||
       pps->entropy_coding_sync_enabled ||
-      slice->num_ref_idx_l0_active_minus1 > 14u)
+      slice->num_ref_idx_l0_active_minus1 > 14u ||
+      slice->num_ref_idx_l1_active_minus1 > 14u)
     {
       return 0;
     }
-  refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
-  messages = 3u + refs * (pps->weighted_pred ? 8u : 2u);
-  if (messages > BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES)
+  refs_l0 = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
+  if (slice_type == 0u)
+    {
+      refs_l1 = (uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u;
+    }
+  weighted = slice_type == 1u ? pps->weighted_pred : pps->weighted_bipred;
+  messages = 3u + (refs_l0 + refs_l1) * (weighted ? 8u : 2u);
+  if (messages > BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES)
     {
       return 0;
     }
   return 57u + messages;
 }
 
-static int rpivid_p_slice_messages(
+uint32_t bcm2711_rpivid_hevc_p_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  return rpivid_pred_command_count(sps, pps, slice, 1u);
+}
+
+uint32_t bcm2711_rpivid_hevc_b_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice)
+{
+  return rpivid_pred_command_count(sps, pps, slice, 0u);
+}
+
+static int rpivid_pred_reference_messages(
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   const struct bcm2711_rpivid_hevc_dpb_plan_s *dpb,
-  uint16_t *messages, uint32_t *message_count)
+  bool list1, const uint8_t *list, uint32_t refs, bool weighted,
+  uint16_t *messages, uint32_t *count)
 {
-  uint32_t refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
-  uint32_t max_merge = 5u - slice->five_minus_max_num_merge_cand;
-  uint32_t luma_denom = slice->pred_weight_l0.luma_log2_weight_denom;
+  uint32_t luma_denom = list1 ?
+    slice->pred_weight_l1.luma_log2_weight_denom :
+    slice->pred_weight_l0.luma_log2_weight_denom;
   int32_t chroma_denom = (int32_t)luma_denom +
-                         slice->pred_weight_l0.delta_chroma_log2_weight_denom;
-  uint16_t command_slice;
-  uint32_t count = 0;
+    (list1 ? slice->pred_weight_l1.delta_chroma_log2_weight_denom :
+             slice->pred_weight_l0.delta_chroma_log2_weight_denom);
 
-  if (dpb->l0_count != refs || luma_denom > 7u ||
-      (pps->weighted_pred &&
+  if (luma_denom > 7u || (weighted &&
        (chroma_denom < 0 || chroma_denom > 7)))
     {
       return -EINVAL;
     }
-  command_slice = UINT16_C(2) | (uint16_t)(refs << 2) |
-                  (uint16_t)(max_merge << 11) |
-                  (uint16_t)(dpb->no_backward_prediction << 10) |
-                  (uint16_t)(UINT16_C(1) << 14);
-  messages[count++] = command_slice;
   for (uint32_t index = 0; index < refs; index++)
     {
-      uint8_t slot = dpb->l0[index];
+      uint8_t slot = list[index];
       int32_t poc;
 
       if (slot >= BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
@@ -2079,30 +2097,39 @@ static int rpivid_p_slice_messages(
           return -EINVAL;
         }
       poc = dpb->references[slot].pic_order_cnt;
-      messages[count++] = (uint16_t)slot |
-                          (uint16_t)(pps->weighted_pred ? UINT16_C(3 << 5) :
+      messages[(*count)++] = (uint16_t)slot |
+                          (uint16_t)(weighted ? UINT16_C(3 << 5) :
                                      UINT16_C(0));
-      messages[count++] = (uint16_t)poc;
-      if (pps->weighted_pred)
+      messages[(*count)++] = (uint16_t)poc;
+      if (weighted)
         {
           int32_t luma_weight = (INT32_C(1) << luma_denom) +
-            slice->pred_weight_l0.delta_luma_weight_l0[index];
+            (list1 ? slice->pred_weight_l1.delta_luma_weight_l1[index] :
+                     slice->pred_weight_l0.delta_luma_weight_l0[index]);
           int32_t chroma_weight[2];
 
-          messages[count++] = (uint16_t)(luma_denom |
+          messages[(*count)++] = (uint16_t)(luma_denom |
             (((uint32_t)luma_weight & 0x1ffu) << 3));
-          messages[count++] = (uint16_t)
-            ((uint8_t)slice->pred_weight_l0.luma_offset_l0[index]);
+          messages[(*count)++] = (uint16_t)(uint8_t)
+            (list1 ? slice->pred_weight_l1.luma_offset_l1[index] :
+                     slice->pred_weight_l0.luma_offset_l0[index]);
           for (unsigned int component = 0; component < 2u; component++)
             {
               int32_t offset;
+              int32_t delta_weight;
+              int32_t delta_offset;
 
-              chroma_weight[component] = (INT32_C(1) << chroma_denom) +
+              delta_weight = list1 ?
+                slice->pred_weight_l1.delta_chroma_weight_l1[index][component] :
                 slice->pred_weight_l0.delta_chroma_weight_l0[index][component];
-              messages[count++] = (uint16_t)((uint32_t)chroma_denom |
+              delta_offset = list1 ?
+                slice->pred_weight_l1.delta_chroma_offset_l1[index][component] :
+                slice->pred_weight_l0.delta_chroma_offset_l0[index][component];
+              chroma_weight[component] = (INT32_C(1) << chroma_denom) +
+                delta_weight;
+              messages[(*count)++] = (uint16_t)((uint32_t)chroma_denom |
                 (((uint32_t)chroma_weight[component] & 0x1ffu) << 3));
-              offset = slice->pred_weight_l0.
-                delta_chroma_offset_l0[index][component] -
+              offset = delta_offset -
                 ((128 * chroma_weight[component]) >> chroma_denom) + 128;
               if (offset < INT8_MIN)
                 {
@@ -2112,9 +2139,54 @@ static int rpivid_p_slice_messages(
                 {
                   offset = INT8_MAX;
                 }
-              messages[count++] = (uint16_t)(uint8_t)offset;
+              messages[(*count)++] = (uint16_t)(uint8_t)offset;
             }
         }
+    }
+  (void)pps;
+  return 0;
+}
+
+static int rpivid_pred_slice_messages(
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const struct bcm2711_rpivid_hevc_dpb_plan_s *dpb,
+  uint16_t *messages, uint32_t *message_count)
+{
+  uint32_t l0_refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
+  uint32_t l1_refs = slice->slice_type == 0u ?
+    (uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u : 0u;
+  uint32_t max_merge = 5u - slice->five_minus_max_num_merge_cand;
+  bool bipred = slice->slice_type == 0u;
+  bool weighted = bipred ? pps->weighted_bipred : pps->weighted_pred;
+  bool collocated_from_l0 = !slice->slice_temporal_mvp_enabled ||
+                            !bipred || slice->collocated_from_l0_flag;
+  uint16_t command_slice;
+  uint32_t count = 0;
+  int ret;
+
+  if (dpb->l0_count != l0_refs || dpb->l1_count != l1_refs)
+    {
+      return -EINVAL;
+    }
+  command_slice = (uint16_t)(bipred ? 3u : 2u) |
+                  (uint16_t)(l0_refs << 2) | (uint16_t)(l1_refs << 6) |
+                  (uint16_t)(max_merge << 11) |
+                  (uint16_t)(dpb->no_backward_prediction << 10) |
+                  (uint16_t)(collocated_from_l0 << 14);
+  messages[count++] = command_slice;
+  ret = rpivid_pred_reference_messages(
+    pps, slice, dpb, false, dpb->l0, l0_refs, weighted,
+    messages, &count);
+  if (ret == 0 && bipred)
+    {
+      ret = rpivid_pred_reference_messages(
+        pps, slice, dpb, true, dpb->l1, l1_refs, weighted,
+        messages, &count);
+    }
+  if (ret < 0)
+    {
+      return ret;
     }
   messages[count++] =
     ((uint32_t)slice->beta_offset_div2 & 15u) |
@@ -2125,7 +2197,7 @@ static int rpivid_p_slice_messages(
   messages[count++] =
     (((uint32_t)slice->cr_qp_offset & 31u) << 5) |
     ((uint32_t)slice->cb_qp_offset & 31u);
-  if (count > BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES)
+  if (count > BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES)
     {
       return -EOVERFLOW;
     }
@@ -2133,7 +2205,7 @@ static int rpivid_p_slice_messages(
   return 0;
 }
 
-int bcm2711_rpivid_hevc_p_job_append(
+static int rpivid_pred_job_append(
   struct bcm2711_rpivid_command_s *command,
   struct bcm2711_rpivid_bitstream_bounce_s *bounce,
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,
@@ -2142,13 +2214,14 @@ int bcm2711_rpivid_hevc_p_job_append(
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   const uint8_t *nal, uint64_t dma_address,
   struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
-  struct bcm2711_rpivid_hevc_p_plan_s *plan)
+  struct bcm2711_rpivid_hevc_p_plan_s *plan, uint8_t slice_type)
 {
   struct bcm2711_rpivid_hevc_dpb_plan_s dpb_local;
   struct bcm2711_rpivid_hevc_p_plan_s local;
   struct bcm2711_rpivid_bitstream_request_s bitstream;
   struct bcm2711_rpivid_hevc_prob_request_s probability;
-  struct bcm2711_rpivid_command_entry_s entries[140];
+  struct bcm2711_rpivid_command_entry_s entries[
+    BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES + 16u];
   uint32_t ctb_size;
   uint32_t slice_qp;
   uint32_t needed;
@@ -2180,7 +2253,7 @@ int bcm2711_rpivid_hevc_p_job_append(
     {
       return -EINVAL;
     }
-  needed = bcm2711_rpivid_hevc_p_command_count(sps, pps, slice);
+  needed = rpivid_pred_command_count(sps, pps, slice, slice_type);
   if (needed == 0)
     {
       return -ENOTSUP;
@@ -2196,8 +2269,8 @@ int bcm2711_rpivid_hevc_p_job_append(
       return ret;
     }
   memset(&local, 0, sizeof(local));
-  ret = rpivid_p_slice_messages(pps, slice, &dpb_local, local.messages,
-                                &local.message_count);
+  ret = rpivid_pred_slice_messages(pps, slice, &dpb_local, local.messages,
+                                   &local.message_count);
   if (ret < 0)
     {
       return ret;
@@ -2219,7 +2292,10 @@ int bcm2711_rpivid_hevc_p_job_append(
   local.slice_const =
     ((5u - slice->five_minus_max_num_merge_cand) << 0) |
     (((uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u) << 4) |
-    (1u << 12) | ((uint32_t)slice->sao_luma << 14) |
+    (slice_type == 0u ?
+      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |
+      ((uint32_t)slice->mvd_l1_zero_flag << 16) : 0u) |
+    (slice_type << 12) | ((uint32_t)slice->sao_luma << 14) |
     ((uint32_t)slice->sao_chroma << 15);
   {
     uint32_t width_value = (sps->width & (ctb_size - 1u)) == 0 ?
@@ -2241,7 +2317,7 @@ int bcm2711_rpivid_hevc_p_job_append(
   bitstream.bit_size = slice->bit_size;
   bitstream.dma_address = dma_address;
   bitstream.use_emulation_prevention = true;
-  probability.slice_type = BCM2711_RPIVID_HEVC_SLICE_P;
+  probability.slice_type = slice_type;
   probability.cabac_init_flag = slice->cabac_init_flag;
   probability.slice_qp = (uint8_t)slice_qp;
   original_count = command->count;
@@ -2338,4 +2414,34 @@ rollback:
       bounce->used = original_used;
     }
   return ret;
+}
+
+int bcm2711_rpivid_hevc_p_job_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_p_plan_s *plan)
+{
+  return rpivid_pred_job_append(command, bounce, dpb, sps, pps, slice,
+                                nal, dma_address, dpb_plan, plan, 1u);
+}
+
+int bcm2711_rpivid_hevc_b_job_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_p_plan_s *plan)
+{
+  return rpivid_pred_job_append(command, bounce, dpb, sps, pps, slice,
+                                nal, dma_address, dpb_plan, plan, 0u);
 }

@@ -3743,3 +3743,16 @@ IDR→POC2 P→POC1 B；核对B局部RPS -1/+1、L1 collocated、mvd_l1_zero=0�
 P专用875文件/268符号，默认两镜像834文件零符号，五ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`。
 B硬件规划/DPB仍拒绝，显示重排未实现，`hardware_verified=false`。
+
+
+BCM2711 RPiVid HEVC B DPB与硬件规划回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_b_dpb.c`以真实x265 IDR→P2→B1流验证L0过去优先、L1未来
+优先、双列表no_backward、B collocated选择、非参考槽释放、phase-2地址/POC和
+76条B作业。`test_bcm2711_rpivid_hevc_p_runner.c`扩为三表面并完成IDR/POC0、P/POC2、
+B/POC1连续runner事务：B为19消息/76命令，phase-2引用槽0/1、输出槽2，提交后
+generation 5且释放槽2清除非参考输出。3份B DPB、1份phase-2、4份B job及1份
+B runner反向控制使RPiVid累计202份；完整媒体/GPU/配置/冒烟回归及五组ARM64构建
+通过，命令/解码870/875源文件、符号225/272，P专用875文件/273符号，默认两镜像
+834文件零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`。
+显示重排、B专用真机诊断和真机输出未完成，`hardware_verified=false`。

@@ -15,6 +15,7 @@
 
 #define BCM2711_RPIVID_HEVC_IDR_COMMANDS 60u
 #define BCM2711_RPIVID_HEVC_MAX_SLICES   17u
+#define BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES 243u
 #define BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES 123u
 
 struct bcm2711_rpivid_hevc_idr_plan_s
@@ -58,7 +59,7 @@ struct bcm2711_rpivid_hevc_p_plan_s
   uint32_t slice_const;
   uint32_t final_status;
   uint32_t message_count;
-  uint16_t messages[BCM2711_RPIVID_HEVC_P_SLICE_MAX_MESSAGES];
+  uint16_t messages[BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES];
 };
 
 /* Return the exact phase-1 command count for the valid bounded IDR subset:
@@ -125,6 +126,26 @@ uint32_t bcm2711_rpivid_hevc_p_command_count(
  * commit the returned DPB plan, allowing the caller to do so only after the
  * complete hardware plan is accepted. */
 int bcm2711_rpivid_hevc_p_job_append(
+  struct bcm2711_rpivid_command_s *command,
+  struct bcm2711_rpivid_bitstream_bounce_s *bounce,
+  const struct bcm2711_rpivid_hevc_dpb_s *dpb,
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice,
+  const uint8_t *nal, uint64_t dma_address,
+  struct bcm2711_rpivid_hevc_dpb_plan_s *dpb_plan,
+  struct bcm2711_rpivid_hevc_p_plan_s *plan);
+
+uint32_t bcm2711_rpivid_hevc_b_command_count(
+  const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
+  const struct bcm2711_rpivid_hevc_slice_s *slice);
+
+/* Append a baseline first independent B picture. The Linux command word and
+ * messages consume the DPB L0/L1 plans, mvd_l1_zero/collocated list state and
+ * both weighted tables. The same plan structure receives command/message
+ * metadata; the DPB plan remains uncommitted until the caller accepts it. */
+int bcm2711_rpivid_hevc_b_job_append(
   struct bcm2711_rpivid_command_s *command,
   struct bcm2711_rpivid_bitstream_bounce_s *bounce,
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,

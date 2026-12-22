@@ -292,7 +292,6 @@ int bcm2711_rpivid_hevc_dpb_prepare(
   struct bcm2711_rpivid_hevc_dpb_plan_s *plan)
 {
   struct bcm2711_rpivid_hevc_dpb_plan_s local;
-  uint32_t active_refs;
   uint16_t rps_mask = 0;
   int32_t current_poc;
   bool idr;
@@ -314,7 +313,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     {
       return -ENOTSUP;
     }
-  if (slice->slice_type != 2u && slice->slice_type != 1u)
+  if (slice->slice_type != 2u && slice->slice_type != 1u &&
+      slice->slice_type != 0u)
     {
       return -ENOTSUP;
     }
@@ -348,49 +348,74 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     }
   local.rps_mask = rps_mask;
 
-  if (slice->slice_type == 1u)
+  if (slice->slice_type == 1u || slice->slice_type == 0u)
     {
-      uint32_t index;
+      uint8_t before[BCM2711_RPIVID_HEVC_MAX_REFS];
+      uint8_t after[BCM2711_RPIVID_HEVC_MAX_REFS];
+      uint32_t active_l0 = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
+      uint32_t active_l1 = slice->slice_type == 0u ?
+        (uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u : 0u;
+      uint32_t before_count = 0;
+      uint32_t after_count = 0;
 
-      for (index = 0; index < local.rps_count; index++)
+      for (uint32_t index = 0; index < local.rps_count; index++)
         {
           if (local.rps[index].delta_poc < 0 &&
               local.rps[index].used_by_current)
             {
-              local.l0[local.l0_count++] = local.rps[index].slot;
+              before[before_count++] = local.rps[index].slot;
             }
-        }
-      for (index = 0; index < local.rps_count; index++)
-        {
-          if (local.rps[index].delta_poc > 0 &&
+          else if (local.rps[index].delta_poc > 0 &&
               local.rps[index].used_by_current)
             {
-              local.l0[local.l0_count++] = local.rps[index].slot;
+              after[after_count++] = local.rps[index].slot;
             }
         }
-      active_refs = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
-      if (active_refs > local.l0_count)
+      if (active_l0 > before_count + after_count ||
+          active_l1 > before_count + after_count)
         {
           return -EINVAL;
         }
+      for (uint32_t index = 0; index < active_l0; index++)
+        {
+          local.l0[index] = index < before_count ? before[index] :
+                            after[index - before_count];
+        }
+      local.l0_count = (uint8_t)active_l0;
+      for (uint32_t index = 0; index < active_l1; index++)
+        {
+          local.l1[index] = index < after_count ? after[index] :
+                            before[index - after_count];
+        }
+      local.l1_count = (uint8_t)active_l1;
       local.no_backward_prediction = true;
-      for (index = 0; index < active_refs; index++)
+      for (uint32_t index = 0; index < active_l0; index++)
         {
           if (dpb->slot[local.l0[index]].pic_order_cnt > current_poc)
             {
               local.no_backward_prediction = false;
             }
         }
-      local.l0_count = (uint8_t)active_refs;
+      for (uint32_t index = 0; index < active_l1; index++)
+        {
+          if (dpb->slot[local.l1[index]].pic_order_cnt > current_poc)
+            {
+              local.no_backward_prediction = false;
+            }
+        }
       if (slice->slice_temporal_mvp_enabled)
         {
-          if (!slice->collocated_from_l0_flag ||
-              slice->collocated_ref_idx >= active_refs)
+          const uint8_t *list = slice->collocated_from_l0_flag ?
+                                local.l0 : local.l1;
+          uint32_t list_count = slice->collocated_from_l0_flag ?
+                                active_l0 : active_l1;
+
+          if (slice->collocated_ref_idx >= list_count)
             {
               return -EINVAL;
             }
           local.collocated_slot =
-            local.l0[slice->collocated_ref_idx];
+            list[slice->collocated_ref_idx];
           if (dpb->slot[local.collocated_slot].surface.aux_address == 0 ||
               dpb->slot[local.collocated_slot].surface.aux_size == 0)
             {
@@ -462,6 +487,11 @@ int bcm2711_rpivid_hevc_dpb_commit(
   if (plan->current_slot >= dpb->surface_count ||
       plan->rps_count > BCM2711_RPIVID_HEVC_DPB_MAX_PICTURES ||
       plan->l0_count > BCM2711_RPIVID_HEVC_MAX_REFS ||
+      plan->l1_count > BCM2711_RPIVID_HEVC_MAX_REFS ||
+      (plan->current_slice_type == 1u &&
+       (plan->l0_count == 0 || plan->l1_count != 0)) ||
+      (plan->current_slice_type == 0u &&
+       (plan->l0_count == 0 || plan->l1_count == 0)) ||
       (plan->rps_mask & (UINT16_C(1) << plan->current_slot)) != 0)
     {
       return -EINVAL;
@@ -489,6 +519,14 @@ int bcm2711_rpivid_hevc_dpb_commit(
     {
       if (plan->l0[index] >= dpb->surface_count ||
           (plan->rps_mask & (UINT16_C(1) << plan->l0[index])) == 0)
+        {
+          return -EINVAL;
+        }
+    }
+  for (uint32_t index = 0; index < plan->l1_count; index++)
+    {
+      if (plan->l1[index] >= dpb->surface_count ||
+          (plan->rps_mask & (UINT16_C(1) << plan->l1[index])) == 0)
         {
           return -EINVAL;
         }

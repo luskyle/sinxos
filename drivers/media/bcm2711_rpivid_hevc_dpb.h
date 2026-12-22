@@ -79,6 +79,7 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   uint8_t current_temporal_id_plus1;
   uint8_t rps_count;
   uint8_t l0_count;
+  uint8_t l1_count;
   uint8_t collocated_slot;
   bool current_reference;
   bool reset_dpb;
@@ -86,6 +87,7 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   bool collocated_valid;
   struct bcm2711_rpivid_hevc_dpb_rps_entry_s rps[16];
   uint8_t l0[BCM2711_RPIVID_HEVC_MAX_REFS];
+  uint8_t l1[BCM2711_RPIVID_HEVC_MAX_REFS];
   struct bcm2711_rpivid_hevc_dpb_reference_s references[16];
 };
 
@@ -96,10 +98,10 @@ int bcm2711_rpivid_hevc_dpb_initialize(
   struct bcm2711_rpivid_hevc_dpb_s *dpb,
   const struct bcm2711_rpivid_hevc_dpb_config_s *config);
 
-/* Resolve the first independent slice of an IDR or TRAIL picture without
+/* Resolve the first independent slice of an IDR, P or B TRAIL picture without
  * changing DPB state. The plan derives full POC, validates every short-term
- * RPS candidate, selects L0 order and the collocated reference, and reserves
- * a reusable output slot. B-slices, other NAL types, missing references and a
+ * RPS candidate, selects L0 or L0/L1 order and the collocated reference, and
+ * reserves a reusable output slot. Other NAL types, missing references and a
  * full protected pool fail without publishing a plan. */
 int bcm2711_rpivid_hevc_dpb_prepare(
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,

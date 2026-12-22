@@ -22,7 +22,7 @@ struct nal_s
 
 struct fake_s
 {
-  void *allocations[8];
+  void *allocations[10];
   unsigned int allocation_count;
   unsigned int frees;
   unsigned int discards;
@@ -93,7 +93,7 @@ static void *fake_allocate(void *context, size_t alignment, size_t size)
   unsigned int index = fake->allocation_count++;
   void *memory = aligned_alloc(alignment, size);
 
-  assert(index < 8 && alignment == 64 && size > 0);
+  assert(index < 10 && alignment == 64 && size > 0);
   assert(memory != NULL);
   memset(memory, 0xaa, size);
   fake->allocations[index] = memory;
@@ -222,14 +222,16 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_pps_s pps;
   struct bcm2711_rpivid_hevc_slice_s idr;
   struct bcm2711_rpivid_hevc_slice_s p;
+  struct bcm2711_rpivid_hevc_slice_s b;
   struct nal_s nals[MAX_NALS];
   struct nal_s *sps_nal = NULL;
   struct nal_s *pps_nal = NULL;
   struct nal_s *idr_nal = NULL;
   struct nal_s *p_nal = NULL;
+  struct nal_s *b_nal = NULL;
   struct bcm2711_rpivid_buffers_config_s buffer_config =
   {
-    1024, 4096, 4096, 4096, 12288, 256, 2
+    1024, 4096, 4096, 4096, 12288, 256, 3
   };
   struct bcm2711_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_phase1_s phase1;
@@ -245,7 +247,7 @@ int main(int argc, char **argv)
   size_t count;
   unsigned int phase2_base;
 
-  assert(argc == 2);
+  assert(argc == 3);
   input = fopen(argv[1], "rb");
   assert(input != NULL);
   file_size = fread(file, 1, sizeof(file), input);
@@ -280,7 +282,7 @@ int main(int argc, char **argv)
   memset(&buffers, 0, sizeof(buffers));
   assert(bcm2711_rpivid_buffers_initialize(&buffers, &g_buffer_ops, &fake,
                                             &buffer_config) == 0);
-  assert(fake.allocation_count == 8 && buffers.output_count == 2);
+  assert(fake.allocation_count == 10 && buffers.output_count == 3);
   memset(&phase1, 0, sizeof(phase1));
   memset(&phase2, 0, sizeof(phase2));
   assert(bcm2711_rpivid_phase1_initialize(&phase1, &g_phase1_ops, &fake,
@@ -288,8 +290,8 @@ int main(int argc, char **argv)
   assert(bcm2711_rpivid_phase2_initialize(&phase2, &g_phase2_ops, &fake,
                                            HEVC_BASE) == 0);
   memset(&dpb_config, 0, sizeof(dpb_config));
-  dpb_config.surface_count = 2;
-  for (uint32_t slot = 0; slot < 2; slot++)
+  dpb_config.surface_count = 3;
+  for (uint32_t slot = 0; slot < 3; slot++)
     {
       const struct bcm2711_rpivid_buffer_s *output =
         bcm2711_rpivid_buffers_output(&buffers, slot);
@@ -327,18 +329,18 @@ int main(int argc, char **argv)
            &runner, &sps, &pps, &p, p_nal->data, 0, 96) == 0);
   assert(runner.dpb_pending && dpb.generation == 1 &&
          runner.dpb_plan.current_slot == 1 &&
-         runner.dpb_plan.current_poc == 1 &&
+         runner.dpb_plan.current_poc == 2 &&
          runner.command.count == 68 && runner.phase2_plan.count == 80);
   phase2_base = fake.writes;
   run_job(&runner, &irq, &fake, 68, phase2_base);
   assert(dpb.generation == 2 && dpb.slot[1].present &&
-         dpb.slot[1].reference && dpb.slot[1].pic_order_cnt == 1 &&
+         dpb.slot[1].reference && dpb.slot[1].pic_order_cnt == 2 &&
          !runner.dpb_pending && fake.invalidations == 4 &&
          fake.invalidated[2] ==
            (uintptr_t)buffers.reference_aux[0].cpu &&
          fake.invalidated[3] ==
            (uintptr_t)buffers.reference_output[0].cpu &&
-         fake.write_values[phase2_base + 6u + 74u] == 1u);
+         fake.write_values[phase2_base + 6u + 74u] == 2u);
   assert(fake.write_offsets[phase2_base + 6u + 8u] == UINT32_C(0x9000) &&
          fake.write_values[phase2_base + 6u + 8u] ==
            (uint32_t)(buffers.output.device_address >> 6) &&
@@ -352,18 +354,76 @@ int main(int argc, char **argv)
          bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0 &&
          bcm2711_rpivid_hevc_dpb_release_output(&dpb, 1) == 0);
 
+  input = fopen(argv[2], "rb");
+  assert(input != NULL);
+  file_size = fread(file, 1, sizeof(file), input);
+  assert(ferror(input) == 0 && feof(input) && file_size < sizeof(file));
+  fclose(input);
+  count = split_annexb(file, file_size, nals, MAX_NALS);
+  sps_nal = NULL;
+  pps_nal = NULL;
+  idr_nal = NULL;
+  p_nal = NULL;
+  b_nal = NULL;
+  for (size_t index = 0; index < count; index++)
+    {
+      unsigned int type = (nals[index].data[0] >> 1) & 0x3fu;
+
+      if (type == 33)
+        sps_nal = &nals[index];
+      else if (type == 34)
+        pps_nal = &nals[index];
+      else if (type == 20)
+        idr_nal = &nals[index];
+      else if (type == 1)
+        p_nal = &nals[index];
+      else if (type == 0)
+        b_nal = &nals[index];
+    }
+  assert(sps_nal != NULL && pps_nal != NULL && idr_nal != NULL &&
+         p_nal != NULL && b_nal != NULL);
+  assert(bcm2711_rpivid_hevc_sps_parse(sps_nal->data, sps_nal->size,
+                                       &sps) == 0);
+  assert(bcm2711_rpivid_hevc_pps_parse(pps_nal->data, pps_nal->size, &sps,
+                                       &pps) == 0);
+  assert(bcm2711_rpivid_hevc_slice_parse(b_nal->data, b_nal->size, &sps,
+                                         &pps, &b) == 0);
   assert(bcm2711_rpivid_hevc_job_initialize_dpb(
            &runner, &buffers, &phase1, &phase2, &dpb) == 0);
   assert(bcm2711_rpivid_hevc_job_prepare_frame(
-           &runner, &sps, &pps, &p, p_nal->data, 0, 96) == 0);
-  {
-    uint32_t generation = dpb.generation;
-
-    assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
-           dpb.generation == generation && dpb.slot[1].output_pending == false);
-  }
+           &runner, &sps, &pps, &b, b_nal->data, 0, 96) == 0);
+  assert(runner.dpb_pending && dpb.generation == 4 &&
+         runner.dpb_plan.current_slot == 2 &&
+         runner.dpb_plan.current_poc == 1 &&
+         runner.dpb_plan.l0_count == 1 && runner.dpb_plan.l1_count == 1 &&
+         !runner.dpb_plan.no_backward_prediction &&
+         runner.command.count == 76 && runner.phase2_plan.count == 80);
+  phase2_base = fake.writes;
+  run_job(&runner, &irq, &fake, 76, phase2_base);
+  assert(dpb.generation == 5 && dpb.slot[2].present &&
+         !dpb.slot[2].reference && dpb.slot[0].reference &&
+         dpb.slot[1].reference && !runner.dpb_pending &&
+         fake.invalidations == 6 &&
+         fake.invalidated[4] ==
+           (uintptr_t)buffers.reference_aux[1].cpu &&
+         fake.invalidated[5] ==
+           (uintptr_t)buffers.reference_output[1].cpu);
+  assert(fake.write_offsets[phase2_base + 6u + 8u] == UINT32_C(0x9000) &&
+         fake.write_values[phase2_base + 6u + 8u] ==
+           (uint32_t)(buffers.output.device_address >> 6) &&
+         fake.write_offsets[phase2_base + 6u + 12u] == UINT32_C(0x9010) &&
+         fake.write_values[phase2_base + 6u + 12u] ==
+           (uint32_t)(buffers.reference_output[0].device_address >> 6) &&
+         fake.write_values[phase2_base + 6u + 74u] == 1u &&
+         fake.write_values[phase2_base + 6u + 77u] ==
+           (uint32_t)(buffers.reference_aux[1].device_address >> 6) &&
+         fake.write_values[phase2_base + 6u + 78u] ==
+           (uint32_t)(buffers.reference_aux[0].device_address >> 6));
+  assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
+         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 2) == 0 &&
+         !dpb.slot[2].present);
   bcm2711_rpivid_buffers_release(&buffers);
-  assert(fake.frees == 8);
+  assert(fake.frees == 10);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }

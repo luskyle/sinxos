@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码 | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测、HEVC clock11 所有权/恢复、独占 IRQ130、白名单命令 FIFO、phase-1 启动控制（DMA 预检→PU/系数/CFNUM→最后 CFBASE，按新 active1 代次轮询）、I/P/B CABAC 概率初始化（39字+PROB_BACKUP）、位流 FIFO（直接/bounce、`BFBASE/BFNUM/STOP/start`，四条原子追加）、严格基线 SPS 与显式 RPS 解析、关联 SPS 的 PPS/tile 网格解析、I/P/B-slice头部解析（B支持L1、mvd_l1_zero、dual weighted与collocated列表选择，硬件规划仍拒绝）、DPB槽位/POC/RPS/L0/collocated状态机、真实x265 P的68条phase-1规划、16槽参考phase-2映射、1..16表面DMA池及DPB绑定runner的IDR→P门控提交和槽级缓存失效、双表面IDR→P专用诊断镜像（已构建未运行）、60条基线/最多17行WPP/多slice行对齐/dependent WPP/平面tile及tile多slice/dependent tile网格动态命令的可执行phase-1 IDR作业、80写phase-2输出控制、六区DMA工作区、phase1→phase2完整作业状态机、真实x265 IDR/P切片码流夹具及看门狗保护的专用真机解码诊断镜像（尚未运行）。P被解析为TRAIL_R、POC 1、切片内负向RPS、temporal MVP、collocated与L0加权预测；参考列表修改及B-slice硬件规划仍显式拒绝；P低层命令、phase-2参考映射、多表面DMA池和DPB绑定runner已实现；runner只在phase-2完成并失效对应槽后提交DPB，真实x265 IDR→P宿主链通过，旧单表面runner入口保持兼容。WPP、双slice/dependent WPP、2×2 tile与四slice tile真实夹具在主机模型中分别规划100/152/84/240条命令并覆盖ARM64构建；P专用双表面诊断已在ARM64构建中贯通60/68条phase-1和80/80写phase-2，但尚无真机 V3D/RPiVid 验收、真实命令执行与HEVC/P帧像素输出，B-slice参考列表/DPB/硬件作业、P专用诊断真机执行、显示重排、媒体缓冲池/作业调度和图形命令编码/ABI仍未完成。 | 在受控overlay验收现有V3D/RPiVid基线、WPP/多slice/tile及P专用双表面诊断，实现显示重排，再完善PU/系数/帧/参考缓冲、媒体API、图形ABI与调度。 |
+| GPU 和视频编解码 | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 完整引擎控制、MMU/cache、render/TFU/CSD 可执行诊断已实现；RPiVid 已加入 DTB 资源校验、只读身份探测、HEVC clock11 所有权/恢复、独占 IRQ130、白名单命令 FIFO、phase-1 启动控制（DMA 预检→PU/系数/CFNUM→最后 CFBASE，按新 active1 代次轮询）、I/P/B CABAC 概率初始化（39字+PROB_BACKUP）、位流 FIFO（直接/bounce、`BFBASE/BFNUM/STOP/start`，四条原子追加）、严格基线 SPS 与显式 RPS 解析、关联 SPS 的 PPS/tile 网格解析、I/P/B-slice头部解析（B支持L1、mvd_l1_zero、dual weighted、collocated列表和初始L0/L1 DPB/硬件消息）、DPB槽位/POC/RPS/L0/L1/collocated状态机、真实x265 P的68条与B的76条phase-1规划、16槽参考phase-2映射、1..16表面DMA池及DPB绑定runner的IDR→P/B门控提交和槽级缓存失效、双表面IDR→P专用诊断镜像（已构建未运行）、60条基线/最多17行WPP/多slice行对齐/dependent WPP/平面tile及tile多slice/dependent tile网格动态命令的可执行phase-1 IDR作业、80写phase-2输出控制、六区DMA工作区、phase1→phase2完整作业状态机、真实x265 IDR/P切片码流夹具及看门狗保护的专用真机解码诊断镜像（尚未运行）。P被解析为TRAIL_R、POC 1、切片内负向RPS、temporal MVP、collocated与L0加权预测；参考列表修改仍显式拒绝；P/B低层命令、phase-2参考映射、多表面DMA池和DPB绑定runner已实现；runner只在phase-2完成并失效对应槽后提交DPB，真实x265 IDR→P→B宿主链通过，旧单表面runner入口保持兼容。WPP、双slice/dependent WPP、2×2 tile与四slice tile真实夹具在主机模型中分别规划100/152/84/240条命令并覆盖ARM64构建；P专用双表面诊断已在ARM64构建中贯通60/68条phase-1和80/80写phase-2，但尚无真机 V3D/RPiVid 验收、真实命令执行与HEVC/P帧像素输出，B专用硬件诊断、P专用诊断真机执行、B显示重排、媒体缓冲池/作业调度和图形命令编码/ABI仍未完成。 | 在受控overlay验收现有V3D/RPiVid基线、WPP/多slice/tile及P专用双表面诊断，实现B显示重排，再完善PU/系数/帧/参考缓冲、媒体API、图形ABI与调度。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -10116,3 +10116,25 @@ P专用875源文件且RPiVid符号268，命令/IDR诊断符号220/267，默认�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-slice-20261222-arm64`。
 DPB/P作业/phase-2仍拒绝B，尚未实现L1列表构造、参考排序和显示重排，真机未执行，
 `hardware_verified=false`；下一步实现B的L1 DPB选择与硬件消息规划。
+
+
+2026-12-22 BCM2711 RPiVid HEVC B DPB与硬件规划：DPB新增初始L0（过去used→未来）与
+L1（未来→过去used）列表，同时检查两列表生成no_backward_prediction，并按B的
+collocated_from_l0从对应列表解析槽和aux；提交校验L1引用，保留RPS参考，非参考
+TRAIL_N B完成后释放输出即可清槽。Linux RPiVid B消息选择type3、L0/L1数量、merge、
+no_backward和collocated位，依次编码L0/L1槽号、完整参考POC及各自权重/偏移，最终
+输出filter/QP；B slice寄存器同时携带L0/L1活动数和mvd_l1_zero。真实133字节x265
+IDR(0)→P(2)→B(1)夹具生成19条消息/76条phase-1命令，phase-2为80写并映射槽0/1
+参考、完整POC=1、槽2 MVBASE及L1 collocated槽1 COLBASE，runner完成事务后提交
+DPB generation。9份新增DPB/job/phase-2/runner反向控制使RPiVid累计202份；完整
+媒体/GPU/配置/冒烟回归通过。五组ARM64 evidence中命令870源文件ELF/raw为
+`0d28f5bea5c3cdaf3f366824632083d6e6df1572f8c7e0d2d0edc018dd85347c` /
+`e6fb2ce6462d8cdd4f24e21c706e4b9bd98410de5add10cdb1c7f23838d82dae`，
+解码875源文件为
+`190641bd0a48bb4f3771e244eaa1b564ae1f1a61a166f41f2e8abd1ae4e25921` /
+`3ff583c152a20270d198b56a117aa77861ec648b303d550301f5eaed192f6d11`；
+P专用875源文件且RPiVid符号273，命令/IDR诊断225/272，默认真机/QEMU各834源文件
+且零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`。
+显示重排、B专用真机诊断和真实B输出仍未实现，`hardware_verified=false`；下一步
+加入按POC输出队列/显示重排并构建三表面IDR→P→B专用诊断。
