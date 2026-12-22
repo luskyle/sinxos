@@ -3323,6 +3323,11 @@ blank以及V4L2/DSI/KMS与其余板载硬件完成。
 回滚或释放遇到漂移/写故障时保留剩余lease、reservation与FAULT，显式重试只
 继续清理。主机新增多路时钟组及4份反向控制，完整clock回归和ARM64强制五API
 ELF零未解析。该层没有consumer、GPIO、电源、持续父源契约或真实DSI时序，
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-group-20261223-arm64`，
+强制ELF/raw SHA-256为
+`26a29a2aa6f105d56942894d56f93b7ab05aff4419c719de38b17cc18320452c` /
+`828515a5f3bb1dcace9cfb82135946f8af01f501edf2aa48629e795c35cf6458`。
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
 2026-12-23 帧缓冲显式blank：按照仓库已固定的firmware mailbox属性文档

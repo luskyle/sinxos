@@ -10673,4 +10673,9 @@ acquire在同一controller reservation下逐路配置，失败逆序回滚并将
 到整组成功；释放/回滚不可确认时保留剩余lease、reservation和FAULT供显式
 重试。单lease、enable及provider替换拒绝组占用期间夹入。三路PWM/GP0/GP1
 主机模型、4份反向控制、完整clock回归和强制五API ARM64 ELF通过；没有真实
-外设、板级DSI时钟provider或示波器验收，`hardware_verified=false`。
+外设、板级DSI时钟provider或示波器验收，证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-cprman-group-20261223-arm64`，
+强制ELF/raw SHA-256为
+`26a29a2aa6f105d56942894d56f93b7ab05aff4419c719de38b17cc18320452c` /
+`828515a5f3bb1dcace9cfb82135946f8af01f501edf2aa48629e795c35cf6458`。
+`hardware_verified=false`。
