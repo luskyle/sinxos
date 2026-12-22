@@ -18,6 +18,7 @@ hvs_session_binary="$(mktemp)"
 pixelvalve_binary="$(mktemp)"
 pixelvalve_events_binary="$(mktemp)"
 pixelvalve_irq_binary="$(mktemp)"
+raspi4b_pixelvalve_irq_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -48,6 +49,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${pixelvalve_binary}" \
   "${pixelvalve_events_binary}" \
   "${pixelvalve_irq_binary}" \
+  "${raspi4b_pixelvalve_irq_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -167,6 +169,13 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_pixelvalve_events.c" \
   -o "${pixelvalve_irq_binary}"
 "${pixelvalve_irq_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_pixelvalve_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pixelvalve_irq.c" \
+  -o "${raspi4b_pixelvalve_irq_binary}"
+"${raspi4b_pixelvalve_irq_binary}"
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${pixelvalve_fixture}" "${root}/tests/video/pixelvalve_fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -2078,6 +2087,74 @@ for name, (old, new) in pvirq_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'PV IRQ mutation was not rejected: {name}')
 print(f'PixelValve IRQ reverse controls rejected: {len(pvirq_mutations)}')
+
+raspi4b_pvirq_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_pixelvalve_irq.c'
+).read_text()
+raspi4b_pvirq_mutations = {
+    'accept-unlisted-pixelvalve-gic-irq': (
+        'return irq == 141u || irq == 142u || irq == 133u || irq == 138u;',
+        '(void)irq;\n  return true;',
+    ),
+    'accept-null-pixelvalve-handler': (
+        'static int pv_irq_gic_attach(void *context, unsigned int irq, xcpt_t handler,\n'
+        '                             void *argument)\n'
+        '{\n'
+        '  (void)context;\n'
+        '  if (!pv_irq_number(irq) || handler == NULL)',
+        'static int pv_irq_gic_attach(void *context, unsigned int irq, xcpt_t handler,\n'
+        '                             void *argument)\n'
+        '{\n'
+        '  (void)context;\n'
+        '  if (!pv_irq_number(irq))',
+    ),
+    'accept-mismatched-pixelvalve-events': (
+        '      events->pixelvalve != &session->controller)',
+        '      false)',
+    ),
+    'accept-unsupported-pixelvalve-board-port': (
+        '         session->port < 2u &&',
+        '         true &&',
+    ),
+    'retain-native-pixelvalve-irq-owner-on-close': (
+        '  owner->identity = NULL;\n  owner->ready = false;',
+        '  owner->ready = false;',
+    ),
+    'ignore-native-pixelvalve-gic-detach': (
+        '  return irq_detach_exclusive((int)irq, handler, argument);',
+        '  (void)argument;\n  return 0;',
+    ),
+}
+for name, (old, new) in raspi4b_pvirq_mutations.items():
+    if raspi4b_pvirq_source.count(old) != 1:
+        raise SystemExit(f'missing Pi 4B PV IRQ mutation anchor: {name}')
+    mutated = out / f'raspi4b-pvirq-{name}.c'
+    binary = out / f'raspi4b-pvirq-{name}'
+    mutated.write_text(raspi4b_pvirq_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_pixelvalve_irq.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'Pi 4B PV IRQ mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'Pi 4B PV IRQ mutation was not rejected: {name}')
+print(
+    f'Pi 4B PV IRQ reverse controls rejected: '
+    f'{len(raspi4b_pvirq_mutations)}'
+)
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

@@ -647,6 +647,15 @@ if(CONFIG_RASPI4B_PIXELVALVE)
   target_sources(board PRIVATE src/raspi4b_pixelvalve.c)
 endif()
 
+if(CONFIG_RASPI4B_PIXELVALVE_IRQ)
+  if(NOT CONFIG_RASPI4B_PIXELVALVE OR NOT CONFIG_BCM2711_PIXELVALVE_IRQ OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B PixelValve IRQ requires PV session, generic shared router and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_pixelvalve_irq.c)
+endif()
+
 if(CONFIG_RASPI4B_HVS)
   if(NOT CONFIG_RASPI4B_HVS_RESOURCES OR NOT CONFIG_BCM2711_HVS OR
      NOT CONFIG_RASPI4B_FIRMWARE OR NOT CONFIG_FIRMWARE_CLOCK OR

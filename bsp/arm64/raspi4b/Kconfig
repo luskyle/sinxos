@@ -287,6 +287,19 @@ config RASPI4B_PIXELVALVE
 	  reject interrupt context. No clock, power, IRQ, HVS channel or boot call
 	  is supplied.
 
+config RASPI4B_PIXELVALVE_IRQ
+	bool "Bind Pi 4B PixelValves to the native shared GIC router"
+	depends on RASPI4B_PIXELVALVE && BCM2711_PIXELVALVE_IRQ
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Connect the generic PV IRQ router to exact exclusive GIC attach/detach
+	  and enable/disable operations. Attach accepts only a ready PV0/PV1 board
+	  session whose event core targets the same controller. No clock, display
+	  start or boot action is performed; PV1 still requires explicit proof that
+	  the unbound PV4 companion on shared IRQ142 is quiet before enable.
+
 config RASPI4B_DSI_NATIVE
 	bool "Bind validated Pi 4B DSI resources to direct MMIO"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI
