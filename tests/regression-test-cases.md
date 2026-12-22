@@ -822,3 +822,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-040 | A/H | 单-slice无WPP/tile IDR按Pi Linux RPiVid布局将对角线扫描还原为栅格并展开16×16/32×32/DC，生成0x2000起1016条缩放因子寄存器写，位于PPS后和SLICESTART前；验证uniform矩阵与DC边界。P/B、WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
 | RPIVID-041 | A/H | 单-slice无WPP/tile P/B复用缩放栅格还原、16/32/DC展开和1016条寄存器写，PPS后SLICESTART前插入；P双参考作业76→1092条。WPP/tile及多slice仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
 | RPIVID-042 | A/H | 单-slice IDR tile与WPP路径在SPS/PPS后插入1016条缩放写，单tile/单行命令计数1076；P/B WPP/tile和多slice图片仍拒绝缩放，真机未验收，`hardware_verified=false`。 |
+| RPIVID-043 | A/H | IDR WPP/tile多slice仅在首片PPS后注入一次1016条缩放写，后续片不重复；容量与命令计数同步增加，两片WPP作业152→1168条。P/B WPP/tile仍拒绝缩放，真机未验收，`hardware_verified=false`。 |

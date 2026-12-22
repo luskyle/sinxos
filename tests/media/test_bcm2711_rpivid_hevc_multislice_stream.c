@@ -101,7 +101,7 @@ static uint32_t command_value(const uint8_t *data, unsigned int index)
 
 int main(int argc, char **argv)
 {
-  static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t commands[2048];
+  static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t commands[16384];
   static _Alignas(BCM2711_RPIVID_COMMAND_ALIGNMENT) uint8_t small[512];
   static _Alignas(BCM2711_RPIVID_BITSTREAM_ALIGNMENT) uint8_t bounce_data[128];
   static const struct bcm2711_rpivid_command_ops_s ops = { .flush = fake_flush };
@@ -257,6 +257,18 @@ int main(int argc, char **argv)
                                        &output, &aux, &phase2) == 0);
   assert(phase2.count == 80 && phase2.num_rows == 4);
   assert(bcm2711_rpivid_command_reset(&command) == 0);
+
+  sps.scaling_list_enabled = true;
+  memset(&sps.scaling_list, 20, sizeof(sps.scaling_list));
+  pps.scaling_list = sps.scaling_list;
+  assert(bcm2711_rpivid_hevc_picture_command_count(
+           &sps, &pps, packets, slice_count) == 1168 &&
+         bcm2711_rpivid_hevc_picture_append(
+           &command, NULL, &sps, &pps, packets, slice_count, &plan) == 0 &&
+         command.count == 1168 &&
+         plan.commands == 1168);
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  sps.scaling_list_enabled = false;
 
   slices[1].slice_segment_address = 9;
   assert(bcm2711_rpivid_hevc_picture_command_count(

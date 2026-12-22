@@ -2562,6 +2562,11 @@ BCM2711 RPiVid单-slice IDR tile/WPP缩放命令回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_job.c`验证tile与WPP路径均在PPS后注入缩放命令，单tile/
 单行作业计数为1076；多slice图片及P/B WPP/tile仍拒绝缩放，真机未验收。
 
+BCM2711 RPiVid IDR多slice缩放命令回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_multislice_stream.c`验证两片WPP缩放作业152→1168条，
+仅首片写缩放寄存器；tile多slice复用同一路径。P/B的WPP/tile仍拒绝缩放，真机
+未验收。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在
