@@ -34,6 +34,7 @@
 #  include "sinxos/arch/arch.h"
 #endif
 #if defined(CONFIG_DEVICE_TREE) || defined(CONFIG_RASPI4B_TIMER_SELFTEST) || \
+    defined(CONFIG_RASPI4B_SMP_SELFTEST) || \
     defined(CONFIG_RASPI4B_GPIO_SELFTEST) || defined(CONFIG_RASPI4B_EMMC2_SELFTEST) || \
     defined(CONFIG_RASPI4B_GENET_SELFTEST) || defined(CONFIG_RASPI4B_SD_READONLY) || \
     defined(CONFIG_RASPI4B_EL2_SELFTEST) || defined(CONFIG_RASPI4B_EXCEPTION_SELFTEST)
@@ -122,6 +123,9 @@ int raspi4b_task_args_failure_selftest(int *observed_errno,
                                        int *used_before, int *used_after);
 int raspi4b_task_input_selftest(void);
 #  endif
+#endif
+#ifdef CONFIG_RASPI4B_SMP_SELFTEST
+#  include "raspi4b_smp_test.h"
 #endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
@@ -2758,6 +2762,28 @@ int sinxos_shell_main(int argc, char *argv[])
         raspi4b_console_error("format task arguments self-test result", -EIO);
       }
 #  endif
+  }
+#endif
+#ifdef CONFIG_RASPI4B_SMP_SELFTEST
+  {
+    struct raspi4b_smp_test_result_s result;
+    char line[160];
+    int test_ret = raspi4b_smp_selftest(&result);
+    int length = snprintf(line, sizeof(line),
+                          "SMPTEST %s cpus=0x%08x arrived=%u "
+                          "counter=%u iterations=%u ipi_calls=%u "
+                          "ipi_mask=0x%08x error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", result.cpu_mask,
+                          result.arrived, result.counter, result.iterations,
+                          result.ipi_calls, result.ipi_mask, test_ret);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format SMP self-test result", -EIO);
+      }
   }
 #endif
 #ifdef CONFIG_DEVICE_TREE

@@ -491,6 +491,9 @@ void arm64_cpu_enable(void);
 
 #ifdef CONFIG_SMP
 uint64_t arm64_get_mpid(int cpu);
+/* Release a non-PSCI secondary CPU. Platforms using another mechanism
+ * override this hook; the default no-op preserves the historical SEV path. */
+int arm64_chip_release_cpu(int cpu);
 #else
 #  define arm64_get_mpid(cpu) (GET_MPIDR() & MPIDR_ID_MASK)
 #endif /* CONFIG_SMP */

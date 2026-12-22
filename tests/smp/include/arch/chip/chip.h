@@ -1,0 +1,7 @@
+#ifndef __TESTS_SMP_ARCH_CHIP_CHIP_H
+#define __TESTS_SMP_ARCH_CHIP_CHIP_H
+
+#define RASPI4B_SPIN_TABLE_BASE 0x000000d8u
+#define RASPI4B_CPUS            4u
+
+#endif

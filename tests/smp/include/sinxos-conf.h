@@ -1,0 +1,3 @@
+#ifndef __TESTS_SMP_SINXOS_CONF_H
+#define __TESTS_SMP_SINXOS_CONF_H
+#endif

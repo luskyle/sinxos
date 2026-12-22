@@ -29,6 +29,7 @@
 #include "sinxos/stdint.h"
 #include "sinxos/assert.h"
 #include "sinxos/debug.h"
+#include "sinxos/errno.h"
 
 #include "sinxos/arch/arch.h"
 #include "sinxos/sched.h"
@@ -106,6 +107,12 @@ uint64_t *const g_cpu_int_fiq_stacktop[CONFIG_SMP_NCPUS] =
  * Private Functions
  ****************************************************************************/
 
+int __attribute__((weak)) arm64_chip_release_cpu(int cpu_num)
+{
+  (void)cpu_num;
+  return 0;
+}
+
 static void arm64_smp_init_top(void)
 {
   struct tcb_s *tcb = current_task(this_cpu());
@@ -135,7 +142,7 @@ static void arm64_smp_init_top(void)
   sinxos_idle_trampoline();
 }
 
-static void arm64_start_cpu(int cpu_num)
+static int arm64_start_cpu(int cpu_num)
 {
 #ifdef CONFIG_ARM64_PSCI
   uint64_t cpu_mpid = arm64_get_mpid(cpu_num);
@@ -153,11 +160,18 @@ static void arm64_start_cpu(int cpu_num)
     {
       serr("Failed to boot secondary CPU core %d (MPID:%#lx)\n", cpu_num,
            cpu_mpid);
-      return;
+      return -ENODEV;
     }
 #else
+  int ret = arm64_chip_release_cpu(cpu_num);
+  if (ret < 0)
+    {
+      serr("Failed to release secondary CPU core %d: %d\n", cpu_num, ret);
+      return ret;
+    }
   SP_SEV();
 #endif
+  return 0;
 }
 
 /****************************************************************************
@@ -208,9 +222,7 @@ int up_cpu_start(int cpu)
   up_flush_dcache((uintptr_t)address, (uintptr_t)address + sizeof(address));
 #endif
 
-  arm64_start_cpu(cpu);
-
-  return 0;
+  return arm64_start_cpu(cpu);
 }
 
 /* the C entry of secondary cores */

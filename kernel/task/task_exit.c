@@ -30,7 +30,7 @@
 #include "kernel/sched/sched.h"
 
 #ifdef CONFIG_SMP
-#  include "irq/irq.h"
+#  include "kernel/irq/irq.h"
 #endif
 
 #include "kernel/signal/signal.h"

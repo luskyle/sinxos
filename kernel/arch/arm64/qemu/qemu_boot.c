@@ -29,6 +29,8 @@
 #include "sinxos/stdint.h"
 #include "sinxos/assert.h"
 #include "sinxos/debug.h"
+#include "sinxos/errno.h"
+#include "sinxos/arch/arm64/barriers.h"
 
 #include "sinxos/libs/cache.h"
 #include "sinxos/libs/syslog/syslog_rpmsg.h"
@@ -46,6 +48,7 @@
 #include "arm64_internal.h"
 #include "arm64_mmu.h"
 #include "qemu_boot.h"
+#include "qemu_raspi4b_smp.h"
 #include "qemu_serial.h"
 
 #if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_DEVICE_TREE) && \
@@ -160,6 +163,30 @@ int arm64_get_cpuid(uint64_t mpid)
 }
 
 #endif /* CONFIG_SMP */
+
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && defined(CONFIG_SMP) && \
+    !defined(CONFIG_ARM64_PSCI)
+
+int arm64_chip_release_cpu(int cpu)
+{
+  uintptr_t address;
+  int ret;
+
+  ret = qemu_raspi4b_spin_table_slot((uint32_t)cpu, CONFIG_SMP_NCPUS,
+                                     RASPI4B_SPIN_TABLE_BASE, &address);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  volatile uint64_t *release = (volatile uint64_t *)address;
+  *release = (uint64_t)(uintptr_t)__start;
+  up_clean_dcache(address, address + sizeof(*release));
+  ARM64_DSB();
+  return 0;
+}
+
+#endif
 
 /****************************************************************************
  * Name: arm64_el_init

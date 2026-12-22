@@ -49,6 +49,8 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | 选项 | 说明 |
 | --- | --- |
 | `--qemu` | 启用 QEMU 专用配置；生成物不能用于真机 |
+| `--smp` | 启用四核 Pi 4B spin-table 配置；默认仍为单核，输出目录加 `-smp` 后缀 |
+| `--smp-test` | 隐含 `--smp`，在启动 shell 前运行四核调度、定时、自旋锁与 GIC SGI 自检；输出目录再加 `-test` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -141,6 +143,25 @@ DAIF 后屏蔽 IRQ（配置 FIQ 解码时也屏蔽 FIQ），恢复完整 DAIF；
 随机数采集和 DEBUG_MM 配置被明确拒绝，避免丢失旧路径功能。
 证据构建可用 `tests/test_irq_dispatch_boundary.sh BUILD_DIR sinxos`
 检查实际链接；对应默认路径用 `legacy`。
+
+### 四核 SMP 自检
+
+```sh
+./scripts/build_rpi4b_cli.sh --qemu --smp-test
+./tests/test_rpi4b_smp.sh
+```
+
+`--smp` 生成 `_build/raspi4b-qemu-cli-smp/` 或真机配置
+`_build/raspi4b-cli-smp/`，`--smp-test` 再追加 `-test` 后缀。Pi 4B 的四个
+DTB CPU 节点使用 `0xd8/e0/e8/f0` spin-table 槽位；CPU1..3 会等待自己的
+槽位被写入 `__start`。构建门禁拒绝 PSCI、CPU 数不在 2..4、缺少
+`ARCH_HAVE_MULTICPU`/`ARCH_HAVE_TESTSET`/`SPINLOCK`/`IRQCOUNT` 或调度默认值。
+默认单核配置保持不变，QEMU 专用镜像不能用于真机。
+
+回归脚本加载运行时 Pi 4B DTB 启动四核镜像，检查四个任务按 CPU 绑核并
+同时到达屏障、各自从 20 ms 定时休眠返回、共享自旋锁完成 80,000 次计数、
+四个 GIC SGI 回调，以及软件重启后第二轮自检；脚本仍只证明 QEMU 路径，
+真机四核启动和压力仍须单独验收。
 
 ### 精简构建
 

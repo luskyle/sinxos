@@ -425,6 +425,55 @@ for feature in SMP ARCH_MINIMAL_VECTORTABLE ARCH_MINIMAL_VECTORTABLE_DYNAMIC \
   fi
 done
 
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/pi4b-smp-valid.config"
+printf '\nCONFIG_SMP=y\nCONFIG_SMP_NCPUS=4\nCONFIG_SMP_DEFAULT_CPUSET=0xf\nCONFIG_SPINLOCK=y\nCONFIG_IRQCOUNT=y\nCONFIG_ASSERT_PAUSE_CPU_TIMEOUT=2000\n' \
+  >>"${TMP_DIR}/pi4b-smp-valid.config"
+for missing in ARCH_HAVE_MULTICPU ARCH_HAVE_TESTSET SPINLOCK IRQCOUNT \
+  SMP_DEFAULT_CPUSET ASSERT_PAUSE_CPU_TIMEOUT; do
+  cp "${TMP_DIR}/pi4b-smp-valid.config" \
+    "${TMP_DIR}/pi4b-smp-invalid.config"
+  sed -i "/^CONFIG_${missing}=/d" \
+    "${TMP_DIR}/pi4b-smp-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-smp-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-smp-invalid.config" \
+       >"${TMP_DIR}/pi4b-smp-invalid.log" 2>&1 ||
+     ! grep -Fq 'Pi 4B SMP requires spin-table' \
+       "${TMP_DIR}/pi4b-smp-invalid.log"; then
+    printf 'Pi 4B SMP invalid dependency %s was not rejected.\n' \
+      "${missing}" >&2
+    cat "${TMP_DIR}/pi4b-smp-invalid.log" >&2
+    exit 1
+  fi
+done
+
+for variant in NCPUS_LOW NCPUS_HIGH PSCI; do
+  cp "${TMP_DIR}/pi4b-smp-valid.config" \
+    "${TMP_DIR}/pi4b-smp-variant.config"
+  case "${variant}" in
+    NCPUS_LOW)
+      sed -i 's/^CONFIG_SMP_NCPUS=4$/CONFIG_SMP_NCPUS=1/' \
+        "${TMP_DIR}/pi4b-smp-variant.config" ;;
+    NCPUS_HIGH)
+      sed -i 's/^CONFIG_SMP_NCPUS=4$/CONFIG_SMP_NCPUS=5/' \
+        "${TMP_DIR}/pi4b-smp-variant.config" ;;
+    PSCI)
+      printf '\nCONFIG_ARM64_PSCI=y\n' \
+        >>"${TMP_DIR}/pi4b-smp-variant.config" ;;
+  esac
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-smp-${variant}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-smp-variant.config" \
+       >"${TMP_DIR}/pi4b-smp-variant.log" 2>&1 ||
+     ! grep -Fq 'Pi 4B SMP requires spin-table' \
+       "${TMP_DIR}/pi4b-smp-variant.log"; then
+    printf 'Pi 4B SMP invalid variant %s was not rejected.\n' "${variant}" >&2
+    cat "${TMP_DIR}/pi4b-smp-variant.log" >&2
+    exit 1
+  fi
+done
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu >"${TMP_DIR}/qemu.log" 2>&1 &
 qemu_pid=$!
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --timer-test >"${TMP_DIR}/timer.log" 2>&1 &
@@ -455,6 +504,21 @@ if ! cmp -s "${TMP_DIR}/original-config" "${TEST_ROOT}/.config" ||
   printf 'Build configurations were not isolated.\n' >&2
   exit 1
 fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --smp-test \
+  >"${TMP_DIR}/smp-test.log" 2>&1
+smp_test_config="${TEST_ROOT}/_build/raspi4b-qemu-cli-smp-test/seen.config"
+for option in CONFIG_SMP=y CONFIG_SMP_NCPUS=4 CONFIG_SPINLOCK=y \
+              CONFIG_IRQCOUNT=y CONFIG_ARCH_HAVE_IRQTRIGGER=y \
+              CONFIG_SMP_DEFAULT_CPUSET=0xf \
+              CONFIG_ASSERT_PAUSE_CPU_TIMEOUT=2000 \
+              CONFIG_RASPI4B_SMP_SELFTEST=y; do
+  if ! grep -Fxq "${option}" "${smp_test_config}" ||
+     grep -Fxq "${option}" "${qemu_config}"; then
+    printf 'SMP self-test dependency not isolated: %s\n' "${option}" >&2
+    exit 1
+  fi
+done
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1

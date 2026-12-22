@@ -33,6 +33,8 @@ config ARCH_CHIP_QEMU_RASPI4B
 	bool "QEMU Raspberry Pi 4B (Cortex-A72, GICv2)"
 	select ARCH_CORTEX_A72
 	select ARMV8A_HAVE_GICv2
+	select ARCH_HAVE_MULTICPU
+	select ARCH_HAVE_IRQTRIGGER
 
 config ARCH_CHIP_QEMU_UNKNOWN
 	bool "Qemu 虚拟处理器 (未知 CPU)"

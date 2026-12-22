@@ -147,6 +147,33 @@ real_start:
 
     /* Wait until cpu0 notify */
 
+#if defined(CONFIG_ARCH_CHIP_QEMU_RASPI4B) && \
+    !defined(CONFIG_ARM64_PSCI)
+    /* Some firmware, including QEMU's Raspberry Pi 4B model, starts all
+     * CPUs at the kernel entry instead of holding them in a bootloader
+     * spin-table loop.  Use the DTB spin-table slots as the single release
+     * protocol for both boot models.  Firmware that already jumped here
+     * after observing a release value sees the matching value immediately.
+     */
+
+    cmp    x1, #RASPI4B_CPUS
+    b.hs   fail
+    ldr    x2, =CONFIG_SMP_NCPUS
+    cmp    x1, x2
+    b.hs   fail
+    ldr    x2, =RASPI4B_SPIN_TABLE_BASE
+    add    x2, x2, x1, lsl #3
+    ldr    x3, =__start
+spin_table_wait:
+    ldr    x4, [x2]
+    cmp    x4, x3
+    b.eq   spin_table_released
+    wfe
+    b      spin_table_wait
+
+spin_table_released:
+#endif
+
 #ifdef CONFIG_ARM64_SMP_BUSY_WAIT
     ldr    x2, =CONFIG_ARM64_SMP_BUSY_WAIT_FLAG_ADDR
 1:
@@ -155,15 +182,15 @@ real_start:
     beq    1b
 #endif
 
-    /* we can now load our stack pointer value and move on */
+    /* Load the top of this CPU's idle stack and move on.
+     *
+     * g_cpu_idlestackalloc is an array of per-CPU stack allocations.  Stacks
+     * grow downward, so CPU n's initial stack pointer is the end of its
+     * allocation, not the beginning.
+     */
 
     ldr    x24, =g_cpu_idlestackalloc
-
-    /* g_cpu_idlestackalloc represents a continuous
-     * stack space allocated for CPUs from 0 to n.
-     * the stack top address for each CPU based on
-     * its index,x24 is the top of the stack for CPUs 0 to n.
-     */
+    add    x24, x24, #(SMP_STACK_SIZE)
 1:
     sub    x1, x1, #1
     add    x24, x24, #(SMP_STACK_SIZE)
@@ -175,6 +202,7 @@ real_start:
      * monitoring logic
      */
 
+    sub    x24, x24, #(SMP_STACK_SIZE)
     ldr    w1, =SMP_STACK_WORDS
     ldr    w2, =STACK_COLOR
 
@@ -183,6 +211,8 @@ real_start:
     str    w2, [x24], #4
     cmp    w1, #0
     bne    .loop
+
+    add    x24, x24, #(SMP_STACK_SIZE)
 #  endif
 
     /* Initialize percpu reg tpidr_el1 */

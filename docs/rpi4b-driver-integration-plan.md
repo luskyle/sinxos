@@ -1946,3 +1946,23 @@ guard-only boot互斥，无电压/风扇/冷却器控制。新增11份反向控�
 普通ELF实际包含完整boardinit→策略→guard/CPU链，编入909个唯一源文件，
 两ELF `nm -u`为空。尚无真机升温降频、电压/功耗、冷却器或长期验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 四核 spin-table 启动：默认单核配置不变，`--smp` 选择四个 CPU，
+`--smp-test` 启用四核自检。Pi 4B 运行时 DTB 的 `cpu@0..cpu@3` spin-table
+槽位为 `0xd8/e0/e8/f0`，CPU1..3 从各自槽位等待到 `__start` 后进入公共启动；
+这兼容固件先停放和 QEMU 同时启动全部 CPU 两种模型。公共 ARM64 启动修正
+次级核空闲栈顶，平台释放钩子返回错误并由 `up_cpu_start` 传播，Pi 4B 门禁
+检查 SMP 配置能力、2..4 核上限及拒绝 PSCI。
+
+主机测试核对 CPU1..3 的精确 `0xe0/0xe8/0xf0` 地址、CPU0/越界、配置边界、
+空/未对齐/溢出输入不改槽位，并通过两份源码突变反向控制。QEMU 四核自检
+让四任务同时到达绑核屏障，各自从 20 ms 定时休眠返回，完成 80,000 次共享
+自旋锁计数，并对四核各发送一次 GIC SGI；随后软件重启重复整套自检通过。
+正常四核 QEMU shell 冒烟、真机配置 ARM64 链接和默认单核 QEMU 冒烟也通过。
+证据构建 847 个唯一源文件、两个 ELF 的 `nm -u` 均为空；详见
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-qemu-smp-20261222-arm64`。
+
+真机四核仍须在已有恢复方案的 Pi 4B 上验收：核对固件读取槽位、四核启动
+日志/调度、逐核 Generic Timer 与 GIC SGI、并发自旋锁/缓存一致性、内存压力、
+长时间运行和复位恢复。当前只能声明软件实现、主机测试和 QEMU 四核通过，
+`hardware_verified=false`，全部 20 类硬件目标仍未完成。

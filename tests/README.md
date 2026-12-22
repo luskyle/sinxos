@@ -17,7 +17,7 @@ QEMU 测试通过不代表真机行为、实际电气连接或断电恢复已经
 
 构建依赖 CMake、Ninja 和 `aarch64-none-elf` 交叉工具链，选项和输出目录见
 [构建说明](../scripts/README.md#构建-cli)。测试还需要 Bash、Python 3、
-支持 `raspi4b` 的 `qemu-system-aarch64`、`dtc`、`fdtput` 和常用 GNU
+支持 `raspi4b` 的 `qemu-system-aarch64`、`dtc`、`fdtget`、`fdtput` 和常用 GNU
 命令行工具。`dtinfo` 测试需要主机 GCC 的地址及未定义行为 sanitizer，
 以及 `aarch64-none-elf-nm`。镜像和 FAT 测试需要 `dosfstools`、
 `mtools`；Python 测试还使用 `mdir`。
@@ -384,6 +384,7 @@ CRC32 是非密码学校验，不能称为 SHA-256 验证。成功后新 FAT CLI
 ```sh
 ./scripts/build_rpi4b_cli.sh
 ./scripts/build_rpi4b_cli.sh --qemu
+./scripts/build_rpi4b_cli.sh --qemu --smp-test
 ./tests/test_rpi4b_build_config.sh
 ./tests/test_rpi4b_cmake_discovery.sh
 ./tests/test_rpi4b_boot_failure.sh
@@ -399,6 +400,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 ./tests/test_rpi4b_dtinfo.sh
 ./tests/test_rpi4b_console_dtb.sh
 ./tests/test_rpi4b_reboot.sh
+./tests/test_rpi4b_smp.sh
 ```
 
 | 脚本 | 检查内容 |
@@ -408,6 +410,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `test_rpi4b_boot_failure.sh` | 在四个隔离目录构建关闭调试断言的镜像，运行八个 QEMU 场景：普通/包装健康对照、两种任务创建失败、周期 tick IRQ 注册失败、TMPFS 根挂载失败、`/dev` 创建失败、控制台注册失败。包装健康对照含前置非零初始化数据，覆盖早期 BSS 地址重定位。检查注入标记、错误原因及实际启动状态，退出清理夹具。不访问实体设备。 |
 | `irq/run_gicv2_decode_tests.sh` | 主机模拟 GICv2 寄存器，验证 IRQ/FIQ 对特殊 ID 1020–1023 不分发、不写 EOI/停用；普通 SGI 保留完整确认值和两种 EOI 模式顺序。不是物理特殊中断注入。 |
 | `irq/run_gicv2_dist_tests.sh` | 主机寄存器桩与 UBSan 测试真实 GICv2 分发器实现：检查优先级、SPI 亲和性及 SGI 边界，单核/SMP 与安全/非安全分支，最高位掩码及加锁；双线程模拟相邻优先级并发更新。 |
+| `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -420,6 +423,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `test_rpi4b_dtinfo_inputs.sh` | 主机夹具分别检查显式 QEMU ELF、真机 ELF 和真实 DTB 缺失时打印所选路径并报错，不启动 QEMU。 |
 | `test_rpi4b_console_dtb.sh` | UART 地址转换、串口交互、缺失或无效设备树等场景。 |
 | `test_rpi4b_reboot.sh` | 无效看门狗配置的拒绝，以及 QEMU 重启后重新进入 shell。 |
+| `test_rpi4b_smp.sh` | 以运行时 Pi 4B DTB 启动四核 QEMU 自检镜像，核对四核绑核屏障、逐核 20 ms 定时唤醒、共享自旋锁 80,000 次计数、四个 GIC SGI、正常重启和重启后再次全部自检；不访问实体卡。 |
 
 日常 shell 功能也可通过 `./scripts/run_rpi4b_cli.sh --smoke` 检查；
 这是运行工具的一个模式，不是单独的测试脚本。
@@ -3092,3 +3096,20 @@ guard→CPU注销顺序。启用`RASPI4B_THERMAL_FREQUENCY_BOOT`的普通ARM64�
 实际包含boardinit→组合策略→guard/CPU调用链，编入909个唯一源文件，普通与
 强制API ELF无未解析符号；新增11份反向控制全部编译成功并由断言拒绝。
 尚无真实升温降频、电压/功耗或长期验收，`hardware_verified=false`。
+
+四核 spin-table 与 SMP 回归（2026-12-22）：`tests/smp/run_tests.sh`直接编译
+真实`qemu_raspi4b_smp.c`，验证运行时 DTB 对应的 CPU1..3 槽位
+`0xe0/0xe8/0xf0`，并覆盖 CPU0、CPU4、配置边界、空指针、未对齐和地址溢出；
+错误调用不改槽位，零偏移/放宽配置边界的源码突变均编译成功后由断言拒绝。
+
+启用 `RASPI4B_SMP_SELFTEST` 的 ARM64 QEMU 镜像让四个任务绑核并在屏障会合，
+每核执行 20 ms 休眠后返回，在同一个 `spin_lock_irqsave` 上完成 80,000 次
+增量，再由 `nxsched_smp_call` 向四核各投递一次 GIC SGI。输出
+`SMPTEST PASS cpus=0x0000000f arrived=4 counter=80000 iterations=20000 ipi_calls=4 ipi_mask=0x0000000f error=0`；
+`tests/test_rpi4b_smp.sh` 执行软件重启并再次核对同一输出、两次 shell 就绪
+和两次 `uptime`。正常四核 QEMU shell 冒烟、真机配置 ARM64 链接和默认单核
+QEMU 冒烟也通过；证据构建编入 847 个唯一源文件，QEMU/真机配置 ELF 均无
+未解析符号。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-qemu-smp-20261222-arm64`。
+尚无树莓派 4B 真机四核启动、真实固件释放、缓存一致性/GIC/定时器压力或
+保护模式验收，`hardware_verified=false`。

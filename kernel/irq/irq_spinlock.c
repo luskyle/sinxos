@@ -30,15 +30,7 @@
 #include "sinxos/assert.h"
 #include "sinxos/sys/types.h"
 
-#if CONFIG_ARCH_X86_64
-#include "sinxos/arch/x86_64/include/irq.h"
-#elif CONFIG_ARCH_X86
-#include "sinxos/arch/x86/include/irq.h"
-#elif CONFIG_ARCH_ARM64
-#include "sinxos/arch/arm64/include/irq.h"
-#elif CONFIG_ARCH_ARM
-#include "sinxos/arch/arm/include/irq.h"
-#endif
+#include "sinxos/arch/irq.h"
 
 #include "kernel/sched/sched.h"
 

@@ -36,15 +36,7 @@
 
 #include "sinxos/arch/irq.h"
 
-#if CONFIG_ARCH_X86_64
-#include "sinxos/arch/x86_64/include/arch.h"
-#elif CONFIG_ARCH_X86
-#include "sinxos/arch/x86/include/arch.h"
-#elif CONFIG_ARCH_ARM64
-#include "sinxos/arch/arm64/include/arch.h"
-#elif CONFIG_ARCH_ARM
-#include "sinxos/arch/arm/include/arch.h"
-#endif
+#include "sinxos/arch/arch.h"
 
 #include "kernel/clock/clock.h"
 

@@ -172,6 +172,17 @@ if(CONFIG_ARCH_BOARD_QEMU_RASPI4B)
             "${SINXOS_ARCH_INCLUDE_ROOT}/arch/syscall.h"
         )
     endif()
+    if(CONFIG_SPINLOCK)
+        if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/arch/spinlock.h")
+            if(IS_SYMLINK "${SINXOS_ARCH_INCLUDE_ROOT}/arch/spinlock.h")
+                file(REMOVE "${SINXOS_ARCH_INCLUDE_ROOT}/arch/spinlock.h")
+            endif()
+            sinxos_create_symlink(
+                "${CMAKE_SOURCE_DIR}/sinxos/arch/arm64/spinlock.h"
+                "${SINXOS_ARCH_INCLUDE_ROOT}/arch/spinlock.h"
+            )
+        endif()
+    endif()
     if(NOT EXISTS "${SINXOS_ARCH_INCLUDE_ROOT}/sinxos/board.h")
         sinxos_create_symlink(
             "${CMAKE_SOURCE_DIR}/sinxos/libs/board.h"
@@ -186,6 +197,16 @@ endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/kernel)
 add_subdirectory(${CMAKE_SOURCE_DIR}/libs)
 add_subdirectory(${CMAKE_SOURCE_DIR}/drivers)
+
+if(CONFIG_ARCH_BOARD_QEMU_RASPI4B AND CONFIG_SMP)
+    if(NOT CONFIG_ARCH_HAVE_MULTICPU OR NOT CONFIG_ARCH_HAVE_TESTSET OR
+       NOT CONFIG_SPINLOCK OR NOT CONFIG_IRQCOUNT OR
+       CONFIG_SMP_NCPUS LESS 2 OR CONFIG_SMP_NCPUS GREATER 4 OR
+       CONFIG_ARM64_PSCI OR NOT DEFINED CONFIG_SMP_DEFAULT_CPUSET OR
+       NOT DEFINED CONFIG_ASSERT_PAUSE_CPU_TIMEOUT)
+        message(FATAL_ERROR "Pi 4B SMP requires spin-table, ARCH_HAVE_MULTICPU, ARCH_HAVE_TESTSET, SPINLOCK, IRQCOUNT, scheduler defaults and two to four CPUs")
+    endif()
+endif()
 
 if(SINXOS_PERIODIC_TICKS STREQUAL "legacy")
     if(NOT CONFIG_ARCH_BOARD_QEMU_RASPI4B)

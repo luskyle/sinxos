@@ -169,6 +169,15 @@ config RASPI4B_TIMER_SELFTEST
 	  before starting the shell. The FIFO test requires CONFIG_RR_INTERVAL=0.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_SMP_SELFTEST
+	bool "Run the Raspberry Pi 4B four-core SMP self-test"
+	depends on SMP && SMP_NCPUS=4
+	default n
+	---help---
+	  Run all four CPUs together, verify per-CPU scheduling and timer
+	  wakeups, contend on a shared spinlock, and exercise GIC SGI delivery.
+	  Intended for dedicated test images, not normal boot images.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

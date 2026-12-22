@@ -2,9 +2,9 @@
 
 ## 1. 使用范围和规则
 
-本清单以 Raspberry Pi 4B 单核、flat、串口 CLI 为当前目标，覆盖主机
-工具、QEMU、真实硬件和后续内核重构。**本文件是测试要求，不表示所有
-用例已经自动化或通过。** 其他架构、SMP、USB、网络等只有在相应能力
+本清单以 Raspberry Pi 4B flat、串口 CLI 为当前目标，默认单核并增加
+可选四核 SMP，覆盖主机工具、QEMU、真实硬件和后续内核重构。**本文件是测试要求，不表示所有
+用例已经自动化或通过。** 其他架构、USB、网络等只有在相应能力
 纳入支持范围后才适用，不能因为源码存在就报告通过。
 
 ### 用例标记
@@ -767,3 +767,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | BT-070 | A/H | GATT_SERVER新增可选应用授权回调，收到opcode/handle/安全级/密钥长度，0允许、负值返回Insufficient Authorization、正值锁存FAULT；覆盖Read/Blob/Write/Command/Prepare/Execute且失败不提交。回调仅静默时可安装/清除，重入写API返回EBUSY；ACL输入先暂存，回调在transport读取返回后执行。新增15份控制使GATT累计86份反向控制，完整蓝牙回归及真实BSP ARM64库/普通ELF/镜像/强制八API组合ELF通过，归档1077构建文件/清单/3符号链接，`hardware_verified=false`。尚无内置同意策略、多连接隔离、签名写或真机GATT安全验收。 |
 | THERMAL-002 | A/H | 默认关闭BCM2711_THERMAL_MONITOR复制已验证AVS传感器与警告/严重进入/清除阈值、周期和1..16连续故障上限；poll每个到期点最多采样一次，支持uint64回绕和大间隔重排。警告/严重独立迟滞，严重解除可回警告/正常；成功才发布温度/级别并清故障，连续失败锁存FAULT且不再读取，recover仅从FAULT立即重采样并丢弃旧值。31份反向控制、完整thermal回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制五API ELF通过，归档1080构建文件/清单/3符号链接；无板级worker/告警/冷却/CPU降频或真机连续验收。 |
 | THERMAL-003 | A/H | 默认关闭RASPI4B_THERMAL_WORKER组合已验证AVS快照、监控器和独立work queue；start首采样并周期重排，poll后回调状态/动作跳过WAIT，回调内stop和外部同步cancel安全收敛，取消/重排/free失败保留FAILED，监控FAULT仅显式recover恢复。板级getter仅返回已注册传感器快照。27份反向控制、完整thermal回归、Pi 4B配置隔离及真实BSP ARM64库/普通ELF/镜像/强制六API ELF通过，归档1082构建文件/清单/3符号链接，`hardware_verified=false`。尚无boot启动、告警/降频/冷却执行器或真机连续验收。 |
+| SMP-001 | A/H | 默认关闭的`--smp`按运行时Pi 4B DTB `0xd8/e0/e8/f0`槽位释放CPU1..3，公共ARM64启动修正每核空闲栈顶并在释放前执行缓存维护/屏障。主机测试核对精确槽位、CPU0/越界/配置边界/空指针/未对齐/溢出不改输出，两份源码突变反向控制编译后被断言拒绝；`--qemu --smp-test`让四核绑核任务同时到达屏障、各完成20 ms定时唤醒、80,000次共享自旋锁计数及四个GIC SGI回调，输出`SMPTEST PASS cpus=0000000f ... error=0`，软件重启后再次通过；正常四核QEMU shell冒烟、真机配置ARM64构建和默认单核QEMU冒烟通过。仍需Pi 4B真机四核启动、真实固件交接、缓存/MMU/GIC/定时器压力、内存压力和保护模式验收，`hardware_verified=false`。 |
