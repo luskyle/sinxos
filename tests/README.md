@@ -3909,3 +3909,5 @@ ELF/raw SHA-256为
 真机仍未验收，`hardware_verified=false`。
 
 RPiVid只读设备镜像构建隔离（2026-12-23）：`--rpivid-dev`镜像包含`bcm2711_rpivid_dev_register/unregister`、`/dev/rpivid0`和零未解析符号；QEMU拒绝该配置。真机未验收。
+
+BCM2711 I2C启动镜像回归（2026-12-23）：`--i2c-boot`启用I2C master/node/boot、CPRMAN、firmware与pinctrl；ARM64镜像含`raspi4b_i2c_boot_start`和`i2c_register`且零未解析符号，QEMU拒绝。真机未验收。

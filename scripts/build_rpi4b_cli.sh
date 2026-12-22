@@ -180,6 +180,7 @@ RPIVID_TILE_DECODE_TEST=0
 RPIVID_P_DECODE_TEST=0
 RPIVID_B_DECODE_TEST=0
 RPIVID_DEV=0
+I2C_BOOT=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -230,6 +231,7 @@ while [[ $# -gt 0 ]]; do
     --rpivid-p-decode-test) RPIVID_TEST=1; RPIVID_P_DECODE_TEST=1; shift ;;
     --rpivid-b-decode-test) RPIVID_TEST=1; RPIVID_B_DECODE_TEST=1; shift ;;
     --rpivid-dev) RPIVID_TEST=1; RPIVID_DEV=1; shift ;;
+    --i2c-boot) I2C_BOOT=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -466,6 +468,10 @@ fi
 if [[ "${RPIVID_TEST}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf '%s\n' '--rpivid-test is only supported on real hardware.' >&2
   exit 2
+fi
+if [[ "${I2C_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'I2C boot registration is not available in QEMU builds.\n' >&2
+  exit 1
 fi
 
 for tool in cmake ninja flock aarch64-none-elf-gcc aarch64-none-elf-g++ \
@@ -988,6 +994,27 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
                    "CONFIG_RASPI4B_RPIVID_DEVICE=y"
                    "CONFIG_RASPI4B_RPIVID_DEVICE_SELFTEST=y")
   fi
+fi
+if [[ "${I2C_BOOT}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-i2c-boot"
+  CONFIG_LINES+=("CONFIG_I2C_DRIVER=y"
+                 "CONFIG_BCM2711_BSC=y"
+                 "CONFIG_BCM2711_BSC_MASTER=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_I2C_RESOURCES=y"
+                 "CONFIG_RASPI4B_I2C_BUS=y"
+                 "CONFIG_RASPI4B_I2C_BOARD=y"
+                 "CONFIG_RASPI4B_I2C_NODE=y"
+                 "CONFIG_RASPI4B_I2C_BOOT=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${WATCHDOG_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-watchdog"

@@ -2277,6 +2277,13 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 I2C启动镜像：新增`--i2c-boot`，启用BSC master、pinctrl、
+CPRMAN、firmware与I2C board/node/boot，ARM64镜像包含`raspi4b_i2c_boot_start`和
+`i2c_register`且零未解析符号；B证据ELF/raw为
+`566dfd61a2b25fa43927ec66eb2f274487bc85d34f9b0c24c12876ba390507bd` /
+`02dbcac4cdf06236bf424134f0525206fee70c6fd1fd804f27e72f44d82f117e`。
+配置隔离确认QEMU拒绝，真机未验收。
+
 2026-12-23 BCM2711 RPiVid IDR/RASL状态修正：仅BLA16–18和带重置CRA设置RASL
 输出抑制，IDR重置不再遗留错误抑制标志；定向DPB用例确认IDR后的
 `suppress_rasl_output=false`。真机未验收。
