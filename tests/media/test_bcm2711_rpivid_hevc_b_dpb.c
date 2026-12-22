@@ -115,6 +115,7 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_slice_s lt16;
   struct bcm2711_rpivid_hevc_slice_s lt17;
   struct bcm2711_rpivid_hevc_slice_s lt18;
+  struct bcm2711_rpivid_hevc_slice_s next;
   struct bcm2711_rpivid_hevc_dpb_config_s config;
   struct bcm2711_rpivid_hevc_dpb_s dpb;
   struct bcm2711_rpivid_hevc_dpb_plan_s plan;
@@ -509,6 +510,40 @@ int main(int argc, char **argv)
            &command, &bounce, &dpb, &sps, &pps, &lt18, p_nal->data, 0,
            &job_dpb_plan, &job_plan) == 0 && job_plan.commands == 1092 &&
          command.count == 1092);
+  bcm2711_rpivid_hevc_dpb_close(&dpb);
+
+  sps.log2_max_pic_order_cnt_lsb = 16u;
+  memset(&config, 0, sizeof(config));
+  config.surface_count = 1;
+  config.surface[0].address = UINT64_C(0x01000000);
+  config.surface[0].size = 12288;
+  config.surface[0].aux_address = UINT64_C(0x01800000);
+  config.surface[0].aux_size = 256;
+  memset(&dpb, 0, sizeof(dpb));
+  assert(bcm2711_rpivid_hevc_dpb_initialize(&dpb, &config) == 0 &&
+         bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &idr, &plan) == 0 &&
+         plan.current_poc == 0 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0);
+  next = idr;
+  next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_TRAIL_N;
+  next.slice_type = 2u;
+  next.slice_temporal_mvp_enabled = false;
+  next.pic_order_cnt_lsb = 30000u;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next, &plan) == 0 &&
+         plan.current_poc == 30000 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0);
+  next.pic_order_cnt_lsb = 60000u;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next, &plan) == 0 &&
+         plan.current_poc == 60000 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0);
+  next.pic_order_cnt_lsb = 10u;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next, &plan) == 0 &&
+         plan.current_poc == 65546 &&
+         bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
+         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }
