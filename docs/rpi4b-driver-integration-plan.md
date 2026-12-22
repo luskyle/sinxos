@@ -3443,3 +3443,10 @@ provider继续停视频和恢复电源。模型覆盖DSI0/1、错误/超时分�
 反向控制全部被拒绝。完整video回归、`--dsi` ARM64 867对象镜像及强制49 API
 ELF零未解析，默认镜像无DSI IRQ入口；仍缺真实GIC132/140、实际MIPI错误、
 具体面板接线/响应或像素验收，`hardware_verified=false`，20类目标未完成。
+
+DSI错误中断阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-irq-20261223-arm64`，强制ELF/raw SHA-256为
+`68f1ab2f6c79ae78f8da3375111ccb1bc4c76c4f39a2d9ccda94a6e32725e3c6` /
+`13c7bb305d6cce6583d104f9dbad06633761733dfb8b537ee167fc611c371e6c`；
+证据含完整video回归、11份新反向控制、867构建步骤、49 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。

@@ -10772,3 +10772,10 @@ ISR只确认实际出现且被拥有的位并复查，随后禁用GIC、记录pe
 显式恢复链清理。11份源码反向控制被拒绝，完整video回归、`--dsi` 867对象
 ARM64镜像及强制49 API ELF通过，默认镜像无IRQ入口。尚无真实GIC132/140、
 MIPI错误、具体面板接线或像素验收，`hardware_verified=false`，20类目标保持。
+
+DSI错误中断阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-irq-20261223-arm64`，强制ELF/raw SHA-256为
+`68f1ab2f6c79ae78f8da3375111ccb1bc4c76c4f39a2d9ccda94a6e32725e3c6` /
+`13c7bb305d6cce6583d104f9dbad06633761733dfb8b537ee167fc611c371e6c`；
+证据含完整video回归、11份新反向控制、867构建步骤、49 API强制ELF及默认/普通镜像隔离，
+`hardware_verified=false`。
