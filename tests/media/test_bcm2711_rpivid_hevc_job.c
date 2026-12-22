@@ -144,6 +144,13 @@ int main(void)
          command_value(g_command, 59) == 1);
   assert(fake.calls == 0);
 
+  slice.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_TRAIL_R;
+  initialize_command(&command, &fake, g_command, sizeof(g_command));
+  assert(bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 && command.count == 60);
+  slice.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_IDR_W_RADL;
+
   sps.bit_depth_luma_minus8 = 2;
   sps.bit_depth_chroma_minus8 = 2;
   initialize_command(&command, &fake, g_command, sizeof(g_command));
@@ -223,7 +230,7 @@ int main(void)
   slice.nal_unit_type = 1;
   assert(bcm2711_rpivid_hevc_idr_job_append(
            &command, NULL, &sps, &pps, &slice, g_slice,
-           UINT64_C(0x00100000), NULL) == -ENOTSUP && command.count == 0);
+           UINT64_C(0x00100000), NULL) == 0 && command.count == 60);
 
   slice.nal_unit_type = 19;
   sps.scaling_list_enabled = true;

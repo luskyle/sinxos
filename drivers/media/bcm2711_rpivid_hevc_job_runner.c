@@ -393,8 +393,7 @@ int bcm2711_rpivid_hevc_job_prepare_frame(
     {
       return ret;
     }
-  idr = slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
-        slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_CRA;
+  idr = slice->slice_type == 2u;
   needed = idr ? bcm2711_rpivid_hevc_idr_command_count(sps, pps) :
            slice->slice_type == 0u ?
              bcm2711_rpivid_hevc_b_command_count(sps, pps, slice) :

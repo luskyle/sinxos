@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid非IDR I图片路由：IDR/I作业入口接受TRAIL_N/TRAIL_R
+I-slice，runner按slice_type=I选择IRAP构造路径，由DPB决定是否重置。60条I作业
+定向用例通过；真机未验收，`hardware_verified=false`。
+
 2026-12-23 BCM2711 RPiVid RASL隐藏输出：CRA/BLA重置后DPB记录RASL输出抑制状态，
 NAL8/9仍可解码和保留参考但不进入显示队列；首个后续TRAIL清除抑制。P/B作业与
 phase-2接受RASL N/R，定向DPB用例验证隐藏RASL不被take_output返回。真机未验收，

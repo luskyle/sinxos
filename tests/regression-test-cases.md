@@ -830,3 +830,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | RPIVID-048 | H | 新增`--rpivid-dev`配置，ARM64链接设备API与`/dev/rpivid0`且零未解析符号；配置隔离确认QEMU拒绝。真机未验收，`hardware_verified=false`。 |
 | RPIVID-049 | A/H | runner将SPS16..21 CRA/BLA统一路由到IRAP I作业，CRA首图完成60条phase-1/80写phase-2及DPB提交，后续P/B继续执行；RASL与真机未验收，`hardware_verified=false`。 |
 | RPIVID-050 | A/H | CRA/BLA后设置RASL输出抑制，NAL8/9可解码/保留参考但不进入显示队列，首个后续TRAIL清除状态；P/B作业和phase-2接受RASL。定向主机用例通过，真机未验收，`hardware_verified=false`。 |
+| RPIVID-051 | A/H | IDR/I作业与runner接受TRAIL_N/TRAIL_R I-slice，复用60条phase-1并由DPB决定重置；定向主机用例通过，真机未验收，`hardware_verified=false`。 |
