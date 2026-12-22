@@ -10816,3 +10816,15 @@ DSI面板资源阶段证据位于
 `442b09b7adf6c66d15c36375c270427d28c2f2891fdff7c3241a0cd7988bad3a`；
 证据含完整video回归、7份新反向控制、869构建步骤、55 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI面板GPIO租约：新增默认关闭的`RASPI4B_DSI_PANEL_GPIO`，将
+DTB reset/enable引脚作为一个BCM2711 pinctrl租约管理。初始化不访问硬件，要求
+调用者明确断言每个present引脚的原始隐藏latch；acquire阶段拒绝ALT、其他占用和
+IRQ上下文，并在取得整组lease后先预装reset asserted与enable off（按DT
+active-high/low），再允许sideband回调逐脚写输出并核对。restore先恢复原
+mux/pull和已知latch，再释放lease；输出、apply、restore或release不确定失败
+保留FAULT与所有权供显式recover_close重试。真实pinctrl模型覆盖两极性、单脚、
+占用/ALT、逐写失败、反复恢复与状态回归；7份源码反向控制被拒绝，完整video
+回归、`--dsi` 873对象ARM64镜像及强制63 API ELF通过，默认镜像无入口。尚无
+PWM/regulator背光驱动绑定、真实GPIO电气波形或面板验收，`hardware_verified=false`，
+20类目标保持未完成。

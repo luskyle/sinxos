@@ -111,7 +111,8 @@ static int panel_gpio_node(const void *fdt, int *gpio)
 }
 
 static int panel_gpio(const void *fdt, int panel, const char *property,
-                      int gpio, struct raspi4b_dsi_panel_gpio_s *result)
+                      int gpio,
+                      struct raspi4b_dsi_panel_gpio_spec_s *result)
 {
   const unsigned char *value;
   uint32_t line;

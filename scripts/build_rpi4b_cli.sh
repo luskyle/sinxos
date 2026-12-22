@@ -854,6 +854,8 @@ if [[ "${DSI}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
                  "CONFIG_RASPI4B_PM=y"
                  "CONFIG_BCM2835_PM_WDT=y"
                  "CONFIG_BCM2835_PM_WDT_DEV=y"
@@ -862,7 +864,8 @@ if [[ "${DSI}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_DSI=y"
                  "CONFIG_RASPI4B_DSI_IRQ=y"
                  "CONFIG_RASPI4B_DSI_PANEL=y"
-                 "CONFIG_RASPI4B_DSI_PANEL_RESOURCES=y")
+                 "CONFIG_RASPI4B_DSI_PANEL_RESOURCES=y"
+                 "CONFIG_RASPI4B_DSI_PANEL_GPIO=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

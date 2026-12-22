@@ -4258,3 +4258,12 @@ DSI面板资源回归（2026-12-23）：新增`dsi_panel_fixture.dts`及
 输出仅在成功后发布。21个ASan/UBSan场景及7份源码反向控制全部通过；完整
 video回归、`--dsi` 869对象ARM64镜像及强制55 API ELF零未解析，默认镜像无
 资源入口。尚无pinctrl/GPIO/backlight硬件操作或真机验收。
+
+DSI面板GPIO回归（2026-12-23）：`test_raspi4b_dsi_panel_gpio.c`直接链接真实
+BCM2711 pinctrl lease/apply/output/restore/release，以MMIO寄存器模型验证无
+硬件初始化、调用者latch断言、两引脚同组占用、active-high/low转换、初始
+reset asserted/enable off预装、sideband reset/supply回调、恢复输入mux与原始
+latch、单pin缺省、ALT/其他占用拒绝、IRQ拒绝、输出失败隔离和apply/restore
+失败后的显式恢复。7份编译成功反向控制全部被拒绝；完整video回归、`--dsi`
+873对象ARM64镜像及强制63 API ELF零未解析，默认镜像无入口。尚未真实写引脚、
+绑定背光驱动或验收面板。

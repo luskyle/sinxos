@@ -306,6 +306,21 @@ config RASPI4B_DSI_PANEL_RESOURCES
 	  line for both functions. Record an optional active backlight phandle without
 	  selecting a driver. No hardware state is changed.
 
+config RASPI4B_DSI_PANEL_GPIO
+	bool "Apply Pi 4B DSI panel reset and enable pins through pinctrl"
+	depends on RASPI4B_DSI_PANEL_RESOURCES
+	depends on RASPI4B_PINCTRL && BCM2711_PINCTRL
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind validated panel reset-gpios/enable-gpios resources to one shared
+	  pinctrl lease. Explicit acquire requires caller-asserted original hidden
+	  latches, verifies and acquires all pins, then preloads safe reset-asserted
+	  and supply-off outputs according to DT polarity. Restore reverses mux/pull
+	  and latches before release; failures retain ownership for explicit retry.
+	  No backlight driver or boot operation is supplied.
+
 config RASPI4B_UNICAM_NATIVE
 	bool "Bind validate Pi 4B Unicam resources to direct MMIO and cache ops"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2835_UNICAM

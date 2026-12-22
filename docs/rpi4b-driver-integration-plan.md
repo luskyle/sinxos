@@ -3491,3 +3491,16 @@ DSI面板资源阶段证据位于
 `442b09b7adf6c66d15c36375c270427d28c2f2891fdff7c3241a0cd7988bad3a`；
 证据含完整video回归、7份新反向控制、869构建步骤、55 API强制ELF及默认/普通镜像隔离，
 `hardware_verified=false`。
+
+2026-12-23 DSI面板GPIO事务：新增默认关闭`RASPI4B_DSI_PANEL_GPIO`。initialize
+只保存验证后的资源与调用者明确断言的隐藏latch，每个被使用的引脚必须known，
+拒绝根据输入电平猜原输出状态。显式acquire启用板级pinctrl写，核对当前INPUT/
+OUTPUT而非ALT、以reset→enable顺序取得同一组lease，再预装安全电平：reset
+asserted、supply enable off，并按active-high/low映射。sideband回调仅在lease
+active时调用pinctrl_output逐脚核验；backlight保持NULL，不猜驱动。restore先
+恢复原mux/pull/latch再release；任何输出、apply或恢复失败保留lease/FAULT，
+recover_close可显式重试。真实pinctrl模型覆盖两极性、单脚、ALT/占用、IRQ、
+输出/apply/restore失败与原始latch回写；7份源码反向控制全部拒绝。完整video
+回归、`--dsi` ARM64 873对象镜像及强制63 API ELF零未解析，默认镜像无入口；
+仍无PWM/regulator背光绑定、真实引脚波形或面板验收，`hardware_verified=false`，
+20类目标未完成。

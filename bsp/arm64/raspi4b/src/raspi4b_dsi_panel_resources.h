@@ -8,7 +8,7 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
 
-struct raspi4b_dsi_panel_gpio_s
+struct raspi4b_dsi_panel_gpio_spec_s
 {
   bool present;
   unsigned int pin;
@@ -25,8 +25,8 @@ struct raspi4b_dsi_panel_resources_s
   int panel_node;
   int gpio_node;
   int backlight_node;
-  struct raspi4b_dsi_panel_gpio_s reset;
-  struct raspi4b_dsi_panel_gpio_s enable;
+  struct raspi4b_dsi_panel_gpio_spec_s reset;
+  struct raspi4b_dsi_panel_gpio_spec_s enable;
 };
 
 /* Read the runtime DTB and find exactly one active panel matching compatible

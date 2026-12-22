@@ -481,3 +481,14 @@ GPIO控制器上的2..27单引脚、12字节gpio spec及0/1极性，禁止两种
 不保留部分结果且不访问硬件。新增7份源码反向控制、完整video回归、`--dsi`
 869对象ARM64镜像及强制55 API ELF通过；尚无实际pinctrl/GPIO/PWM操作或真机
 面板验收。
+
+DSI面板GPIO阶段（2026-12-23）：新增默认关闭的`RASPI4B_DSI_PANEL_GPIO`，把
+已验证reset/enable引脚绑定成一个pinctrl租约。initialize只保存资源与调用者
+明确断言的原始隐藏latch，且每个present引脚都要求known，不根据输入电平猜测。
+acquire显式启用板级写、核对当前非ALT mux/pull、取得整组lease，再按DT极性
+预装安全输出：reset处于asserted、enable处于off；回调只在该active状态改变
+对应引脚。restore/recover先恢复原mux/pull/latch再释放，失败保留lease/FAULT。
+sideband回调自动映射reset/supply，backlight仍为NULL以免选错驱动。模型使用
+真实BCM2711 pinctrl核心覆盖两极性、单pin、ALT/占用拒绝、输出/恢复/清理失败、
+原latch恢复和IRQ拒绝；7份反向控制、完整video回归、`--dsi` 873对象ARM64
+镜像及强制63 API ELF通过。尚无PWM/regulator背光或真机引脚验收。

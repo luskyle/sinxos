@@ -16,6 +16,7 @@ dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_irq_binary="$(mktemp)"
 raspi4b_dsi_panel_binary="$(mktemp)"
 dsi_panel_resource_binary="$(mktemp)"
+dsi_panel_gpio_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
@@ -32,6 +33,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_irq_binary}" \
   "${raspi4b_dsi_panel_binary}" \
   "${dsi_panel_resource_binary}" \
+  "${dsi_panel_gpio_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
   "${fixture}" "${panel_fixture}"; rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -105,6 +107,17 @@ gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   "${libfdt}/fdt_overlay.c" "${libfdt}/fdt_check.c" \
   -o "${dsi_panel_resource_binary}"
 "${dsi_panel_resource_binary}" "${panel_fixture}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" \
+  -I"${root}" -I"${root}/drivers/pinctrl" -I"${root}/drivers/gpio" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_dsi_panel_gpio.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_dsi_panel_gpio.c" \
+  "${root}/drivers/pinctrl/bcm2711_pinctrl.c" \
+  "${root}/drivers/gpio/bcm2711_gpio.c" \
+  -o "${dsi_panel_gpio_binary}"
+"${dsi_panel_gpio_binary}"
 dtc -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${fixture}" "${root}/tests/video/fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
@@ -931,6 +944,72 @@ for name, (old, new) in resource_mutations.items():
             f'DSI panel resource mutation was not rejected: {name}'
         )
 print(f'DSI panel resource reverse controls rejected: {len(resource_mutations)}')
+
+gpio_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_gpio.c'
+).read_text()
+gpio_mutations = {
+    'ignore-panel-gpio-polarity': (
+        'return active_high ? logical : !logical;',
+        'return active_high ? logical : logical;',
+    ),
+    'drop-caller-latch-assertion': (
+        'original->state.latch_known = latch->known;',
+        'original->state.latch_known = false;',
+    ),
+    'preload-supply-enabled': (
+        'electrical(binding->resources.enable.active_high, false) }',
+        'electrical(binding->resources.enable.active_high, true) }',
+    ),
+    'skip-panel-gpio-restore': (
+        'ret = gpio_normal(bcm2711_pinctrl_restore(&binding->pins));',
+        'ret = 0;',
+    ),
+    'ignore-panel-output-fault': (
+        'binding->fault |= ret == -EUCLEAN || binding->pins.fault;',
+        'binding->fault = false;',
+    ),
+    'swap-panel-reset-sideband': (
+        'return raspi4b_dsi_panel_gpio_set_reset(context, asserted);',
+        'return raspi4b_dsi_panel_gpio_set_enable(context, asserted);',
+    ),
+    'skip-acquire-failure-cleanup': (
+        '      int cleanup = gpio_restore_release(binding);\n'
+        '      return cleanup < 0 ? cleanup : ret;',
+        '      return ret;',
+    ),
+}
+for name, (old, new) in gpio_mutations.items():
+    if gpio_source.count(old) != 1:
+        raise SystemExit(f'missing DSI panel GPIO mutation anchor: {name}')
+    mutated = out / f'dsi-panel-gpio-{name}.c'
+    binary = out / f'dsi-panel-gpio-{name}'
+    mutated.write_text(gpio_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/gpio/include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/pinctrl'),
+            '-I', str(root / 'drivers/gpio'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_dsi_panel_gpio.c'),
+            str(mutated),
+            str(root / 'drivers/pinctrl/bcm2711_pinctrl.c'),
+            str(root / 'drivers/gpio/bcm2711_gpio.c'), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'DSI panel GPIO mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'DSI panel GPIO mutation was not rejected: {name}')
+print(f'DSI panel GPIO reverse controls rejected: {len(gpio_mutations)}')
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
