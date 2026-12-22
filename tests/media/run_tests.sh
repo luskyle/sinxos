@@ -69,6 +69,12 @@ PY
   -o "${tmp}/rpivid-hevc-sps"
 "${tmp}/rpivid-hevc-sps"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-pps"
+"${tmp}/rpivid-hevc-pps"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -472,6 +478,69 @@ for mutation in ignore-emulation-prevention wrong-ue-suffix \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "parse-tiles-when-disabled": (
+        "  if (!pps->tiles_enabled)",
+        "  if (false)",
+    ),
+    "wrong-signed-exp-golomb": (
+        "      *value = (int32_t)((code + 1u) / 2u);",
+        "      *value = (int32_t)(code / 2u);",
+    ),
+    "accept-sps-mismatch": (
+        "  if (ue != sps->sps_id)",
+        "  if (false)",
+    ),
+    "wrong-qp-lower-bound": (
+        "                   se < -(26 + 6 * (int32_t)sps->bit_depth_luma_minus8)))",
+        "                   se < -(27 + 6 * (int32_t)sps->bit_depth_luma_minus8)))",
+    ),
+    "accept-zero-last-tile": (
+        "          if (ue + 1u >= remaining)\n"
+        "            {\n"
+        "              return -EINVAL;\n"
+        "            }\n"
+        "          pps->tile_column_width[index]",
+        "          if (ue + 1u > remaining)\n"
+        "            {\n"
+        "              return -EINVAL;\n"
+        "            }\n"
+        "          pps->tile_column_width[index]",
+    ),
+    "accept-scaling-list": (
+        "  if (ret == 0 && pps->scaling_list_data_present)",
+        "  if (false)",
+    ),
+    "ignore-trailing-bits": (
+        "  return rpivid_pps_trailing_bits(&reader);",
+        "  (void)rpivid_pps_trailing_bits(&reader);\n  return 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-pps-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in parse-tiles-when-disabled wrong-signed-exp-golomb \
+  accept-sps-mismatch wrong-qp-lower-bound accept-zero-last-tile \
+  accept-scaling-list ignore-trailing-bits; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_pps.c" \
+    "${tmp}/rpivid-hevc-pps-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    -o "${tmp}/rpivid-hevc-pps-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-pps-${mutation}" \
+       "${tmp}/rpivid-hevc-pps-${mutation}.log"; then
+    printf 'RPiVid HEVC PPS reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -642,4 +711,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS and resource host tests passed.\n'

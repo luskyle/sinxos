@@ -16,6 +16,7 @@
 #include "drivers/media/bcm2711_rpivid_hevc_prob.h"
 #include "drivers/media/bcm2711_rpivid_hevc_bitstream.h"
 #include "drivers/media/bcm2711_rpivid_hevc_sps.h"
+#include "drivers/media/bcm2711_rpivid_hevc_pps.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -210,6 +211,7 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_hevc_prob_request_s prob_request;
           struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
           struct bcm2711_rpivid_hevc_sps_s sps;
+          struct bcm2711_rpivid_hevc_pps_s pps;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -297,6 +299,32 @@ int raspi4b_rpivid_command_selftest(
                     sps.log2_ctb_size == 6 &&
                     sps.log2_max_luma_transform_block_size == 4;
                   if (!local.sps_ok)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+            }
+          if (ret == 0)
+            {
+              static const uint8_t golden_pps[11] =
+              {
+                0x44, 0x01, 0xc5, 0x92, 0x72, 0x8a,
+                0x6d, 0x4e, 0x53, 0x28, 0x80
+              };
+
+              memset(&pps, 0, sizeof(pps));
+              ret = bcm2711_rpivid_hevc_pps_parse(golden_pps,
+                                                   sizeof(golden_pps), &sps,
+                                                   &pps);
+              if (ret == 0)
+                {
+                  local.pps_ok =
+                    pps.pps_id == 0 && pps.sps_id == sps.sps_id &&
+                    pps.num_ref_idx_l0_default_active_minus1 == 3 &&
+                    pps.init_qp_minus26 == -3 &&
+                    !pps.tiles_enabled &&
+                    pps.log2_parallel_merge_level_minus2 == 1;
+                  if (!local.pps_ok)
                     {
                       ret = -EUCLEAN;
                     }

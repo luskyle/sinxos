@@ -22,7 +22,7 @@
 | `raspi4b_rpivid_resources` / `raspi4b_rpivid` | 默认关闭的 RPiVid 资源与只读探测：验证 `/scb/codec@7eb10000`、intc/hevc、IRQ130、clock11，在 clock 保持开启时读取 ICTRL/RPI_VERSION；`RASPI4B_RPIVID_SELFTEST` 输出 `RPIVIDTEST`，无写路径 |
 | `raspi4b_rpivid_device` | 默认关闭的 RPiVid 时钟事务：绑定 firmware clock11 state owner，按需开启、读身份并恢复原状态；`RASPI4B_RPIVID_DEVICE_SELFTEST` 输出 `RPIVIDSESSIONTEST`，无 RPiVid MMIO 写 |
 | `raspi4b_rpivid_irq` | 默认关闭的 RPiVid 独占 IRQ130 适配：只接受精确 intc `0xfeb10000/0x1000`、clock11 前置启用和独占 GIC 绑定；先屏蔽并 W1C 清 owned latch，再启用 active1/active2，最后开 GIC，关闭时先关 GIC；`RASPI4B_RPIVID_IRQ_SELFTEST` 输出 `RPIVIDIRQTEST`，不伪造中断或提交解码 |
-| `raspi4b_rpivid_command` | 默认关闭的 RPiVid phase-1 命令缓冲适配：需要 64 字节对齐 DMA 内存，退栈前补零并 `up_clean_dcache`/DSB；自检还计算 I/QP26 概率向量、追加直接 DMA 位流四条命令并解析固定 SPS；`RASPI4B_RPIVID_COMMAND_SELFTEST` 输出 `RPIVIDCMDTEST`，不访问 MMIO |
+| `raspi4b_rpivid_command` | 默认关闭的 RPiVid phase-1 命令缓冲适配：需要 64 字节对齐 DMA 内存，退栈前补零并 `up_clean_dcache`/DSB；自检还计算 I/QP26 概率向量、追加直接 DMA 位流四条命令并解析固定 SPS/PPS；`RASPI4B_RPIVID_COMMAND_SELFTEST` 输出 `RPIVIDCMDTEST`，不访问 MMIO |
 | `raspi4b_rpivid_phase1` | 默认关闭的 RPiVid phase-1 启动适配：初始化只校验 DTB HEVC 窗口，不读寄存器；直接写仅限 PU/系数基址与步长、`CFNUM`、最后 `CFBASE`，直接读仅限 `CFSTATUS`/`CFNUM`/`STATUS`，硬件访问前必须通过命令、DMA 区间、步长与 IRQ 代次预检 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |

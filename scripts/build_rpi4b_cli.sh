@@ -908,6 +908,7 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
                    "CONFIG_BCM2711_RPIVID_HEVC_PROB=y"
                    "CONFIG_BCM2711_RPIVID_HEVC_BITSTREAM=y"
                    "CONFIG_BCM2711_RPIVID_HEVC_SPS=y"
+                   "CONFIG_BCM2711_RPIVID_HEVC_PPS=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND=y"
                    "CONFIG_RASPI4B_RPIVID_PHASE1=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST=y")

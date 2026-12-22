@@ -25,6 +25,7 @@ struct raspi4b_rpivid_command_test_result_s
   bool prob_ok;
   bool bitstream_ok;
   bool sps_ok;
+  bool pps_ok;
   bool native_bound;
   bool reset;
   int recovery_error;

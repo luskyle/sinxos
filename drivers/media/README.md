@@ -251,3 +251,24 @@ RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-20261222-arm64`.
 The parser has not processed an on-device stream or produced HEVC output
 (`hardware_verified=false`).
+
+## Strict baseline HEVC PPS parser
+
+`bcm2711_rpivid_hevc_pps.c` parses an Annex-B-free PPS NAL against its parsed
+SPS. It validates PPS/SPS ids, slice-header flags, default L0/L1 refs, signed
+QP offsets, CU-QP delta, weighted/transquant flags, tile/WPP, deblocking,
+parallel merge and extension flags. Tile grids expand to actual CTB widths
+and heights for uniform or explicit layouts; up to 16 columns and rows are
+accepted. Scaling-list data and PPS extensions return `-ENOTSUP`; invalid
+ranges, zero final tiles, mismatches, truncation and trailing violations do
+not publish output.
+
+ASan/UBSan verifies a complete no-tile PPS, explicit 2x2 tiles, uniform 2x3
+tiles, range/association rejection and atomic unsupported-structure failure.
+Seven PPS mutations are rejected, bringing RPiVid to 58 reverse controls. The
+862-file evidence image has ELF/raw SHA-256
+`b88b945b2439dcdba95823a64b08722909bc35dcd67e8f5eb289c0d28297ccfc` and
+`315aaabae21b0ad51fa46d73491061946efbc8bb214ceb2b93775c56f37412bc`.
+All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
+symbols or `RPIVIDCMDTEST`. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pps-20261222-arm64`.
+No device has consumed the PPS (`hardware_verified=false`).

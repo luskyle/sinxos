@@ -177,6 +177,15 @@ config BCM2711_RPIVID_HEVC_SPS
 	  prevention, profile/tier/level, dimensions, bit depth, CTB/TB and
 	  decoder flags. Unsupported optional SPS structures are rejected.
 
+config BCM2711_RPIVID_HEVC_PPS
+	bool "Broadcom BCM2711 RPiVid HEVC baseline PPS parser"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_HEVC_SPS
+	default n
+	help
+	  Parse an Annex-B-free PPS NAL against its SPS, validate QP/reference/
+	  deblocking/merge fields, expand uniform or explicit tile grids, and
+	  reject unsupported scaling-list or PPS extension syntax atomically.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

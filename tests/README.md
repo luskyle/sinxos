@@ -3446,3 +3446,14 @@ long-term、VUI、扩展分别返回错误且不改输出。七份源码突变�
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-20261222-arm64`。
 尚无真机码流解析、phase-1 执行或 HEVC 输出验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC 基线 PPS 解析回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_pps.c` 验证完整无 tile PPS、显式2×2 tile、均匀2×3
+tile 的 CTB 列宽/行高，及 SPS 关联、参考索引、QP、CU 差分、去块、并行合并、
+scaling/extension 和 trailing 拒绝。7份反向控制使 RPiVid 累计58份；完整
+回归、配置隔离、默认真机/QEMU 和 ARM64 evidence 通过。evidence 862个唯一
+源文件，ELF/raw SHA-256为
+`b88b945b2439dcdba95823a64b08722909bc35dcd67e8f5eb289c0d28297ccfc` 与
+`315aaabae21b0ad51fa46d73491061946efbc8bb214ceb2b93775c56f37412bc`；三个
+ELF无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机码流或
+HEVC输出，`hardware_verified=false`。

@@ -2267,3 +2267,12 @@ phase-2 帧输出与媒体栈，并在受控真机执行；`hardware_verified=fa
 `875954bf4f04bd226c2dc5a17358a8044ece696346273a6a4a339035cb899d15`。
 下一步扩展现有 SPS 可选结构，再实现 PPS、slice header、切片命令、缓冲池和
 phase-2，并在受控真机验收；`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC 基线 PPS 解析：新增 `BCM2711_RPIVID_HEVC_PPS`，
+关联 SPS 校验全部基线 PPS 字段并展开均匀/显式 tile 网格，缩放表/PPS扩展返回
+ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归、配置隔离和
+三组ARM64构建通过；evidence 862个唯一源文件，ELF/raw SHA-256为
+`b88b945b2439dcdba95823a64b08722909bc35dcd67e8f5eb289c0d28297ccfc` 与
+`315aaabae21b0ad51fa46d73491061946efbc8bb214ceb2b93775c56f37412bc`。
+下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
+`hardware_verified=false`。
