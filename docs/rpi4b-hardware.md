@@ -10733,3 +10733,10 @@ DSI/DCS核心接入同一个显式事务。初始化和绑定不访问硬件；s
 零未解析通过，默认镜像无DSI provider/native/core入口。当前仍缺面板GPIO
 复位/供电/背光、真实初始化序列与响应、TE、DSI IRQ消费、HVS/KMS及真机
 显示验收，`hardware_verified=false`，全部20类硬件目标保持未完成。
+
+DSI板级会话阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-session-20261223-arm64`，强制ELF/raw SHA-256为
+`838a7fca0151d177c2709adefddc5ef4f6ec8dca9d047048b49aa9083726eb5f` /
+`eb23e91054c39a0cf2ddc08a81e7d3b6c4ba3de232ff5565abcdda1b2aea7c4d`；
+证据含完整video/clock回归、7份provider反向控制、864对象ARM64构建、28 API强制ELF及
+默认/普通镜像符号隔离，`hardware_verified=false`。

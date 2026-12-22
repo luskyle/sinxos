@@ -3402,3 +3402,10 @@ retained clock lease、时钟释放/电源恢复/视频停止失败和停止后�
 28 API ELF零未解析通过，默认镜像无provider/native/core DSI符号。仍无GPIO
 复位/供电/背光、真实panel初始化序列、TE、DSI IRQ消费、HVS/KMS或真机显示
 验收，`hardware_verified=false`，全部20类硬件目标未完成。
+
+DSI板级事务阶段证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-session-20261223-arm64`，强制ELF/raw SHA-256为
+`838a7fca0151d177c2709adefddc5ef4f6ec8dca9d047048b49aa9083726eb5f` /
+`eb23e91054c39a0cf2ddc08a81e7d3b6c4ba3de232ff5565abcdda1b2aea7c4d`；
+证据同时归档完整video/clock回归、864对象ARM64构建、28 API强制ELF及默认/普通镜像符号隔离，
+`hardware_verified=false`。
