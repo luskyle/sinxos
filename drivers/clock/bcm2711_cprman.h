@@ -11,6 +11,7 @@
 #include "sinxos/stdint.h"
 
 #define BCM2711_CPRMAN_MIN_SIZE 0x2000u
+#define BCM2711_CPRMAN_GROUP_MAX 4u
 
 enum bcm2711_cprman_clock_e
 {
@@ -62,6 +63,7 @@ struct bcm2711_cprman_s
   unsigned int fault_clock;
   uint32_t saved_ctl;
   uint32_t saved_div;
+  void *reservation; /* Non-NULL while a multi-clock group owns this view. */
   bool fault;
   bool leased;
 };
@@ -131,6 +133,48 @@ int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
  * verifies the complete original CTL/DIV state.  Failure retains the lease's
  * saved state and FAULT; no other clock or PLL is modified. */
 int bcm2711_cprman_release_clock(struct bcm2711_cprman_s *cprman);
+
+struct bcm2711_cprman_clock_group_config_s
+{
+  unsigned int clock_id;
+  uint32_t maximum_hz;
+};
+
+struct bcm2711_cprman_clock_group_entry_s
+{
+  unsigned int clock_id;
+  uint32_t maximum_hz;
+  uint32_t actual_hz;
+  struct bcm2711_cprman_s lease;
+};
+
+struct bcm2711_cprman_clock_group_s
+{
+  struct bcm2711_cprman_clock_group_s *identity;
+  struct bcm2711_cprman_s *controller;
+  struct bcm2711_cprman_clock_group_entry_s entries[BCM2711_CPRMAN_GROUP_MAX];
+  unsigned int count;
+  bool fault;
+};
+
+/* Initialize an in-memory multi-clock transaction for 1..4 distinct
+ * non-VPU/PCM peripheral clocks. Validation checks descriptors and bounds but
+ * performs no MMIO. acquire reserves the controller exclusively, acquires each
+ * independently from the oscillator under its own rate ceiling and rolls back
+ * in reverse order on failure. If rollback or release cannot verify hardware,
+ * the group retains FAULT and the controller reservation for explicit retry.
+ * This does not create continuous parent contracts or claim pin/power/consumer
+ * ownership; the board must serialize that policy. */
+int bcm2711_cprman_initialize_clock_group(
+  struct bcm2711_cprman_clock_group_s *group,
+  struct bcm2711_cprman_s *cprman,
+  const struct bcm2711_cprman_clock_group_config_s *config,
+  unsigned int count);
+int bcm2711_cprman_acquire_clock_group(
+  struct bcm2711_cprman_clock_group_s *group,
+  uint32_t actual_hz[BCM2711_CPRMAN_GROUP_MAX]);
+int bcm2711_cprman_release_clock_group(
+  struct bcm2711_cprman_clock_group_s *group);
 
 struct bcm2711_pcm_clock_ops_s
 {

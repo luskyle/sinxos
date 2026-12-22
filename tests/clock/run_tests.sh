@@ -13,9 +13,10 @@ board_binary="$(mktemp)"
 observe_binary="$(mktemp)"
 pcm_binary="$(mktemp)"
 lease_binary="$(mktemp)"
+group_binary="$(mktemp)"
 fixture="$(mktemp)"
 state_dir="$(mktemp -d)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${group_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -55,6 +56,14 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" \
+  "${root}/tests/clock/test_cprman_group.c" \
+  "${root}/drivers/clock/bcm2711_cprman.c" -o "${group_binary}"
+"${group_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/clock/test_firmware_clock.c" \
   "${root}/drivers/clock/firmware_clock.c" \
   "${root}/drivers/reset/firmware_reset.c" -o "${firmware_binary}"
@@ -88,6 +97,72 @@ with open(sys.argv[-1], "wb") as log:
 sys.exit(1 if result.returncode == 0 else 0)
 PY
 }
+
+python3 - "${root}" "${state_dir}" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+source = (root / 'drivers/clock/bcm2711_cprman.c').read_text()
+mutations = {
+    'omit-group-reservation': (
+        'group->controller->reservation = group;',
+        'group->controller->reservation = NULL;',
+    ),
+    'skip-group-failure-rollback': (
+        'ret = clock_group_release(group);\n'
+        '          return ret < 0 ? ret : failure;',
+        'ret = failure;\n'
+        '          return ret;',
+    ),
+    'keep-group-reservation-after-release': (
+        'group->controller->reservation = NULL;\n'
+        '  group->fault = false;',
+        '(void)group->controller;\n'
+        '  group->fault = false;',
+    ),
+    'allow-nested-group-acquire': (
+        'if (group->controller->reservation != NULL)\n'
+        '    {\n'
+        '      return group->controller->reservation == group && group->fault ?\n'
+        '             -EUCLEAN : -EBUSY;\n'
+        '    }',
+        'if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing CPRMAN group mutation anchor: {name}')
+    mutated = out / f'cprman-group-{name}.c'
+    binary = out / f'cprman-group-{name}'
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            str(root / 'tests/clock/test_cprman_group.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'CPRMAN group mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'CPRMAN group mutation was not rejected: {name}')
+print(f'CPRMAN group reverse controls rejected: {len(mutations)}')
+PY
 
 python3 - "${root}/drivers/clock/firmware_clock.c" "${state_dir}" <<'PY'
 from pathlib import Path

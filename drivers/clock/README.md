@@ -262,3 +262,19 @@ GET 确认；不存在、保留位、状态不符、超时和确认失败均拒�
 `83747489c9bdf357a4c0fd1be558eacb129dfe13f8de1219af6e968080841102`；
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。
+
+## CPRMAN多路固定父源时钟组
+
+`bcm2711_cprman_clock_group_s`在同一个已验证CPRMAN映射上预留控制器，并可
+依次取得1..4路互不重复的非VPU/PCM外设lease；初始化只验证描述、范围和重复
+项，不访问MMIO。每一路仍复制原CTL/DIV、从振荡器配置不超过各自上界的速率并
+保持独立恢复状态，controller的reservation阻止普通单lease、enable和回调替换
+夹入同一组事务。任意一路失败按逆序释放先前lease，输出速率仅在整组成功后
+发布；回滚或健康释放遇到漂移/写故障时保留剩余lease、controller reservation
+和组FAULT，显式重试继续清理而不重新配置已释放项。
+
+`tests/clock/test_cprman_group.c`覆盖三路PWM/GP0/GP1取得与逆序释放、占用排斥、
+中途写失败回滚、释放漂移保留与恢复重试、输出原子性及无MMIO初始化；4份源码
+反向控制均编译成功并被断言拒绝，完整clock回归和真实ARM64链接通过。该层仍
+要求调用者提供连续父源、consumer/GPIO/电源和板级串行化，不等于任一具体DSI
+时钟已配置或显示硬件完成。

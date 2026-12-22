@@ -382,7 +382,7 @@ int bcm2711_cprman_gate_ops(struct bcm2711_cprman_s *cprman,
     {
       return -EINVAL;
     }
-  if (cprman->fault || cprman->leased)
+  if (cprman->fault || cprman->leased || cprman->reservation != NULL)
     {
       return -EBUSY;
     }
@@ -594,7 +594,7 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
        */
       return -ENOTSUP;
     }
-  if (cprman->leased)
+  if (cprman->leased || cprman->reservation != NULL)
     {
       return -EBUSY;
     }
@@ -778,10 +778,10 @@ int bcm2711_cprman_enable_clock(struct bcm2711_cprman_s *cprman,
   return ret;
 }
 
-int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
-                                       unsigned int clock_id,
-                                       uint32_t max_rate_hz,
-                                       uint32_t *actual_hz)
+static int cprman_acquire_fixed_clock_view(struct bcm2711_cprman_s *cprman,
+                                           unsigned int clock_id,
+                                           uint32_t max_rate_hz,
+                                           uint32_t *actual_hz)
 {
   const struct cprman_clock_desc_s *desc;
   uint32_t ctl;
@@ -927,6 +927,27 @@ int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
   return 0;
 }
 
+int bcm2711_cprman_acquire_fixed_clock(struct bcm2711_cprman_s *cprman,
+                                       unsigned int clock_id,
+                                       uint32_t max_rate_hz,
+                                       uint32_t *actual_hz)
+{
+  if (cprman == NULL || cprman->identity != cprman)
+    {
+      return -EINVAL;
+    }
+  if (cprman->fault)
+    {
+      return -EIO;
+    }
+  if (cprman->leased || cprman->reservation != NULL)
+    {
+      return -EBUSY;
+    }
+  return cprman_acquire_fixed_clock_view(cprman, clock_id, max_rate_hz,
+                                         actual_hz);
+}
+
 int bcm2711_cprman_release_clock(struct bcm2711_cprman_s *cprman)
 {
   if (cprman == NULL || cprman->identity != cprman || !cprman->leased)
@@ -934,6 +955,169 @@ int bcm2711_cprman_release_clock(struct bcm2711_cprman_s *cprman)
       return -EINVAL;
     }
   return bcm2711_cprman_recover(cprman);
+}
+
+static bool clock_group_valid(
+  const struct bcm2711_cprman_clock_group_s *group)
+{
+  return group != NULL && group->identity == group &&
+         group->controller != NULL &&
+         group->controller->identity == group->controller &&
+         group->count >= 1u && group->count <= BCM2711_CPRMAN_GROUP_MAX;
+}
+
+static void clock_group_prepare_view(
+  struct bcm2711_cprman_clock_group_entry_s *entry,
+  struct bcm2711_cprman_s *controller)
+{
+  struct bcm2711_cprman_s view = { 0 };
+
+  view.base = controller->base;
+  view.size = controller->size;
+  view.oscillator_hz = controller->oscillator_hz;
+  view.gate_ops = controller->gate_ops;
+  view.identity = &entry->lease;
+  entry->lease = view;
+  entry->actual_hz = 0;
+}
+
+static int clock_group_release(
+  struct bcm2711_cprman_clock_group_s *group)
+{
+  int ret = 0;
+
+  for (unsigned int index = group->count; index > 0; index--)
+    {
+      struct bcm2711_cprman_clock_group_entry_s *entry =
+        &group->entries[index - 1u];
+
+      if (entry->lease.leased)
+        {
+          ret = bcm2711_cprman_release_clock(&entry->lease);
+          if (ret < 0)
+            {
+              group->fault = true;
+              return ret;
+            }
+        }
+      memset(&entry->lease, 0, sizeof(entry->lease));
+      entry->actual_hz = 0;
+    }
+
+  group->controller->reservation = NULL;
+  group->fault = false;
+  return 0;
+}
+
+int bcm2711_cprman_initialize_clock_group(
+  struct bcm2711_cprman_clock_group_s *group,
+  struct bcm2711_cprman_s *cprman,
+  const struct bcm2711_cprman_clock_group_config_s *config,
+  unsigned int count)
+{
+  struct bcm2711_cprman_clock_group_s local;
+
+  if (group == NULL || cprman == NULL || cprman->identity != cprman ||
+      cprman->fault || cprman->leased || cprman->reservation != NULL ||
+      config == NULL || count == 0u || count > BCM2711_CPRMAN_GROUP_MAX)
+    {
+      return -EINVAL;
+    }
+  if (group->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  memset(&local, 0, sizeof(local));
+  for (unsigned int index = 0; index < count; index++)
+    {
+      const struct cprman_clock_desc_s *desc;
+
+      if (config[index].clock_id == BCM2711_CPRMAN_CLOCK_VPU ||
+          config[index].clock_id == BCM2711_CPRMAN_CLOCK_PCM ||
+          config[index].maximum_hz == 0)
+        {
+          return -EINVAL;
+        }
+      desc = cprman_desc(config[index].clock_id);
+      if (desc == NULL)
+        {
+          return -ENODEV;
+        }
+      if (desc->ctl_offset + sizeof(uint32_t) > cprman->size ||
+          desc->div_offset + sizeof(uint32_t) > cprman->size)
+        {
+          return -EINVAL;
+        }
+      for (unsigned int prior = 0; prior < index; prior++)
+        {
+          if (local.entries[prior].clock_id == config[index].clock_id)
+            {
+              return -EINVAL;
+            }
+        }
+      local.entries[index].clock_id = config[index].clock_id;
+      local.entries[index].maximum_hz = config[index].maximum_hz;
+    }
+  local.controller = cprman;
+  local.count = count;
+  local.identity = group;
+  *group = local;
+  return 0;
+}
+
+int bcm2711_cprman_acquire_clock_group(
+  struct bcm2711_cprman_clock_group_s *group,
+  uint32_t actual_hz[BCM2711_CPRMAN_GROUP_MAX])
+{
+  int failure;
+  int ret;
+
+  if (!clock_group_valid(group) || actual_hz == NULL)
+    {
+      return -EINVAL;
+    }
+  if (group->controller->fault || group->controller->leased)
+    {
+      return -EBUSY;
+    }
+  if (group->controller->reservation != NULL)
+    {
+      return group->controller->reservation == group && group->fault ?
+             -EUCLEAN : -EBUSY;
+    }
+
+  group->controller->reservation = group;
+  for (unsigned int index = 0; index < group->count; index++)
+    {
+      struct bcm2711_cprman_clock_group_entry_s *entry =
+        &group->entries[index];
+
+      clock_group_prepare_view(entry, group->controller);
+      failure = cprman_acquire_fixed_clock_view(
+        &entry->lease, entry->clock_id, entry->maximum_hz,
+        &entry->actual_hz);
+      if (failure < 0)
+        {
+          ret = clock_group_release(group);
+          return ret < 0 ? ret : failure;
+        }
+    }
+
+  for (unsigned int index = 0; index < group->count; index++)
+    {
+      actual_hz[index] = group->entries[index].actual_hz;
+    }
+  return 0;
+}
+
+int bcm2711_cprman_release_clock_group(
+  struct bcm2711_cprman_clock_group_s *group)
+{
+  if (!clock_group_valid(group) || group->controller->reservation != group)
+    {
+      return -EINVAL;
+    }
+  return clock_group_release(group);
 }
 
 #define PCM_CTL_OFFSET 0x098u

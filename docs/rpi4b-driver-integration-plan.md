@@ -3316,6 +3316,15 @@ MMU保护，移除记录也不能撤销调用者已保存的指针，因此该�
 `hardware_verified=false`；仍缺真实显示器、EDID/HPD/模式切换、page flip、vsync、
 blank以及V4L2/DSI/KMS与其余板载硬件完成。
 
+2026-12-23 CPRMAN多路时钟组：为DSI0/1所需PHY/escape/pixel三类CPRMAN时钟
+新增1..4路固定父源组事务。组初始化只校验唯一、可描述、非VPU/PCM及范围，
+不触MMIO；acquire独占controller，逐路保存/配置/核对，失败逆序回滚，只有整组
+成功才发布actual。普通单lease、enable和gate_ops被reservation拒绝，防止夹入；
+回滚或释放遇到漂移/写故障时保留剩余lease、reservation与FAULT，显式重试只
+继续清理。主机新增多路时钟组及4份反向控制，完整clock回归和ARM64强制五API
+ELF零未解析。该层没有consumer、GPIO、电源、持续父源契约或真实DSI时序，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 2026-12-23 帧缓冲显式blank：按照仓库已固定的firmware mailbox属性文档
 （SHA-256 `1197d7f5...`），新增单tag `Blank Screen` 0x00040002调用；只接受
 1字响应且回显必须精确等于请求的0/1。`/dev/fb0`通过可选控制回调实现

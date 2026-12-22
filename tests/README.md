@@ -4186,3 +4186,10 @@ API ELF零未解析。flat空间仍不提供逐页权限强制，物理显示未
 拒绝，Pi 4B组成模型验证session→controller回调链。新增5份反向控制全部被拒绝，
 完整video回归与专用ARM64镜像通过；协议无get状态接口，不隐式恢复原状态，
 `hardware_verified=false`。
+
+CPRMAN多路时钟组回归（2026-12-23）：`tests/clock/run_tests.sh`新增三路
+PWM/GP0/GP1 lease模型，验证初始化无MMIO、非法/重复/VPU/PCM拒绝、controller
+reservation排斥单lease/enable/gate_ops、整组顺序取得和逆序恢复、中途写失败
+回滚、释放漂移保留剩余lease及显式重试、成功前不修改actual输出。4份源码反向
+控制均编译成功并被拒绝；完整clock回归、`--camera-boot` ARM64镜像及强制
+五API ELF零未解析。尚无真实外设或DSI时钟provider验收。

@@ -878,3 +878,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | CSI-020 | A/H | 持续流接入Pi 4B捕获绑定与服务：工作区追加dummy，首次read启动receiver/IRQ/队列/sensor，后续read复用持续流，release保持active，close先IRQ后硬件并排空READY，恢复重建完整链；2场景/5反向控制、313总场景/76反向控制、ARM64 881对象及强制服务/流/节点ELF零未解析。真机连续帧/像素未验收，`hardware_verified=false`。 |
 | CSI-021 | A/H | 新增ISR-only通知、HPWORK服务、有界信号量读取和字符poll：工作标志在中断临界区排空以避免重入/丢事件，关闭先解绑再同步取消，初始化/失败/恢复路径覆盖；310场景/86反向控制、ARM64补齐工作队列并强制HPWORK/poll ELF零未解析。真机唤醒未验收，`hardware_verified=false`。 |
 | CSI-022 | A | 新增摄像头只读整帧mmap：仅PROT_READ|MAP_SHARED、offset0、完整长度和空提示；映射固定同一USER帧，关闭fd不释放映射，read/重开/注销拒绝，mmap_add失败回滚，munmap释放失败保留FAULT；311场景/92反向控制、ARM64强制mm-map/字符API零未解析。尚非V4L2或真机验收，`hardware_verified=false`。 |
+| CLKGROUP-001 | A | 新增CPRMAN 1..4路固定父源时钟组：初始化无MMIO并拒绝重复/VPU/PCM；acquire独占reservation、逐路保存配置、失败逆序回滚、成功才发布actual；漂移/写失败保留剩余lease与FAULT供显式重试，单lease/enable/gate_ops拒绝夹入。三路PWM/GP0/GP1模型和4份反向控制、完整clock回归及强制五API ARM64 ELF零未解析；尚无具体DSI provider或真机验收。 |

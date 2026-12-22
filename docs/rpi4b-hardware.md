@@ -10667,3 +10667,10 @@ unblank。新增5份反向控制，视频回归与`--framebuffer-dev` ARM64镜�
 `a1256668803a70a667045a7bfcc7ce50f36095cb32b192b005d269e847f4717b`。
 `hardware_verified=false`；真实显示器blank/unblank、HPD、模式/时序、page flip、
 vsync和HDMI/DSI/KMS仍缺，全部20类硬件目标保持未完成。
+
+2026-12-23 CPRMAN多路时钟组：新增1..4路互异固定父源lease组，初始化无MMIO，
+acquire在同一controller reservation下逐路配置，失败逆序回滚并将输出速率延迟
+到整组成功；释放/回滚不可确认时保留剩余lease、reservation和FAULT供显式
+重试。单lease、enable及provider替换拒绝组占用期间夹入。三路PWM/GP0/GP1
+主机模型、4份反向控制、完整clock回归和强制五API ARM64 ELF通过；没有真实
+外设、板级DSI时钟provider或示波器验收，`hardware_verified=false`。
