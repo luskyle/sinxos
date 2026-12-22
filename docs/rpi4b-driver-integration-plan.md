@@ -1935,3 +1935,14 @@ critical，非转换动作不改频，并原样传播CPU执行错误。9份反�
 升温降频、电压/功耗、冷却器或长期
 验收，也未由boot自动安装策略，`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+2026-12-22 热频率组合策略：新增组合对象管理CPU频率控制器与热guard，start
+先取得原CPU频率再启动worker，guard失败时恢复worker并回滚CPU，回滚不确定
+保留FAULT；stop先停guard再恢复CPU，recover处理worker后按CPU状态恢复原频率，
+避免回调与释放竞态。`RASPI4B_THERMAL_FREQUENCY_BOOT`显式以1.5GHz/1GHz/
+600MHz和80/75/85/80°C late-init启动，原频率越界或启动失败返回错误，与
+guard-only boot互斥，无电压/风扇/冷却器控制。新增11份反向控制编译后由断言
+拒绝；完整thermal回归、配置隔离及启用BOOT的ARM64普通ELF/强制API ELF通过，
+普通ELF实际包含完整boardinit→策略→guard/CPU链，编入909个唯一源文件，
+两ELF `nm -u`为空。尚无真机升温降频、电压/功耗、冷却器或长期验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

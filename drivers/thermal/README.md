@@ -83,3 +83,20 @@ CPU控制器保留FAULT，后续必须显式recover_close恢复原频率。适�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-reverse`。
+
+`raspi4b_thermal_frequency_s`进一步组合CPU频率控制器与热guard。initialize只建立
+绑定；start先取得并保存CPU原频率，再启动温度worker，保证首个回调发生前
+执行器已就绪；guard启动失败时回滚CPU，回滚或guard清理失败保留FAULT。
+stop按guard→CPU顺序恢复，recover先停止/恢复worker，再根据CPU故障选择
+recover_close或健康stop，成功才清除组合状态。适配器仍是唯一改频入口，
+动作错误由CPU与guard两层分别保留。
+
+默认关闭的`RASPI4B_THERMAL_FREQUENCY_BOOT`在显式镜像的late init中调用该
+组合，固定normal=1.5GHz、warning=1GHz、critical=600MHz和原有80/75/85/80°C
+阈值。若固件原频率不在600..1500MHz或guard/CPU启动失败，启动返回错误，
+不伪造降频成功；boot不与guard-only启动同时启用。没有电压、风扇或外部
+冷却器控制。组合测试验证CPU/guard顺序、部分启动回滚、两种FAULT恢复路径、
+状态聚合及注销顺序；新增11份反向控制全部编译成功并被断言拒绝，启用BOOT的
+普通ARM64镜像包含真实boardinit→policy→guard/CPU调用链，强制API ELF同样
+无未解析符号，编入909个唯一源文件。仍无真机升温、降频、功耗或长期验收，
+`hardware_verified=false`。

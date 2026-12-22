@@ -3084,3 +3084,11 @@ warning→warning、critical/fault→critical、非转换动作不改频以及CP
 CPU改频调用，普通与强制API ELF均无未解析符号；尚无
 真实升温降频、电压/功耗或长期稳定性验收，`hardware_verified=false`。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-frequency-20261222-arm64`。
+
+热频率组合策略回归：新增`test_thermal_frequency_policy.c`，用可控CPU/guard桩
+核对initialize无硬件访问、start先CPU后guard、stop先guard后CPU、guard启动
+失败回滚、回滚失败保留FAULT、CPU动作FAULT与worker FAILED两种恢复路径及
+guard→CPU注销顺序。启用`RASPI4B_THERMAL_FREQUENCY_BOOT`的普通ARM64镜像
+实际包含boardinit→组合策略→guard/CPU调用链，编入909个唯一源文件，普通与
+强制API ELF无未解析符号；新增11份反向控制全部编译成功并由断言拒绝。
+尚无真实升温降频、电压/功耗或长期验收，`hardware_verified=false`。

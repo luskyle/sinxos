@@ -1454,6 +1454,17 @@ config RASPI4B_THERMAL_FREQUENCY
 	  in the CPU controller FAULT state; no boot policy or automatic start is
 	  created by this adapter itself.
 
+config RASPI4B_THERMAL_FREQUENCY_BOOT
+	bool "Start combined Pi 4B thermal guard and CPU frequency control"
+	depends on RASPI4B_THERMAL_FREQUENCY && !RASPI4B_THERMAL_GUARD_BOOT
+	default n
+	help
+	  Dedicated late-init composition with explicit 1.5 GHz normal, 1 GHz
+	  warning and 600 MHz critical ARM targets. It first acquires the original
+	  CPU rate and then starts the thermal guard. Original rates outside
+	  600..1500 MHz are rejected without a write. No voltage, fan or cooling
+	  device control is included and physical thermal behavior is unverified.
+
 config RASPI4B_THERMAL_CLI
 	bool "Register the read-only Pi 4B thermal status shell command"
 	depends on RASPI4B_THERMAL_GUARD

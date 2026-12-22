@@ -13,6 +13,97 @@ static unsigned int g_calls;
 static uint8_t g_level;
 static int g_result;
 
+_Thread_local bool test_irq;
+_Thread_local unsigned int critical_depth;
+
+int raspi4b_cpu_frequency_initialize(
+  struct raspi4b_cpu_frequency_s *controller,
+  const struct raspi4b_cpu_frequency_config_s *config)
+{
+  (void)controller;
+  (void)config;
+  return -ENOSYS;
+}
+
+int raspi4b_cpu_frequency_uninitialize(
+  struct raspi4b_cpu_frequency_s *controller)
+{
+  (void)controller;
+  return -ENOSYS;
+}
+
+int raspi4b_cpu_frequency_start(struct raspi4b_cpu_frequency_s *controller)
+{
+  (void)controller;
+  return -ENOSYS;
+}
+
+int raspi4b_cpu_frequency_stop(struct raspi4b_cpu_frequency_s *controller)
+{
+  (void)controller;
+  return -ENOSYS;
+}
+
+int raspi4b_cpu_frequency_recover_close(
+  struct raspi4b_cpu_frequency_s *controller)
+{
+  (void)controller;
+  return -ENOSYS;
+}
+
+int raspi4b_cpu_frequency_status(
+  const struct raspi4b_cpu_frequency_s *controller,
+  struct raspi4b_cpu_frequency_status_s *status)
+{
+  (void)controller;
+  (void)status;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_initialize(
+  struct raspi4b_thermal_guard_s *guard,
+  const struct raspi4b_thermal_guard_config_s *config)
+{
+  (void)guard;
+  (void)config;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_start(struct raspi4b_thermal_guard_s *guard)
+{
+  (void)guard;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_stop(struct raspi4b_thermal_guard_s *guard)
+{
+  (void)guard;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_recover(struct raspi4b_thermal_guard_s *guard)
+{
+  (void)guard;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_snapshot(
+  const struct raspi4b_thermal_guard_s *guard,
+  struct raspi4b_thermal_guard_event_s *events,
+  struct raspi4b_thermal_worker_stats_s *stats)
+{
+  (void)guard;
+  (void)events;
+  (void)stats;
+  return -ENOSYS;
+}
+
+int raspi4b_thermal_guard_uninitialize(struct raspi4b_thermal_guard_s *guard)
+{
+  (void)guard;
+  return -ENOSYS;
+}
+
 int raspi4b_cpu_frequency_set_level(
   struct raspi4b_cpu_frequency_s *controller, uint8_t level,
   uint32_t *actual_hz)

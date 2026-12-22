@@ -9062,6 +9062,22 @@ recover_close并核对原频率。
 冷却器或长期稳定性验收；该适配器不由boot自动安装，也没有自动启动CPU
 频率会话的策略，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+2026-12-22 热频率组合策略：`raspi4b_thermal_frequency_s`将CPU频率控制器与热
+guard组合为一个生命周期。initialize只绑定；start先取得并保存原CPU频率再
+启动worker，确保首次动作前执行器就绪；guard启动失败时先恢复worker状态并
+回滚CPU，任何回滚失败保留FAULT。stop先停止guard再恢复CPU；recover先处理
+worker故障或正常停止，再按CPU状态选择健康恢复或FAULT恢复，全部成功才清除
+组合状态，避免监控回调与时钟释放竞态。
+
+默认关闭的`RASPI4B_THERMAL_FREQUENCY_BOOT`在late init以固定1.5GHz/
+1GHz/600MHz和80/75/85/80°C阈值启动该组合；原频率不在600..1500MHz、CPU
+取得失败或guard启动失败均返回错误而不伪造降频成功。该选项与guard-only
+boot互斥，不包含电压、风扇或冷却器控制。新增11份反向控制全部编译成功
+并被断言拒绝；完整thermal回归、配置隔离及启用BOOT的ARM64镜像通过，普通
+ELF实际保留boardinit→组合策略→guard/CPU调用链，编入909个唯一源文件，
+普通与强制API ELF均无未解析符号。尚无真实升温降频、电压/功耗、冷却器或
+长期验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 2026-12-22 固件时钟会话与CPU频率执行器：`firmware_clock_session`为每个
 固件clock ID登记互斥所有权。initialize不访问硬件；acquire只读核对固件
 limits，要求调用者范围和当前频率都合法后保存原频率；set只提交范围内目标，

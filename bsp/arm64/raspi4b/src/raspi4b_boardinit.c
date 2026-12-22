@@ -28,6 +28,9 @@ int raspi4b_thermal_register(void);
 #ifdef CONFIG_RASPI4B_THERMAL_GUARD_BOOT
 #  include "raspi4b_thermal_service.h"
 #endif
+#ifdef CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT
+#  include "raspi4b_thermal_frequency.h"
+#endif
 #ifdef CONFIG_RASPI4B_FIRMWARE
 #  include "raspi4b_clock.h"
 #  include "raspi4b_firmware.h"
@@ -403,6 +406,14 @@ void board_late_initialize(void)
   if (ret < 0)
     {
       raspi4b_console_error("start thermal guard", ret);
+    }
+#endif
+
+#ifdef CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT
+  ret = raspi4b_thermal_frequency_boot_start();
+  if (ret < 0)
+    {
+      raspi4b_console_error("start thermal frequency policy", ret);
     }
 #endif
 }
