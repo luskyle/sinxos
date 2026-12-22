@@ -623,6 +623,13 @@ if(CONFIG_RASPI4B_UNICAM_NATIVE)
   target_sources(board PRIVATE src/raspi4b_unicam_native.c)
 endif()
 
+if(CONFIG_RASPI4B_HVS_RESOURCES)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "Pi 4B HVS resources require DTB, libfdt and ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hvs_resources.c)
+endif()
+
 if(CONFIG_RASPI4B_DSI_NATIVE)
   if(NOT CONFIG_RASPI4B_CSI_DSI_RESOURCES OR NOT CONFIG_BCM2711_DSI OR
      NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR

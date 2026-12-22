@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: Apache-2.0
+
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "raspberrypi,4-model-b";
+	model = "SinxOS Pi 4B HVS resource test";
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller@40041000 {
+		compatible = "arm,gic-400";
+		reg = <0x40041000 0x1000>;
+		interrupt-controller;
+		#interrupt-cells = <3>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e400000 0x0 0xfe400000 0x8000>;
+
+		firmware {
+			clocks: clocks {
+				compatible = "raspberrypi,firmware-clocks";
+				#clock-cells = <1>;
+			};
+		};
+
+		hvs: hvs@7e400000 {
+			compatible = "brcm,bcm2711-hvs";
+			reg = <0x7e400000 0x8000>;
+			interrupts = <0 97 4>;
+			clocks = <&clocks 4>;
+			status = "okay";
+		};
+	};
+};

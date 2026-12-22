@@ -881,7 +881,8 @@ if [[ "${DSI}" -eq 1 ]]; then
 fi
 if [[ "${HVS}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hvs"
-  CONFIG_LINES+=("CONFIG_BCM2711_HVS=y")
+  CONFIG_LINES+=("CONFIG_BCM2711_HVS=y"
+                 "CONFIG_RASPI4B_HVS_RESOURCES=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

@@ -10,6 +10,7 @@ platform_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
+hvs_resource_binary="$(mktemp)"
 dsi_native_binary="$(mktemp)"
 dsi_session_binary="$(mktemp)"
 dsi_panel_binary="$(mktemp)"
@@ -25,11 +26,13 @@ edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
 panel_fixture="$(mktemp)"
+hvs_fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${platform_binary}" "${dev_binary}" "${board_dev_binary}" \
   "${dsi_binary}" \
   "${hvs_binary}" \
+  "${hvs_resource_binary}" \
   "${dsi_native_binary}" \
   "${dsi_session_binary}" \
   "${dsi_panel_binary}" \
@@ -41,7 +44,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_display_binary}" \
   "${dsi_panel_backlight_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}" "${panel_fixture}"; rm -rf -- "${mutation_dir}"' EXIT
+  "${fixture}" "${panel_fixture}" "${hvs_fixture}"; \
+  rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -DCONFIG_ARCH_DCACHE \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -99,6 +103,25 @@ for file in "${libfdt}/libfdt.h" "${libfdt}/fdt.c"; do
 done
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${panel_fixture}" "${root}/tests/video/dsi_panel_fixture.dts"
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${hvs_fixture}" "${root}/tests/video/hvs_fixture.dts"
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/video/test_raspi4b_hvs_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${hvs_resource_binary}"
+base_dtb="${root}/_build/raspi4b-cli/sd-root/bcm2711-rpi-4-b.dtb"
+if [[ -f "${base_dtb}" ]]; then
+  "${hvs_resource_binary}" "${hvs_fixture}" "${base_dtb}"
+else
+  "${hvs_resource_binary}" "${hvs_fixture}"
+fi
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -250,7 +273,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_dsi_panel.c" \
   -o "${raspi4b_dsi_panel_binary}"
 "${raspi4b_dsi_panel_binary}"
-python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" <<'PY'
+python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" \
+  "${hvs_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -895,6 +919,7 @@ print(f'DSI panel lifecycle reverse controls rejected: {len(lifecycle_mutations)
 
 libfdt = Path(sys.argv[3])
 panel_fixture = Path(sys.argv[4])
+hvs_fixture = Path(sys.argv[5])
 resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c'
 ).read_text()
@@ -1283,6 +1308,105 @@ for name, (old, new) in hvs_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HVS mutation was not rejected: {name}')
 print(f'HVS reverse controls rejected: {len(hvs_mutations)}')
+
+hvs_resource_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'
+).read_text()
+hvs_resource_mutations = {
+    'accept-foreign-hvs-compatible': (
+        '      if (match != actual)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+        '      if (false)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+    ),
+    'validate-disabled-hvs-as-active': (
+        '      if (active)\n'
+        '        {\n'
+        '          ret = hvs_validate(fdt, node, &result);',
+        '      if (true)\n'
+        '        {\n'
+        '          ret = hvs_validate(fdt, node, &result);',
+    ),
+    'ignore-translated-cpu-window': (
+        'if (ret < 0 || address != HVS_CPU_BASE || size != HVS_WINDOW_SIZE ||',
+        'if (ret < 0 || false || size != HVS_WINDOW_SIZE ||',
+    ),
+    'ignore-hvs-window-size': (
+        'address != HVS_CPU_BASE || size != HVS_WINDOW_SIZE ||',
+        'address != HVS_CPU_BASE || false ||',
+    ),
+    'skip-hvs-interrupt-validation': (
+        'ret = hvs_validate_interrupt(fdt, node);',
+        'ret = hvs_validate_interrupt(fdt, node);\n'
+        '  if (ret == -EINVAL)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '    }',
+    ),
+    'accept-wrong-core-clock-id': (
+        'hvs_be32(property + 4u) != RASPI4B_HVS_CORE_CLOCK)',
+        'false)',
+    ),
+    'accept-clock-names-property': (
+        '  property = dtb_property(fdt, node, "clock-names", &length);\n'
+        '  if (property != NULL || length != DTB_ERR_NOTFOUND)',
+        '  property = dtb_property(fdt, node, "clock-names", &length);\n'
+        '  if (false)',
+    ),
+    'accept-unowned-power-domain': (
+        '  property = dtb_property(fdt, node, "power-domains", &length);\n'
+        '  if (property != NULL || length != DTB_ERR_NOTFOUND)',
+        '  property = dtb_property(fdt, node, "power-domains", &length);\n'
+        '  if (false)',
+    ),
+    'accept-invalid-clock-cell-count': (
+        'if (cells != 1u)',
+        'if (false)',
+    ),
+}
+for name, (old, new) in hvs_resource_mutations.items():
+    if hvs_resource_source.count(old) != 1:
+        raise SystemExit(f'missing HVS resource mutation anchor: {name}')
+    mutated = out / f'hvs-resource-{name}.c'
+    binary = out / f'hvs-resource-{name}'
+    mutated.write_text(hvs_resource_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall', '-Wextra',
+            '-Werror', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(libfdt),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hvs_resources.c'),
+            str(mutated), str(root / 'libs/libc/fdt/dt_access.c'),
+            str(libfdt / 'fdt.c'), str(libfdt / 'fdt_ro.c'),
+            str(libfdt / 'fdt_wip.c'), str(libfdt / 'fdt_sw.c'),
+            str(libfdt / 'fdt_rw.c'), str(libfdt / 'fdt_strerror.c'),
+            str(libfdt / 'fdt_empty_tree.c'), str(libfdt / 'fdt_addresses.c'),
+            str(libfdt / 'fdt_overlay.c'), str(libfdt / 'fdt_check.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HVS resource mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary), str(hvs_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'HVS resource mutation was not rejected: {name}'
+        )
+print(
+    f'HVS resource reverse controls rejected: '
+    f'{len(hvs_resource_mutations)}'
+)
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

@@ -233,6 +233,19 @@ config RASPI4B_CSI_DSI_RESOURCES
 	  parser accesses no MMIO, clock, power, GPIO or IRQ resource, publishes
 	  output atomically, and performs no boot registration or unlock.
 
+config RASPI4B_HVS_RESOURCES
+	bool "Validate Raspberry Pi 4B HVS5 runtime DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Validate the single /soc/hvs@7e400000 resource: exact translated
+	  0xfe400000/0x8000 window, GIC SPI 97 high-level interrupt and firmware
+	  core clock id 4. Disabled nodes are reported without validation or
+	  modification. An active node with power-domains is rejected because this
+	  layer does not own a power provider. No MMIO, clock, IRQ or boot action is
+	  performed and output is published atomically.
+
 config RASPI4B_DSI_NATIVE
 	bool "Bind validated Pi 4B DSI resources to direct MMIO"
 	depends on RASPI4B_CSI_DSI_RESOURCES && BCM2711_DSI
