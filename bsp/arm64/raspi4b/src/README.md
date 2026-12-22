@@ -8,6 +8,8 @@
 | --- | --- |
 | `raspi4b_console` | PL011 控制台，真机可选 RX IRQ/缓冲/阻塞读取，TX 轮询 |
 | `raspi4b_smp_test` | 默认关闭的四核自检：任务逐一绑到 CPU0..3 并在屏障会合，验证每核 20 ms 定时唤醒、共享自旋锁 80,000 次计数和四个 GIC SGI；仅由 `RASPI4B_SMP_SELFTEST`/`--smp-test` 启动 |
+| `raspi4b_pmu` | 默认关闭的只读 `arm-pmu` DTB 校验：要求 Cortex-A72 PMUv3 compatible、四个精确中断及 CPU affinity、无 MMIO `reg`；不访问 PMU 寄存器或自动启动会话 |
+| `raspi4b_pmu_test` | 默认关闭的 PMU 自检：由 `RASPI4B_PMU_SELFTEST` 启用，在单核或每个已配置 CPU 上探测 PMUv3、执行短周期计数并核对原状态恢复 |
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
 | `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |

@@ -1,0 +1,88 @@
+/****************************************************************************
+ * drivers/perf/armv8_pmu.h
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#ifndef __DRIVERS_PERF_ARMV8_PMU_H
+#define __DRIVERS_PERF_ARMV8_PMU_H
+
+#include "sinxos/stdbool.h"
+#include "sinxos/stdint.h"
+
+enum armv8_pmu_register_e
+{
+  ARMV8_PMU_REG_ID_AA64DFR0 = 0,
+  ARMV8_PMU_REG_PMCR,
+  ARMV8_PMU_REG_PMCEID0,
+  ARMV8_PMU_REG_PMCEID1,
+  ARMV8_PMU_REG_PMCCFILTR,
+  ARMV8_PMU_REG_PMCNTENSET,
+  ARMV8_PMU_REG_PMCCNTR,
+  ARMV8_PMU_REG_PMCNTENCLR
+};
+
+enum armv8_pmu_state_e
+{
+  ARMV8_PMU_UNINITIALIZED = 0,
+  ARMV8_PMU_READY,
+  ARMV8_PMU_RUNNING,
+  ARMV8_PMU_FAULT
+};
+
+struct armv8_pmu_ops_s
+{
+  int (*read)(void *context, enum armv8_pmu_register_e reg,
+              uint64_t *value);
+  int (*write)(void *context, enum armv8_pmu_register_e reg,
+               uint64_t value);
+  unsigned int (*current_cpu)(void *context);
+};
+
+struct armv8_pmu_info_s
+{
+  uint8_t pmu_version;
+  uint8_t counters;
+  uint8_t implementer;
+  uint8_t idcode;
+  uint32_t cpu;
+  uint32_t cpu_count;
+  uint64_t pmcr;
+  uint64_t pmceid0;
+  uint64_t pmceid1;
+};
+
+struct armv8_pmu_s
+{
+  const struct armv8_pmu_s *identity;
+  const struct armv8_pmu_ops_s *ops;
+  void *context;
+  uint32_t cpu;
+  uint32_t cpu_count;
+  enum armv8_pmu_state_e state;
+  struct armv8_pmu_info_s info;
+  bool session_valid;
+  uint64_t saved_pmcr;
+  uint64_t saved_pmcntenset;
+  uint64_t saved_pmccfiltr;
+  uint64_t saved_pmccntr;
+};
+
+/* Each object is bound to one CPU and every operation after initialization
+ * must execute on that CPU. This permits independent PMU register ownership
+ * on every core without a shared state lock.
+ */
+
+int armv8_pmu_initialize(struct armv8_pmu_s *pmu,
+                         const struct armv8_pmu_ops_s *ops,
+                         void *context, uint32_t cpu, uint32_t cpu_count);
+int armv8_pmu_probe(struct armv8_pmu_s *pmu,
+                    struct armv8_pmu_info_s *info);
+int armv8_pmu_cycle_start(struct armv8_pmu_s *pmu);
+int armv8_pmu_cycle_read(struct armv8_pmu_s *pmu, uint64_t *cycles);
+int armv8_pmu_cycle_stop(struct armv8_pmu_s *pmu, uint64_t *cycles);
+int armv8_pmu_recover_close(struct armv8_pmu_s *pmu);
+
+const struct armv8_pmu_ops_s *armv8_pmu_native_ops(void);
+
+#endif /* __DRIVERS_PERF_ARMV8_PMU_H */

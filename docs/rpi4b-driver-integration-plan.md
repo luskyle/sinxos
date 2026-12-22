@@ -1966,3 +1966,21 @@ guard-only boot互斥，无电压/风扇/冷却器控制。新增11份反向控�
 日志/调度、逐核 Generic Timer 与 GIC SGI、并发自旋锁/缓存一致性、内存压力、
 长时间运行和复位恢复。当前只能声明软件实现、主机测试和 QEMU 四核通过，
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 ARM PMUv3 周期计数：新增默认关闭的`ARM64_PMU`驱动和
+`RASPI4B_PMU` DTB 校验。驱动按 CPU 绑定，probe 验证 PMUVer、计数器数量、
+PMCR 和事件 ID；显式周期会话保存/恢复 PMCR、PMCNTENSET、PMCCFILTR 和
+PMCCNTR，失败先回滚，回滚不确定则锁存 FAULT 仅允许同核 recover_close。
+Pi 4B 资源层要求精确`/arm-pmu`、Cortex-A72 PMUv3、四个 GIC 中断、
+四 CPU affinity 和无 MMIO reg。
+
+`--qemu --smp --pmu-test` 与单核`--qemu --pmu-test` 都在 QEMU 中实际探测
+PMU 并取得正周期计数；`--pmu-test` 的真机配置 ARM64 构建和链接通过。
+主机测试覆盖状态/参数错误、跨 CPU、保留与恢复寄存器、启动和停止读写故障、
+FAULT 恢复与失败不发布；DTB 夹具和当前 DTB 覆盖全部非法绑定，三份源码
+突变编译后由断言拒绝。证据构建 850 个唯一源文件，两个 ELF 无未解析符号，
+归档在
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-20261222-arm64`。
+仍未实现任意事件选择、溢出 IRQ、EL0 访问或 OS perf 接口；真机周期频率、
+寄存器影响、溢出和长期验收待完成，`hardware_verified=false`，全部 20 类
+硬件目标仍未完成。

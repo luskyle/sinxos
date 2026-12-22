@@ -127,6 +127,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_SMP_SELFTEST
 #  include "raspi4b_smp_test.h"
 #endif
+#ifdef CONFIG_RASPI4B_PMU_SELFTEST
+#  include "raspi4b_pmu_test.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -2783,6 +2786,31 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format SMP self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_PMU_SELFTEST
+  {
+    struct raspi4b_pmu_test_result_s result;
+    char line[192];
+    int test_ret = raspi4b_pmu_selftest(&result);
+    int length = snprintf(line, sizeof(line),
+                          "PMUTEST %s cpus=0x%08x configured=%u version=%u "
+                          "counters=%u implementer=0x%02x min_cycles=%llu "
+                          "max_cycles=%llu error=%d\n",
+                          test_ret == 0 ? "PASS" : "FAIL", result.cpu_mask,
+                          result.configured_cpus, result.pmu_version,
+                          result.counters, result.implementer,
+                          (unsigned long long)result.minimum_cycles,
+                          (unsigned long long)result.maximum_cycles,
+                          test_ret);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format PMU self-test result", -EIO);
       }
   }
 #endif

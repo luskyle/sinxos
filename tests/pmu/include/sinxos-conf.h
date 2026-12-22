@@ -1,0 +1,3 @@
+#ifndef __TESTS_PMU_SINXOS_CONF_H
+#define __TESTS_PMU_SINXOS_CONF_H
+#endif

@@ -178,6 +178,24 @@ config RASPI4B_SMP_SELFTEST
 	  wakeups, contend on a shared spinlock, and exercise GIC SGI delivery.
 	  Intended for dedicated test images, not normal boot images.
 
+config RASPI4B_PMU
+	bool "Validate compatibility with the Pi 4B arm-pmu node"
+	depends on ARM64_PMU && DEVICE_TREE && LIBC_FDT
+	default n
+	---help---
+	  Validate the active arm-pmu node, four Cortex-A72 PMUv3
+	  interrupt descriptors and CPU affinity list without accessing
+	  PMU registers. No automatic boot session is created.
+
+config RASPI4B_PMU_SELFTEST
+	bool "Run the Raspberry Pi 4B PMUv3 cycle-counter self-test"
+	depends on RASPI4B_PMU
+	default n
+	---help---
+	  Probe the PMU on every configured CPU, measure a short bounded
+	  loop, restore the original PMU state and print PMUTEST. Intended
+	  for dedicated test images, not normal boot images.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

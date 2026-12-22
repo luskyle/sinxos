@@ -32,7 +32,7 @@
 | 17 | GPU 和视频编解码 | 未开始：确认固件、许可和现成驱动，分别验证图形加速与编解码。 | 显示、DMA、图形与媒体接口 |
 | 18 | CSI、DSI | 未开始：按指定摄像头和显示设备分别验证。 | 固件、媒体与显示管线、外设 |
 | 19 | 状态灯、EEPROM、USB-C 电源与可选 PoE | 进行中：ACT/PWR LED 和 SD 稳压器的只读 DTB 描述与真机状态检查通过；新增默认关闭的 RASPI4B_LED_CONTROL 显式控制会话，要求两灯已处于安全输出状态，快照原逻辑状态、写入回读核对、关闭恢复并在失败时保留会话，6 份反向控制与 ARM64 强制四 API ELF 通过，普通镜像无 LED 控制入口/调用。新增默认关闭的 RASPI4B_LED_CLI 提供 `leds status|open|restore|act/pwr on|off`，6 份命令反向控制及 ARM64 实际镜像通过；仅调用命令时写灯。新增默认关闭 RPI_OTP/RASPI4B_OTP_RESOURCES/RASPI4B_OTP，只读解析运行时 DTB 的 otp/customer/private 三块并经 mailbox 分块读取，7 份反向控制与 ARM64 强制四 API ELF 通过，普通镜像无 OTP 入口；未开放 OTP 写。新增 RASPI4B_OTP_CLI 的 `otp open|status|close|probe`，只报告字节/非零计数并擦除缓冲，6 份反向控制及 ARM64 实际镜像通过。LED/OTP 真机写入与读取、EEPROM 更新、电源和 PoE 尚未验收。 | 板卡修订、配件、固件接口 |
-| 20 | 多核、MMU、GIC 和定时器 | 真机部分验证：默认仍为单核 CLI；新增可选四核 spin-table 构建，按 DTB `0xd8/e0/e8/f0` 槽位释放 CPU，修正次级核栈顶并传播启动错误。QEMU `--smp-test` 四个 CPU 同时到达屏障、各自完成 20 ms 定时唤醒、共享自旋锁 80,000 次计数和四个 GIC SGI 回调，软件重启后再次全部通过；正常四核 QEMU shell 冒烟和真机配置 ARM64 构建通过。尚无真机四核启动、GIC/定时器压力、内存压力或保护模式验收。 | 启动协议、内存布局 |
+| 20 | 多核、MMU、GIC、PMU 和定时器 | 真机部分验证：默认仍为单核 CLI；新增可选四核 spin-table 构建，按 DTB `0xd8/e0/e8/f0` 槽位释放 CPU，修正次级核栈顶并传播启动错误。QEMU `--smp-test` 四个 CPU 同时到达屏障、各自完成 20 ms 定时唤醒、共享自旋锁 80,000 次计数和四个 GIC SGI 回调，软件重启后再次全部通过。新增默认关闭的 `ARM64_PMU` 周期计数驱动、Pi 4B `/arm-pmu` DTB 校验和 `--pmu-test`，单核/四核 QEMU 均实际探测并计数，保存/恢复 PMU 状态并对恢复失败锁存 FAULT；主机注入、反向控制及 ARM64 构建通过。尚无真机四核启动、PMU 周期精度/溢出、GIC/定时器压力、内存压力或保护模式验收。 | 启动协议、内存布局 |
 
 USB 后续依赖补充：已实现仅针对匹配事件的 EP0 STALL 显式恢复，
 Reset/Stopped→最近 HS TT 双向清理→Set TR Dequeue→完整地址/DCS/

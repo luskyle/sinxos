@@ -474,6 +474,41 @@ for variant in NCPUS_LOW NCPUS_HIGH PSCI; do
   fi
 done
 
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/pi4b-pmu-base.config"
+printf '\nCONFIG_ARM64_PMU=y\nCONFIG_RASPI4B_PMU=y\n' \
+  >>"${TMP_DIR}/pi4b-pmu-base.config"
+for missing in ARM64_PMU DEVICE_TREE LIBC_FDT; do
+  sed "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/pi4b-pmu-base.config" \
+    >"${TMP_DIR}/pi4b-pmu-invalid.config"
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-pmu-invalid.config" \
+       >"${TMP_DIR}/pi4b-pmu-invalid.log" 2>&1 ||
+     ! grep -Fq 'Pi 4B PMU support requires' \
+       "${TMP_DIR}/pi4b-pmu-invalid.log"; then
+    printf 'Pi 4B PMU invalid dependency %s was not rejected.\n' \
+      "${missing}" >&2
+    cat "${TMP_DIR}/pi4b-pmu-invalid.log" >&2
+    exit 1
+  fi
+done
+
+sed '/^CONFIG_RASPI4B_PMU=y$/d' "${TMP_DIR}/pi4b-pmu-base.config" \
+  >"${TMP_DIR}/pi4b-pmu-selftest-invalid.config"
+printf '\nCONFIG_RASPI4B_PMU_SELFTEST=y\n' \
+  >>"${TMP_DIR}/pi4b-pmu-selftest-invalid.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pi4b-pmu-selftest" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pi4b-pmu-selftest-invalid.config" \
+     >"${TMP_DIR}/pi4b-pmu-selftest.log" 2>&1 ||
+   ! grep -Fq 'Pi 4B PMU self-test requires the PMU driver' \
+     "${TMP_DIR}/pi4b-pmu-selftest.log"; then
+  printf 'Pi 4B PMU self-test without PMU was not rejected.\n' >&2
+  cat "${TMP_DIR}/pi4b-pmu-selftest.log" >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu >"${TMP_DIR}/qemu.log" 2>&1 &
 qemu_pid=$!
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --timer-test >"${TMP_DIR}/timer.log" 2>&1 &
@@ -516,6 +551,19 @@ for option in CONFIG_SMP=y CONFIG_SMP_NCPUS=4 CONFIG_SPINLOCK=y \
   if ! grep -Fxq "${option}" "${smp_test_config}" ||
      grep -Fxq "${option}" "${qemu_config}"; then
     printf 'SMP self-test dependency not isolated: %s\n' "${option}" >&2
+    exit 1
+  fi
+done
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --smp --pmu-test \
+  >"${TMP_DIR}/pmu-test.log" 2>&1
+pmu_test_config="${TEST_ROOT}/_build/raspi4b-qemu-cli-smp-pmu-test/seen.config"
+for option in CONFIG_ARM64_PMU=y CONFIG_RASPI4B_PMU=y \
+              CONFIG_RASPI4B_PMU_SELFTEST=y; do
+  if ! grep -Fxq "${option}" "${pmu_test_config}" ||
+     grep -Fxq "${option}" "${qemu_config}" ||
+     grep -Fxq "${option}" "${smp_test_config}"; then
+    printf 'PMU self-test dependency not isolated: %s\n' "${option}" >&2
     exit 1
   fi
 done
