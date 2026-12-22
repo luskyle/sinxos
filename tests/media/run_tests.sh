@@ -75,6 +75,13 @@ PY
   -o "${tmp}/rpivid-hevc-pps"
 "${tmp}/rpivid-hevc-pps"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+  -o "${tmp}/rpivid-hevc-slice"
+"${tmp}/rpivid-hevc-slice"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -541,6 +548,62 @@ for mutation in parse-tiles-when-disabled wrong-signed-exp-golomb \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_slice.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "ignore-sao-chroma": (
+        "      if (ret == 0 && sps->chroma_format_idc != 0)",
+        "      if (false)",
+    ),
+    "accept-pps-mismatch": (
+        "  if (ue != pps->pps_id)",
+        "  if (false)",
+    ),
+    "wrong-slice-se": (
+        "      *value = (int32_t)((code + 1u) / 2u);",
+        "      *value = (int32_t)(code / 2u);",
+    ),
+    "accept-p-slice": (
+        "  if (ue != 2u)",
+        "  if (false)",
+    ),
+    "accept-too-many-entry-points": (
+        "      if (ret == 0 && ue > BCM2711_RPIVID_HEVC_MAX_ENTRY_POINTS)",
+        "      if (false)",
+    ),
+    "ignore-alignment-stop": (
+        "  if (ret < 0 || !bit)",
+        "  if (ret < 0)",
+    ),
+    "accept-empty-slice-data": (
+        "  if (reader.position >= reader.size)",
+        "  if (reader.position > reader.size)",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-slice-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
+  accept-p-slice accept-too-many-entry-points ignore-alignment-stop \
+  accept-empty-slice-data; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_slice.c" \
+    "${tmp}/rpivid-hevc-slice-${mutation}.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_pps.c" \
+    "${root}/drivers/media/bcm2711_rpivid_hevc_sps.c" \
+    -o "${tmp}/rpivid-hevc-slice-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-slice-${mutation}" \
+       "${tmp}/rpivid-hevc-slice-${mutation}.log"; then
+    printf 'RPiVid HEVC slice reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -711,4 +774,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability/bitstream/SPS-PPS-slice and resource host tests passed.\n'

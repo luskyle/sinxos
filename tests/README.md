@@ -3457,3 +3457,14 @@ scaling/extension 和 trailing 拒绝。7份反向控制使 RPiVid 累计58份�
 `315aaabae21b0ad51fa46d73491061946efbc8bb214ceb2b93775c56f37412bc`；三个
 ELF无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机码流或
 HEVC输出，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC IDR slice header 回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_slice.c` 验证 IDR_W_RADL/IDR_N_LP、SAO、Chroma QP、
+去块、entry point、输出/色面字段、精确字节对齐及 slice data 偏移，拒绝非首片、
+P 片、PPS 不符、越界偏移、过多 entry point、空数据和扩展。7份反向控制使
+RPiVid 累计65份；完整回归/配置隔离/默认真机/QEMU 与 ARM64 evidence 通过。
+evidence 863个唯一源文件，ELF/raw SHA-256为
+`5ed1c84362a7db0f35ab9bd82050400c768cef4498b5bd167c11b2dd55bddb24` 与
+`563a85b1590edb6cab5b7e4fb27b511b7551e1ed349eaf5ed2637abcfc7701b3`；三个ELF
+无未解析符号，默认/QEMU无RPiVid符号或`RPIVIDCMDTEST`。尚无真机/HEVC输出，
+`hardware_verified=false`。

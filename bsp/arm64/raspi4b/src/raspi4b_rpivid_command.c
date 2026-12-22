@@ -17,6 +17,7 @@
 #include "drivers/media/bcm2711_rpivid_hevc_bitstream.h"
 #include "drivers/media/bcm2711_rpivid_hevc_sps.h"
 #include "drivers/media/bcm2711_rpivid_hevc_pps.h"
+#include "drivers/media/bcm2711_rpivid_hevc_slice.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -212,6 +213,7 @@ int raspi4b_rpivid_command_selftest(
           struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
           struct bcm2711_rpivid_hevc_sps_s sps;
           struct bcm2711_rpivid_hevc_pps_s pps;
+          struct bcm2711_rpivid_hevc_slice_s slice;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -306,10 +308,10 @@ int raspi4b_rpivid_command_selftest(
             }
           if (ret == 0)
             {
-              static const uint8_t golden_pps[11] =
+              static const uint8_t golden_pps[10] =
               {
-                0x44, 0x01, 0xc5, 0x92, 0x72, 0x8a,
-                0x6d, 0x4e, 0x53, 0x28, 0x80
+                0x44, 0x01, 0xc5, 0x92, 0x72,
+                0x8a, 0x6d, 0x78, 0xa6, 0x51
               };
 
               memset(&pps, 0, sizeof(pps));
@@ -325,6 +327,33 @@ int raspi4b_rpivid_command_selftest(
                     !pps.tiles_enabled &&
                     pps.log2_parallel_merge_level_minus2 == 1;
                   if (!local.pps_ok)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+            }
+          if (ret == 0)
+            {
+              static const uint8_t golden_slice[10] =
+              {
+                0x26, 0x01, 0xb3, 0xd9, 0x0c,
+                0x9c, 0xde, 0xad, 0xbe, 0xef
+              };
+
+              memset(&slice, 0, sizeof(slice));
+              ret = bcm2711_rpivid_hevc_slice_parse(
+                      golden_slice, sizeof(golden_slice), &sps, &pps, &slice);
+              if (ret == 0)
+                {
+                  local.slice_ok =
+                    slice.nal_unit_type == 19 && slice.pps_id == pps.pps_id &&
+                    slice.slice_type == 2 && slice.sao_luma &&
+                    slice.sao_chroma && slice.cb_qp_offset == -1 &&
+                    slice.cr_qp_offset == 2 &&
+                    slice.beta_offset_div2 == -1 &&
+                    slice.tc_offset_div2 == 2 &&
+                    slice.data_byte_offset == 6 && slice.bit_size == 80;
+                  if (!local.slice_ok)
                     {
                       ret = -EUCLEAN;
                     }

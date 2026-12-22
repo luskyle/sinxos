@@ -272,3 +272,22 @@ Seven PPS mutations are rejected, bringing RPiVid to 58 reverse controls. The
 All three ELFs have zero unresolved symbols; default/QEMU contain no RPiVid
 symbols or `RPIVIDCMDTEST`. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pps-20261222-arm64`.
 No device has consumed the PPS (`hardware_verified=false`).
+
+## Baseline IDR I-slice header parser
+
+`bcm2711_rpivid_hevc_slice.c` parses an independent first-picture IDR_W_RADL or
+IDR_N_LP I-slice against the parsed SPS/PPS. It validates NAL/PPS association,
+reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
+deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
+header bits must be followed by slice data; output records its byte offset and
+NAL bit size. Dependent, non-first, non-IDR, non-I and extension-bearing slices
+are rejected without publishing.
+
+ASan/UBSan checks IDR_W_RADL/IDR_N_LP, entry points, output/colour-plane fields,
+limits, alignment and truncation. Seven slice mutations are rejected, bringing
+RPiVid to 65 reverse controls. The 863-file evidence ELF/raw SHA-256 values are
+`5ed1c84362a7db0f35ab9bd82050400c768cef4498b5bd167c11b2dd55bddb24` and
+`563a85b1590edb6cab5b7e4fb27b511b7551e1ed349eaf5ed2637abcfc7701b3`; default/QEMU
+have no RPiVid symbols or `RPIVIDCMDTEST`, and all ELFs have zero unresolved
+symbols. Evidence: `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-slice-20261222-arm64`.
+No slice has run on hardware (`hardware_verified=false`).

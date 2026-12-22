@@ -186,6 +186,14 @@ config BCM2711_RPIVID_HEVC_PPS
 	  deblocking/merge fields, expand uniform or explicit tile grids, and
 	  reject unsupported scaling-list or PPS extension syntax atomically.
 
+config BCM2711_RPIVID_HEVC_SLICE
+	bool "Broadcom BCM2711 RPiVid HEVC baseline IDR slice parser"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_HEVC_PPS
+	default n
+	help
+	  Parse an independent first-picture IDR I-slice header against SPS/PPS,
+	  including SAO, slice QP, deblocking, entry points and byte alignment.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP
