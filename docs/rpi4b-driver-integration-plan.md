@@ -2612,3 +2612,23 @@ P专用875源文件且RPiVid符号273，命令/IDR诊断225/272，默认真机/Q
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`。
 显示重排、B专用真机诊断和真实B输出仍未实现，`hardware_verified=false`；下一步
 加入按POC输出队列/显示重排并构建三表面IDR→P→B专用诊断。
+
+
+2026-12-22 BCM2711 RPiVid HEVC显示重排：DPB计划保存当前temporal sublayer的
+`max_num_reorder_pics`，提交时更新重排延迟；新增take_output只在待输出数超过延迟后
+按最小display epoch、再按最小POC取图，消费输出时仅清pending并保留仍被引用表面。
+IDR重置递增epoch，旧序列待输出先于新序列；flush_output提供显式流末排空。真实
+IDR(0)→P(2)→B(1)验证IDR提交后暂不输出、P后输出IDR、B后先输出B再保留P，最后
+flush输出P，显示顺序IDR(0)→B(1)→P(2)，非参考B释放后槽2可复用。runner在P/B
+完成事务后通过同一API取显示序列。3份阈值/POC排序/flush反向控制使RPiVid累计
+205份；完整媒体/GPU/配置/冒烟回归通过。五组ARM64 evidence中命令870源文件
+ELF/raw为`0ed0994a902105d8ef56f9ee7ca5619d38333647e422500bb279f0d228f0d405` /
+`ad3be5f305ecfbf2e56b63d97954e34a44767713b28ac7e6ed5fb19ce33e531e`，
+解码875源文件为
+`654271f4413f7c6716648ea7e278103bc3ecc8e53116179d1698904bd34ab60f` /
+`bdfc9e2f829d64a9411f4b7490eadd09f3bcab8c4207dc7e31813984d66e133c`；
+P专用875源文件且RPiVid符号276，命令/IDR诊断228/275，默认真机/QEMU各834源文件
+且零符号，五ELF无未解析符号。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`。
+尚无三表面IDR→P→B专用Pi 4B诊断或真实输出验收，`hardware_verified=false`；
+下一步新增B专用诊断并执行受控真机验收。

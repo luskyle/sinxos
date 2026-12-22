@@ -131,6 +131,7 @@ int main(int argc, char **argv)
   struct nal_s *b_nal = NULL;
   uint8_t file[MAX_FILE];
   FILE *input;
+  uint8_t output_slot;
   size_t size;
   size_t count;
 
@@ -174,7 +175,10 @@ int main(int argc, char **argv)
 
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &idr, &plan) == 0 &&
          plan.current_slot == 0 && plan.current_poc == 0 &&
+         plan.max_reorder_pics == 1 &&
          bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0);
+  assert(bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN &&
+         dpb.reorder_delay == 1 && dpb.display_epoch == 1);
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &p, &plan) == 0);
   assert(plan.current_slot == 1 && plan.current_poc == 2 &&
          plan.rps_count == 1 && plan.rps[0].slot == 0 &&
@@ -182,6 +186,10 @@ int main(int argc, char **argv)
          plan.l0[0] == 0 && plan.l1_count == 0 &&
          plan.no_backward_prediction && plan.collocated_slot == 0 &&
          bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0);
+  assert(bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
+         output_slot == 0 && dpb.slot[0].reference &&
+         !dpb.slot[0].output_pending &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN);
 
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &b, &plan) == 0);
   assert(plan.current_slot == 2 && plan.current_poc == 1 &&
@@ -272,11 +280,17 @@ int main(int argc, char **argv)
          bcm2711_rpivid_bitstream_bounce_close(&bounce) == 0);
 
   assert(bcm2711_rpivid_hevc_dpb_commit(&dpb, &plan) == 0 &&
-         dpb.generation == 3 && dpb.slot[2].present &&
+         dpb.generation == 4 && dpb.slot[2].present &&
          !dpb.slot[2].reference && dpb.slot[0].reference &&
-         dpb.slot[1].reference &&
-         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 2) == 0 &&
-         !dpb.slot[2].present);
+         dpb.slot[1].reference);
+  assert(bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
+         output_slot == 2 && !dpb.slot[2].present &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN &&
+         bcm2711_rpivid_hevc_dpb_flush_output(&dpb, &output_slot) == 0 &&
+         output_slot == 1 && dpb.slot[1].reference &&
+         !dpb.slot[1].output_pending &&
+         bcm2711_rpivid_hevc_dpb_flush_output(&dpb, &output_slot) ==
+           -ENODATA);
   bcm2711_rpivid_hevc_dpb_close(&dpb);
   return 0;
 }

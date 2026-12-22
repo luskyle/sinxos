@@ -246,6 +246,7 @@ int main(int argc, char **argv)
   size_t file_size;
   size_t count;
   unsigned int phase2_base;
+  uint8_t output_slot;
 
   assert(argc == 3);
   input = fopen(argv[1], "rb");
@@ -321,6 +322,7 @@ int main(int argc, char **argv)
          fake.invalidations == 2 &&
          fake.invalidated[0] == (uintptr_t)buffers.aux.cpu &&
          fake.invalidated[1] == (uintptr_t)buffers.output.cpu &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN &&
          bcm2711_rpivid_hevc_job_close(&runner) == 0);
 
   assert(bcm2711_rpivid_hevc_job_initialize_dpb(
@@ -351,8 +353,9 @@ int main(int argc, char **argv)
          fake.write_values[phase2_base + 6u + 78u] ==
            (uint32_t)(buffers.aux.device_address >> 6));
   assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
-         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 0) == 0 &&
-         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 1) == 0);
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
+         output_slot == 0 && dpb.slot[0].reference &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN);
 
   input = fopen(argv[2], "rb");
   assert(input != NULL);
@@ -392,7 +395,7 @@ int main(int argc, char **argv)
            &runner, &buffers, &phase1, &phase2, &dpb) == 0);
   assert(bcm2711_rpivid_hevc_job_prepare_frame(
            &runner, &sps, &pps, &b, b_nal->data, 0, 96) == 0);
-  assert(runner.dpb_pending && dpb.generation == 4 &&
+  assert(runner.dpb_pending && dpb.generation == 3 &&
          runner.dpb_plan.current_slot == 2 &&
          runner.dpb_plan.current_poc == 1 &&
          runner.dpb_plan.l0_count == 1 && runner.dpb_plan.l1_count == 1 &&
@@ -400,7 +403,7 @@ int main(int argc, char **argv)
          runner.command.count == 76 && runner.phase2_plan.count == 80);
   phase2_base = fake.writes;
   run_job(&runner, &irq, &fake, 76, phase2_base);
-  assert(dpb.generation == 5 && dpb.slot[2].present &&
+  assert(dpb.generation == 4 && dpb.slot[2].present &&
          !dpb.slot[2].reference && dpb.slot[0].reference &&
          dpb.slot[1].reference && !runner.dpb_pending &&
          fake.invalidations == 6 &&
@@ -420,8 +423,12 @@ int main(int argc, char **argv)
          fake.write_values[phase2_base + 6u + 78u] ==
            (uint32_t)(buffers.reference_aux[0].device_address >> 6));
   assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
-         bcm2711_rpivid_hevc_dpb_release_output(&dpb, 2) == 0 &&
-         !dpb.slot[2].present);
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
+         output_slot == 2 && !dpb.slot[2].present &&
+         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN &&
+         bcm2711_rpivid_hevc_dpb_flush_output(&dpb, &output_slot) == 0 &&
+         output_slot == 1 && dpb.slot[1].reference &&
+         !dpb.slot[1].output_pending);
   bcm2711_rpivid_buffers_release(&buffers);
   assert(fake.frees == 10);
   bcm2711_rpivid_hevc_dpb_close(&dpb);

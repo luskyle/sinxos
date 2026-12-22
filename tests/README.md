@@ -3756,3 +3756,14 @@ B runner反向控制使RPiVid累计202份；完整媒体/GPU/配置/冒烟回归
 834文件零符号，五ELF无未解析符号。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`。
 显示重排、B专用真机诊断和真机输出未完成，`hardware_verified=false`。
+
+
+BCM2711 RPiVid HEVC显示重排回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_b_dpb.c`验证SPS max reorder=1下的待输出阈值、epoch/POC
+选择、引用表面保留、非参考槽清除和flush；真实三帧流显示输出严格为IDR0→B1→P2。
+`test_bcm2711_rpivid_hevc_p_runner.c`在IDR/P/B runner完成后使用take/flush消费显示
+序列并核对槽0/2/1及引用位置。阈值、POC顺序与flush三份反向控制使RPiVid累计205份；
+完整媒体/GPU/配置/冒烟回归及五组ARM64构建通过，命令/解码870/875源文件、符号
+228/275，P专用875文件/276符号，默认两镜像834文件零符号，五ELF无未解析符号。
+证据归档于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`。
+三表面B专用真机诊断与真实输出仍未完成，`hardware_verified=false`。

@@ -251,13 +251,28 @@ mutations = {
         "                                local.l0 : local.l1;",
         "          const uint8_t *list = local.l0;",
     ),
+    "wrong-reorder-threshold": (
+        "  if (!flush && pending <= dpb->reorder_delay)",
+        "  if (!flush && pending < dpb->reorder_delay)",
+    ),
+    "ignore-reorder-flush": (
+        "  if (!flush && pending <= dpb->reorder_delay)",
+        "  if ((!flush || flush) && pending <= dpb->reorder_delay)",
+    ),
+    "wrong-reorder-poc-order": (
+        "           candidate->pic_order_cnt <\n"
+        "             dpb->slot[selected].pic_order_cnt)",
+        "           candidate->pic_order_cnt >\n"
+        "             dpb->slot[selected].pic_order_cnt)",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
     (out / f"rpivid-hevc-b-dpb-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in swap-b-l1-order omit-b-l1-backward-check \
-  ignore-b-collocated-list; do
+  ignore-b-collocated-list wrong-reorder-threshold ignore-reorder-flush \
+  wrong-reorder-poc-order; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
     "${tmp}/rpivid-hevc-b-dpb-${mutation}.c" \
@@ -2323,4 +2338,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/P-job/B-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/reorder/P-job/B-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'

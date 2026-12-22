@@ -296,8 +296,9 @@ deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
 segment address and NAL bit size. Reference-list modification, long-term refs,
 predicted RPS, reserved NAL types and unsupported extensions fail without
-publishing. The DPB-bound runner accepts IDR, baseline P and baseline B;
-display reordering and a dedicated B hardware diagnostic remain incomplete.
+publishing. The DPB-bound runner accepts IDR, baseline P and baseline B and
+provides display-order output through the DPB reorder API; a dedicated B
+hardware diagnostic remains incomplete.
 
 ASan/UBSan checks synthetic I/P/B headers, local and SPS-selected RPS, L0/L1
 references, every P/B field, bidirectional weighted-prediction values, limits,
@@ -310,20 +311,19 @@ A 133-byte x265 three-frame fixture
 (`rpivid_x265_b_frame_black_64x64.h265`, SHA-256
 `860762283ef88284d018900b7cef84bed313cbeb9efadca17eb9a81d4e0bc795`)
 adds POC 2 P followed by POC 1 B with `-1/+1` used RPS entries, L1 collocated,
-`mvd_l1_zero=0` and both weighted lists. The B DPB/job/phase-2/runner
-integration brings RPiVid to 202 reverse controls. The 870-file command
+`mvd_l1_zero=0` and both weighted lists. Reorder/POC controls bring RPiVid to
+205 reverse controls. The 870-file command
 evidence ELF/raw SHA-256 values are
-`0d28f5bea5c3cdaf3f366824632083d6e6df1572f8c7e0d2d0edc018dd85347c` and
-`e6fb2ce6462d8cdd4f24e21c706e4b9bd98410de5add10cdb1c7f23838d82dae`;
+`0ed0994a902105d8ef56f9ee7ca5619d38333647e422500bb279f0d228f0d405` and
+`ad3be5f305ecfbf2e56b63d97954e34a44767713b28ac7e6ed5fb19ce33e531e`;
 decode evidence contains 875 files with
-`190641bd0a48bb4f3771e244eaa1b564ae1f1a61a166f41f2e8abd1ae4e25921` and
-`3ff583c152a20270d198b56a117aa77861ec648b303d550301f5eaed192f6d11`.
-The P diagnostic image has 875 files and 273 RPiVid symbols. Default
+`654271f4413f7c6716648ea7e278103bc3ecc8e53116179d1698904bd34ab60f` and
+`bdfc9e2f829d64a9411f4b7490eadd09f3bcab8c4207dc7e31813984d66e133c`.
+The P diagnostic image has 875 files and 276 RPiVid symbols. Default
 hardware/QEMU each contain 834 files, zero RPiVid symbols and no unresolved
 symbols; all five ELFs have empty `nm -u`. Evidence is archived at
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`.
-No B picture has executed on hardware and display reordering is not yet
-implemented (`hardware_verified=false`).
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`.
+No B picture has executed on hardware (`hardware_verified=false`).
 
 ## DPB selection and P reference program
 
@@ -355,6 +355,15 @@ L1 selects slot 1 (POC 2), `no_backward_prediction` is false, and the result is
 active counts and `mvd_l1_zero`; phase-2 keeps both referenced surfaces plus
 the L1-selected collocated auxiliary address.
 
+`bcm2711_rpivid_hevc_dpb_take_output()` holds pending outputs until their count
+exceeds the active SPS `max_num_reorder_pics`; it then returns the oldest
+display epoch and smallest POC. `flush_output()` provides the explicit
+stream-end drain. Output consumption clears only the pending-output flag, so
+referenced surfaces remain resident. The real three-frame sequence yields
+display order IDR(0), B(1), P(2) even though decode order is IDR(0), P(2),
+B(1). IDR commits increment the display epoch so an open prior sequence is
+ordered before the reset sequence.
+
 `bcm2711_rpivid_phase2_prepare_references()` and its start wrapper consume the
 same 16-slot mapping. Valid reference slots fill REFBASE with their Y/C base
 addresses, unused slots keep the current-output alias, CURRPOC receives the
@@ -362,24 +371,25 @@ full signed POC, and COLBASE receives the selected collocated auxiliary
 address while MVBASE receives the current output auxiliary. The original
 IDR-only prepare/start APIs remain compatible.
 
-ASan/UBSan covers real IDR-to-P-to-B progression, two-reference L0/L1 order and
+ASan/UBSan covers real IDR-to-P-to-B progression and display output order,
+two-reference L0/L1 order and
 collocated selection, POC wrap, output release/reuse, IDR no-output flushing,
 stale plans, missing and overlapping surfaces, non-reference pictures,
 weighted/unweighted P and B commands, capacity rejection and the complete
-80-write phase-2 mapping. The B integration brings RPiVid to 202 reverse
+80-write phase-2 mapping. Reorder controls bring RPiVid to 205 reverse
 controls. Command evidence contains 870 source files with ELF/raw SHA-256
-`0d28f5bea5c3cdaf3f366824632083d6e6df1572f8c7e0d2d0edc018dd85347c` and
-`e6fb2ce6462d8cdd4f24e21c706e4b9bd98410de5add10cdb1c7f23838d82dae`;
+`0ed0994a902105d8ef56f9ee7ca5619d38333647e422500bb279f0d228f0d405` and
+`ad3be5f305ecfbf2e56b63d97954e34a44767713b28ac7e6ed5fb19ce33e531e`;
 decode evidence contains 875 files with
-`190641bd0a48bb4f3771e244eaa1b564ae1f1a61a166f41f2e8abd1ae4e25921` and
-`3ff583c152a20270d198b56a117aa77861ec648b303d550301f5eaed192f6d11`.
-The command and decode ELFs contain 225 and 272 RPiVid symbols; default
+`654271f4413f7c6716648ea7e278103bc3ecc8e53116179d1698904bd34ab60f` and
+`bdfc9e2f829d64a9411f4b7490eadd09f3bcab8c4207dc7e31813984d66e133c`.
+The command and decode ELFs contain 228 and 275 RPiVid symbols; default
 hardware/QEMU each contain 834 files, zero RPiVid symbols and no unresolved
 symbols. The archived record is
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-job-20261222-arm64`.
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`.
 The legacy single-surface runner entry points remain IDR-only; the DPB-bound
-runner supports IDR/P/B, while display reordering and B hardware output remain
-unverified (`hardware_verified=false`).
+runner supports IDR/P/B and display output order, while B hardware execution
+remains unverified (`hardware_verified=false`).
 
 ## DPB-bound multi-surface runner
 

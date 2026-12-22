@@ -33,6 +33,7 @@ struct bcm2711_rpivid_hevc_dpb_slot_s
   struct bcm2711_rpivid_hevc_dpb_surface_s surface;
   int32_t pic_order_cnt;
   uint16_t pic_order_cnt_lsb;
+  uint32_t epoch;
   bool present;
   bool reference;
   bool output_pending;
@@ -45,6 +46,8 @@ struct bcm2711_rpivid_hevc_dpb_s
   uint32_t generation;
   int32_t previous_tid0_msb;
   uint16_t previous_tid0_lsb;
+  uint32_t display_epoch;
+  uint8_t reorder_delay;
   bool have_tid0;
   bool ready;
   struct bcm2711_rpivid_hevc_dpb_slot_s
@@ -77,6 +80,7 @@ struct bcm2711_rpivid_hevc_dpb_plan_s
   uint8_t current_nal_type;
   uint8_t current_slice_type;
   uint8_t current_temporal_id_plus1;
+  uint8_t max_reorder_pics;
   uint8_t rps_count;
   uint8_t l0_count;
   uint8_t l1_count;
@@ -121,6 +125,17 @@ int bcm2711_rpivid_hevc_dpb_commit(
  * remains resident; an unreferenced one becomes free for a later plan. */
 int bcm2711_rpivid_hevc_dpb_release_output(
   struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t slot);
+
+/* Take the next picture allowed by SPS max_num_reorder_pics in display
+ * order. The smallest epoch is considered first, then the smallest POC.
+ * References stay resident; only their pending-output flag is consumed. */
+int bcm2711_rpivid_hevc_dpb_take_output(
+  struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t *slot);
+
+/* Emit the smallest pending output regardless of reorder delay. This is for
+ * an explicit stream end/flush, never for an ordinary mid-stream poll. */
+int bcm2711_rpivid_hevc_dpb_flush_output(
+  struct bcm2711_rpivid_hevc_dpb_s *dpb, uint8_t *slot);
 
 void bcm2711_rpivid_hevc_dpb_close(
   struct bcm2711_rpivid_hevc_dpb_s *dpb);
