@@ -4373,7 +4373,7 @@ INTEN快照/未拥有位拒绝/W1C精确清除/延迟pending/take/故障恢复�
 page flip/KMS或物理像素，`hardware_verified=false`。
 
 PixelValve全五路profile回归（2026-12-23）：扩展`test_pixelvalve.c`与板级测试，
-逐字验证HV0/HDMI1的2ppc、FIFO238/32和clock-select 1，VEC的clock2和双时钟，
+逐字验证HDMI0/HDMI1的2ppc、FIFO238/32和clock-select 1，VEC的clock2和双时钟，
 隔行偶数场延迟与NTSC htotal858 odd-field-first，以及even寄存器快照恢复；
 同时拒绝HDMI双时钟、错误PPC和64-bit边界错误映射。板级包装覆盖五个
 地址/IRQ/profile和隔行/INTEN寄存器白名单；PixelValve反向控制累计12份均

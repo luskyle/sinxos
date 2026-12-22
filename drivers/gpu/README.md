@@ -473,5 +473,5 @@ pixel repetition。
 其他隔行模式先输出偶数场并写延迟。所有场值均做16位边界检查，奇数场延迟
 限制在17位字段；start快照并校验新增的`VERTA_EVEN/VERTB_EVEN`，stop恢复。
 测试覆盖HDMI0/HDMI1/VEC普通、双时钟和隔行精确值；PixelValve源码反向
-控制由9份增至12份并全部拒绝。Clean `--hvs` 894步、强制65 API ELF及默认/
+控制由9份增至12份并全部拒绝。Clean `--dsi-pipeline` 894步、强制65 API ELF及默认/
 普通镜像隔离通过，尚无HDMI/VEC encoder或真机像素，`hardware_verified=false`。
