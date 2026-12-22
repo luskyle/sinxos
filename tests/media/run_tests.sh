@@ -52,6 +52,12 @@ PY
   -o "${tmp}/rpivid-phase1"
 "${tmp}/rpivid-phase1"
 
+"${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_prob.c" \
+  "${root}/drivers/media/bcm2711_rpivid_command.c" \
+  "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" \
+  -o "${tmp}/rpivid-hevc-prob"
+"${tmp}/rpivid-hevc-prob"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_raspi4b_rpivid.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" \
@@ -264,6 +270,80 @@ for mutation in accept-overlap skip-irq-generation accept-cfnum-mismatch \
   fi
 done
 
+python3 - "${root}/drivers/media/bcm2711_rpivid_hevc_prob.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "ignore-cabac-init": (
+        "  else if (request->cabac_init_flag)",
+        "  else if (false)",
+    ),
+    "wrong-negative-fold": (
+        "      pre = -pre - 1;",
+        "      pre = -pre;",
+    ),
+    "wrong-upper-clip-value": (
+        "      pre = 124 + (pre & 1);",
+        "      pre = 125;",
+    ),
+    "wrong-probability-offset": (
+        "      entries[index].offset = BCM2711_RPIVID_CMD_PROB_FIRST + index * 4u;",
+        "      entries[index].offset = BCM2711_RPIVID_CMD_PROB_FIRST + index * 8u;",
+    ),
+    "accept-invalid-qp": (
+        "  if (request->slice_qp > 51)",
+        "  if (false)",
+    ),
+    "omit-backup-value": (
+        "  entries[BCM2711_RPIVID_HEVC_PROB_WORDS].value =\n"
+        "    BCM2711_RPIVID_HEVC_PROB_BACKUP;",
+        "  entries[BCM2711_RPIVID_HEVC_PROB_WORDS].value = 0;",
+    ),
+    "publish-before-append": (
+        "  ret = bcm2711_rpivid_command_append_batch(command, entries,\n"
+        "                                             BCM2711_RPIVID_HEVC_PROB_COMMANDS);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "  if (snapshot != NULL)\n"
+        "    {\n"
+        "      *snapshot = local;\n"
+        "    }",
+        "  if (snapshot != NULL)\n"
+        "    {\n"
+        "      *snapshot = local;\n"
+        "    }\n"
+        "  ret = bcm2711_rpivid_command_append_batch(command, entries,\n"
+        "                                             BCM2711_RPIVID_HEVC_PROB_COMMANDS);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"rpivid-hevc-prob-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in ignore-cabac-init wrong-negative-fold wrong-upper-clip-value \
+  wrong-probability-offset accept-invalid-qp omit-backup-value \
+  publish-before-append; do
+  "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_prob.c" \
+    "${root}/drivers/media/bcm2711_rpivid_command.c" \
+    "${tmp}/rpivid-hevc-prob-${mutation}.c" \
+    -o "${tmp}/rpivid-hevc-prob-${mutation}"
+  if ! expect_assert_failure "${tmp}/rpivid-hevc-prob-${mutation}" \
+       "${tmp}/rpivid-hevc-prob-${mutation}.log"; then
+    printf 'RPiVid HEVC probability reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/media/bcm2711_rpivid_device.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -434,4 +514,4 @@ for mutation in accept-disabled-node ignore-clock-cell; do
   fi
 done
 
-printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1 and resource host tests passed.\n'
+printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/phase1/probability and resource host tests passed.\n'

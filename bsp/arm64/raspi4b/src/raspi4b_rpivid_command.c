@@ -13,6 +13,7 @@
 #include "sinxos/string.h"
 
 #include "drivers/media/bcm2711_rpivid_phase1.h"
+#include "drivers/media/bcm2711_rpivid_hevc_prob.h"
 
 #include "raspi4b_rpivid_command.h"
 #include "raspi4b_rpivid_phase1.h"
@@ -169,6 +170,8 @@ int raspi4b_rpivid_command_selftest(
       if (ret == 0)
         {
           struct bcm2711_rpivid_command_s plan_command;
+          struct bcm2711_rpivid_hevc_prob_request_s prob_request;
+          struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
           struct bcm2711_rpivid_phase1_scratch_s scratch;
           struct bcm2711_rpivid_phase1_plan_s plan;
           struct raspi4b_rpivid_phase1_s native_phase1;
@@ -210,6 +213,27 @@ int raspi4b_rpivid_command_selftest(
                       RASPI4B_RPIVID_HEVC_ADDRESS;
                   ret = raspi4b_rpivid_phase1_close(&native_phase1);
                   if (ret == 0 && !local.native_bound)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                }
+            }
+          if (ret == 0)
+            {
+              prob_request.slice_type = BCM2711_RPIVID_HEVC_SLICE_I;
+              prob_request.cabac_init_flag = false;
+              prob_request.slice_qp = 26;
+              ret = bcm2711_rpivid_hevc_probability_compute(&prob_request,
+                                                             &prob_snapshot);
+              if (ret == 0)
+                {
+                  local.prob_ok =
+                    prob_snapshot.init_type == 0 &&
+                    prob_snapshot.words[0] == UINT32_C(0x1f00110e) &&
+                    prob_snapshot.words[38] == UINT32_C(0x00001f00) &&
+                    prob_snapshot.probabilities[154] == 0 &&
+                    prob_snapshot.probabilities[155] == 0;
+                  if (!local.prob_ok)
                     {
                       ret = -EUCLEAN;
                     }

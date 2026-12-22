@@ -277,7 +277,8 @@ GIC，再屏蔽输出、清 owned latch 和卸载独占 handler；失败保留 F
 适配及其自检。它在一个 256 字节静态对齐缓冲区中生成 23 条代表性命令，验证
 17 个 phase-1 标量寄存器及 probability/scaling/slice-message 窗口，拒绝
 `CFBASE`、phase-2 与版本寄存器，补零并清理 64 字节缓存行，然后计算 PU 与
-系数步长/寄存器编码并与预期值比较。最后只做 DTB 资源发现和原生适配器绑定；
+系数步长/寄存器编码，并独立计算 I/QP26 的 39 个 CABAC 概率字及末尾
+`PROB_BACKUP` 规划。最后只做 DTB 资源发现和原生适配器绑定；
 不执行开启/访问 MMIO、不调用 phase-1 start、不生成中断或提交解码。
 输出 `RPIVIDCMDTEST PASS/SKIP/FAIL`，用于证明缓冲与启动前规划已进入真实
 ARM64 镜像，不能作为真机解码验收。

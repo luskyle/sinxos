@@ -150,6 +150,15 @@ config BCM2711_RPIVID_PHASE1
 	  CFNUM, then CFBASE last. Poll CFSTATUS/CFNUM/STATUS only after a new
 	  active1 dispatch. Failure after CFBASE retains busy/FAULT for recovery.
 
+config BCM2711_RPIVID_HEVC_PROB
+	bool "Broadcom BCM2711 RPiVid HEVC CABAC probability initializer"
+	depends on ARCH_ARM64 && BCM2711_RPIVID_COMMAND
+	default n
+	help
+	  Compute the normative HEVC context-init probability table for I/P/B
+	  slices and QP 0..51, pack 39 words, and atomically append them with
+	  the TRANSFER/PROB_BACKUP command. Results remain in DMA command memory.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

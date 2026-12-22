@@ -136,6 +136,39 @@ int main(void)
                                            TEST_DEVICE_ADDRESS,
                                            sizeof(g_buffer)) == -EBUSY);
 
+  {
+    const struct bcm2711_rpivid_command_entry_s rejected_batch[] =
+    {
+      { BCM2711_RPIVID_CMD_REG_SPS0, UINT32_C(0x11111111) },
+      { UINT32_C(0x006c), UINT32_C(0x22222222) }
+    };
+    const struct bcm2711_rpivid_command_entry_s accepted_batch[] =
+    {
+      { BCM2711_RPIVID_CMD_REG_SPS0, UINT32_C(0x11111111) },
+      { BCM2711_RPIVID_CMD_REG_SPS1, UINT32_C(0x22222222) }
+    };
+
+    memset(g_buffer, 0x55, sizeof(g_buffer));
+    assert(bcm2711_rpivid_command_append_batch(
+             &session, rejected_batch, 2) == -EINVAL);
+    assert(session.count == 0 && g_buffer[0] == 0x55 &&
+           g_buffer[8] == 0x55);
+    assert(bcm2711_rpivid_command_append_batch(NULL, accepted_batch, 2) ==
+           -ENODEV);
+    assert(bcm2711_rpivid_command_append_batch(&session, NULL, 2) ==
+           -EINVAL);
+    assert(bcm2711_rpivid_command_append_batch(&session, accepted_batch, 0) ==
+           -EINVAL);
+    assert(bcm2711_rpivid_command_append_batch(
+             &session, accepted_batch, 2) == 0);
+    assert(session.count == 2 &&
+           g_buffer[0] == BCM2711_RPIVID_CMD_REG_SPS0 &&
+           g_buffer[4] == 0x11 && g_buffer[8] == 4 &&
+           g_buffer[12] == 0x22);
+    assert(bcm2711_rpivid_command_reset(&session) == 0 &&
+           session.count == 0);
+  }
+
   memset(g_buffer, 0, sizeof(g_buffer));
   for (i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++)
     {

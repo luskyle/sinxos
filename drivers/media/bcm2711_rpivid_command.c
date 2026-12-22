@@ -147,6 +147,61 @@ int bcm2711_rpivid_command_append(
   return 0;
 }
 
+int bcm2711_rpivid_command_append_batch(
+  struct bcm2711_rpivid_command_s *session,
+  const struct bcm2711_rpivid_command_entry_s *entries, uint32_t count)
+{
+  size_t maximum;
+  uint32_t index;
+
+  if (!rpivid_command_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->sealed)
+    {
+      return -EBUSY;
+    }
+  if (entries == NULL || count == 0)
+    {
+      return -EINVAL;
+    }
+
+  maximum = session->capacity / BCM2711_RPIVID_COMMAND_ENTRY_SIZE;
+  if (maximum > BCM2711_RPIVID_COMMAND_MAX_COUNT)
+    {
+      maximum = BCM2711_RPIVID_COMMAND_MAX_COUNT;
+    }
+  if (session->count > maximum || count > maximum - session->count)
+    {
+      return -ENOSPC;
+    }
+  for (index = 0; index < count; index++)
+    {
+      if (!rpivid_command_offset_allowed(entries[index].offset))
+        {
+          return -EINVAL;
+        }
+    }
+
+  for (index = 0; index < count; index++)
+    {
+      size_t entry = (size_t)(session->count + index) *
+                     BCM2711_RPIVID_COMMAND_ENTRY_SIZE;
+
+      rpivid_command_store_word(session->buffer + entry,
+                                entries[index].offset);
+      rpivid_command_store_word(session->buffer + entry + 4u,
+                                entries[index].value);
+    }
+  session->count += count;
+  return 0;
+}
+
 int bcm2711_rpivid_command_seal(
   struct bcm2711_rpivid_command_s *session)
 {

@@ -3148,7 +3148,7 @@ int sinxos_shell_main(int argc, char *argv[])
     int length = snprintf(line, sizeof(line),
                           "RPIVIDCMDTEST %s error=%d commands=%u "
                           "bytes=%u padded=%u sealed=%u rejected=%u/%u/%u "
-                          "plan=%u native=%u reset=%u recovery_error=%d\n",
+                          "plan=%u prob=%u native=%u reset=%u recovery_error=%d\n",
                           status, test_ret, (unsigned int)result.commands,
                           (unsigned int)result.used_bytes,
                           (unsigned int)result.padded_bytes,
@@ -3157,6 +3157,7 @@ int sinxos_shell_main(int argc, char *argv[])
                           (unsigned int)result.rejected_phase2,
                           (unsigned int)result.rejected_version,
                           (unsigned int)result.plan_ok,
+                          (unsigned int)result.prob_ok,
                           (unsigned int)result.native_bound,
                           (unsigned int)result.reset, result.recovery_error);
     if (length > 0 && (size_t)length < sizeof(line))

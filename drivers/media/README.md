@@ -156,3 +156,33 @@ contain no RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase1-20261222-arm64`.
 No hardware command was launched, so completion, interrupt delivery, buffer
 exhaustion and HEVC decode remain unverified (`hardware_verified=false`).
+
+## HEVC CABAC probability initialization
+
+`bcm2711_rpivid_hevc_prob.c` implements the normative ITU-T H.265 9.3.2.2
+context-initialization calculation for the 154 CABAC probability values. Slice
+types B/P/I and `cabac_init_flag` select the three normative init tables using
+the same hardware mapping as the public RPiVid driver: I always selects table
+0, while P/B select table 1 or 2 according to CABAC init. Slice QP must be
+0..51; invalid types and out-of-range QP fail without publishing a snapshot.
+
+The negative probability pre-state uses an explicit two's-complement fold, and
+values above the hardware ceiling are reduced to 124/125. The 154 bytes are
+zero-padded to 156, packed as 39 little-endian words, and written to
+`0x1000..0x1264`. The final command is `RPI_TRANSFER = PROB_BACKUP (0x14500)`.
+`bcm2711_rpivid_command_append_batch` validates every address and remaining
+capacity before writing; a full or invalid batch changes neither the existing
+commands nor the output snapshot.
+
+Host ASan/UBSan compares all 39 words against independent vectors for I QP26,
+P QP22, P CABAC-init QP37, B QP0 and B CABAC-init QP51. Seven probability source
+mutations are rejected, bringing the RPiVid total to 37 reverse controls.
+`--rpivid-command-test` also computes the I QP26 vector before its no-MMIO
+report. The 859-file evidence image has ELF/raw SHA-256 values
+`71f86762d7c16cbb94b33f7e206b39feaa8f3f8cb3795cea4de99889eaecc967` and
+`7e5022277e66dd0251336dd077c3a0ad3fe1f1cf4356346735810adfcfefce94`.
+All three ARM64 ELFs have zero unresolved symbols; default/QEMU contain no
+RPiVid symbols or `RPIVIDCMDTEST`. Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-hevc-prob-20261222-arm64`.
+These values remain command-memory preparation only; no hardware probability
+register was loaded or validated on a Pi 4B (`hardware_verified=false`).

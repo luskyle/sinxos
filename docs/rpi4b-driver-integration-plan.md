@@ -2231,3 +2231,15 @@ start 或访问 HEVC MMIO。七份 command、七份 phase-1 反向控制、完�
 `579501cab89e0415b109fd19b4f5ebfbcb7eabfe517df4886887be429edc3224`。
 下一步需要受控真机验证 phase-1 命令/完成中断，并实现实际 HEVC 参数集/切片
 解析、缓冲池/帧输出、phase-2 与 V4L2 媒体栈；`hardware_verified=false`。
+
+2026-12-22 BCM2711 RPiVid HEVC CABAC 概率初始化：新增
+`BCM2711_RPIVID_HEVC_PROB`，实现 I/P/B 与 `cabac_init_flag` 的三表映射、
+QP0..51 校验、154 值计算、156 字节补零、39 字小端打包和
+`TRANSFER=PROB_BACKUP`。命令缓冲区新增全项地址/容量预检后的批量原子追加；
+ENOSPC/EINVAL 不修改既有命令和输出快照。五组完整硬件字向量、两份命令布局、
+七份源码突变被主机 ASan/UBSan 验证；完整媒体/GPU 回归、配置隔离及默认/QEMU/
+专用 ARM64 构建通过，evidence 编入 859 个唯一源文件，ELF/raw SHA-256 为
+`71f86762d7c16cbb94b33f7e206b39feaa8f3f8cb3795cea4de99889eaecc967` 与
+`7e5022277e66dd0251336dd077c3a0ad3fe1f1cf4356346735810adfcfefce94`。
+后续仍需真机概率表/命令执行、HEVC SPS/PPS/slice 解析、CU/QP 命令生成、
+缓冲池、phase-2 帧输出和媒体栈；`hardware_verified=false`。

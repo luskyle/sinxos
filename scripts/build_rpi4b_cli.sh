@@ -905,6 +905,7 @@ if [[ "${RPIVID_TEST}" -eq 1 ]]; then
   elif [[ "${RPIVID_COMMAND_TEST}" -eq 1 ]]; then
     CONFIG_LINES+=("CONFIG_BCM2711_RPIVID_COMMAND=y"
                    "CONFIG_BCM2711_RPIVID_PHASE1=y"
+                   "CONFIG_BCM2711_RPIVID_HEVC_PROB=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND=y"
                    "CONFIG_RASPI4B_RPIVID_PHASE1=y"
                    "CONFIG_RASPI4B_RPIVID_COMMAND_SELFTEST=y")

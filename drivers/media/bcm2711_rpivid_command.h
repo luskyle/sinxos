@@ -47,6 +47,12 @@ struct bcm2711_rpivid_command_ops_s
   int (*flush)(void *context, const uint8_t *buffer, size_t bytes);
 };
 
+struct bcm2711_rpivid_command_entry_s
+{
+  uint32_t offset;
+  uint32_t value;
+};
+
 struct bcm2711_rpivid_command_s
 {
   struct bcm2711_rpivid_command_s *identity;
@@ -75,6 +81,12 @@ int bcm2711_rpivid_command_initialize(
  * unaligned offsets and capacity exhaustion leave the session unchanged. */
 int bcm2711_rpivid_command_append(
   struct bcm2711_rpivid_command_s *session, uint32_t offset, uint32_t value);
+
+/* Validate every entry and capacity before writing any command. This is used
+ * by multiword encoders such as CABAC probability initialization. */
+int bcm2711_rpivid_command_append_batch(
+  struct bcm2711_rpivid_command_s *session,
+  const struct bcm2711_rpivid_command_entry_s *entries, uint32_t count);
 
 /* Zero the cache-line tail, clean the used region and prevent further writes.
  * Cache maintenance is not permitted in interrupt context. */

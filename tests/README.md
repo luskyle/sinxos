@@ -3397,3 +3397,19 @@ PU/系数区间重叠与溢出、编码步长、IRQ 活动/故障前置、六个
 诊断不执行 phase-1 start、不访问 HEVC MMIO，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-phase1-20261222-arm64`。
 尚无真机命令执行、完成中断、缓冲耗尽或 HEVC 输出验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC CABAC 概率初始化回归（2026-12-22）：
+`tests/media/test_bcm2711_rpivid_hevc_prob.c`以 ASan/UBSan 覆盖非法 slice、
+QP52 拒绝且不改输出，I/P/B 与 `cabac_init_flag` 的三表映射，154 值补零、
+39 字小端打包和 `TRANSFER=PROB_BACKUP`。I QP26、P QP22、P CABAC-init QP37、
+B QP0、B CABAC-init QP51 五组共 195 个输出字逐一与独立向量比较。命令追加
+还覆盖 40 条命令布局、封存拒绝，以及容量不足时命令数、原缓冲和输出快照
+均不改变。七份 probability 源码突变全部被拒绝，RPiVid 累计 37 份反向控制。
+完整媒体/GPU 回归、配置隔离、默认真机/QEMU 与 `--rpivid-command-test` ARM64
+evidence 构建通过；evidence 编入 859 个唯一源文件，ELF/raw SHA-256 为
+`71f86762d7c16cbb94b33f7e206b39feaa8f3f8cb3795cea4de99889eaecc967` 与
+`7e5022277e66dd0251336dd077c3a0ad3fe1f1cf4356346735810adfcfefce94`；
+三个 ELF 无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDCMDTEST`。证据
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-hevc-prob-20261222-arm64`。
+概率值只写入内存命令规划，未加载到真机寄存器，`hardware_verified=false`。
