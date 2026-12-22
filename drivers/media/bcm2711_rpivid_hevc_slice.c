@@ -2,8 +2,8 @@
  * drivers/media/bcm2711_rpivid_hevc_slice.c
  * SPDX-License-Identifier: Apache-2.0
  *
- * Slice_segment_header parser following ITU-T H.265 7.3.6.1 for I- and
- * P-slices. Optional inter syntax outside the current decoder subset is
+ * Slice_segment_header parser following ITU-T H.265 7.3.6.1 for I-, P- and
+ * B-slices. Optional inter syntax outside the current decoder subset is
  * rejected rather than skipped.
  ****************************************************************************/
 
@@ -321,6 +321,22 @@ static uint32_t rpivid_slice_used_refs(
       count += rps->used_by_curr_pic_s1[i] ? 1u : 0u;
     }
   return count;
+}
+
+static uint32_t rpivid_slice_ceil_log2(uint32_t value)
+{
+  uint32_t bits = 0;
+
+  if (value > 1u)
+    {
+      value--;
+      while (value != 0)
+        {
+          bits++;
+          value >>= 1;
+        }
+    }
+  return bits;
 }
 
 static int rpivid_slice_weight_value(struct rpivid_slice_reader_s *reader,
@@ -754,26 +770,54 @@ static int rpivid_slice_parse_header(
 
           if (pps->lists_modification_present && used_refs > 1u)
             {
-              ret = rpivid_slice_bit(&reader, &bit);
+              uint32_t entry_bits = rpivid_slice_ceil_log2(used_refs);
+
+              ret = rpivid_slice_bit(
+                &reader, &slice->ref_pic_list_modification_l0_flag);
+              if (ret == 0 && slice->ref_pic_list_modification_l0_flag)
+                {
+                  for (uint32_t entry_index = 0;
+                       entry_index <= l0_minus1; entry_index++)
+                    {
+                      ret = rpivid_slice_bits(&reader, entry_bits, &value);
+                      if (ret == 0 && value >= used_refs)
+                        {
+                          ret = -ERANGE;
+                        }
+                      if (ret < 0)
+                        {
+                          break;
+                        }
+                      slice->list_entry_l0[entry_index] = (uint8_t)value;
+                    }
+                }
+              if (ret == 0 && bipred)
+                {
+                  ret = rpivid_slice_bit(
+                    &reader, &slice->ref_pic_list_modification_l1_flag);
+                  if (ret == 0 &&
+                      slice->ref_pic_list_modification_l1_flag)
+                    {
+                      for (uint32_t entry_index = 0;
+                           entry_index <= l1_minus1; entry_index++)
+                        {
+                          ret = rpivid_slice_bits(&reader, entry_bits,
+                                                  &value);
+                          if (ret == 0 && value >= used_refs)
+                            {
+                              ret = -ERANGE;
+                            }
+                          if (ret < 0)
+                            {
+                              break;
+                            }
+                          slice->list_entry_l1[entry_index] = (uint8_t)value;
+                        }
+                    }
+                }
               if (ret < 0)
                 {
                   return ret;
-                }
-              if (bit)
-                {
-                  return -ENOTSUP;
-                }
-              if (bipred)
-                {
-                  ret = rpivid_slice_bit(&reader, &bit);
-                  if (ret < 0)
-                    {
-                      return ret;
-                    }
-                  if (bit)
-                    {
-                      return -ENOTSUP;
-                    }
                 }
             }
           if (bipred)

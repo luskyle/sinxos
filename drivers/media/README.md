@@ -281,10 +281,11 @@ subset against the parsed SPS/PPS. IDR_W_RADL and IDR_N_LP I-slices have no
 POC or reference-picture-set syntax. Other I-slices, P-slices and B-slices parse POC
 LSB, an SPS-selected or slice-local explicit short-term RPS, long-term refusal
 and temporal-MVP state. P-slices further parse the L0 active-reference count,
-list-modification presence, CABAC-init flag, collocated reference, complete L0
-weighted-prediction table and merge-candidate count. B-slices add L1 active
-references, `mvd_l1_zero_flag`, collocated-list selection, the complete L1
-weighted table and bidirectional collocated-index rules. The parser validates
+fixed-width L0 reference-list modification, CABAC-init flag, collocated
+reference, complete L0 weighted-prediction table and merge-candidate count.
+B-slices add L1 active references and modification, `mvd_l1_zero_flag`,
+collocated-list selection, the complete L1 weighted table and bidirectional
+collocated-index rules. The parser validates
 both active-reference counts against the used RPS entries and enforces the
 H.265 weight, offset, denominator, collocated-index and merge ranges.
 
@@ -294,11 +295,11 @@ bit when applicable, optional dependent flag and fixed-width
 reserved header bits, output/colour-plane syntax, SAO, slice QP offsets,
 deblocking overrides, loop filter and WPP/tile entry points. Exactly aligned
 header bits must be followed by slice data; output records its byte offset,
-segment address and NAL bit size. Reference-list modification, long-term refs,
-predicted RPS, reserved NAL types and unsupported extensions fail without
-publishing. The DPB-bound runner accepts IDR, baseline P and baseline B and
-provides display-order output through the DPB reorder API; a dedicated B
-hardware diagnostic remains incomplete.
+segment address and NAL bit size. Long-term refs, predicted RPS, reserved NAL
+types and unsupported extensions fail without publishing. The DPB-bound runner
+accepts IDR, baseline P and baseline B and provides display-order output
+through the DPB reorder API; the dedicated B hardware diagnostic is built but
+has not yet run on a Pi 4B.
 
 ASan/UBSan checks synthetic I/P/B headers, local and SPS-selected RPS, L0/L1
 references, every P/B field, bidirectional weighted-prediction values, limits,
@@ -325,13 +326,46 @@ symbols; all five ELFs have empty `nm -u`. Evidence is archived at
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-reorder-20261222-arm64`.
 No B picture has executed on hardware (`hardware_verified=false`).
 
+## HEVC reference-list modification
+
+P- and B-slice headers now consume the H.265 fixed-width `list_entry_lx`
+values with `CeilLog2(NumPicTotalCurr)` bits after each present modification
+flag. Every consumed entry must be below the number of used short-term RPS
+pictures; truncation, mis-width encoding, out-of-range entries and omitted
+B L1 entries remain atomic failures. Weighted-prediction tables are still
+parsed by final list position after modification.
+
+The DPB first builds the standard temporary L0 order (negative then positive)
+and L1 order (positive then negative), then either takes the active prefix or
+maps each explicit `list_entry_lx` into the final slot list. `no_backward_prediction`
+and the collocated list/index use that final list. P/B job planning therefore
+emits reordered DPB slots, full reference POCs and list-position weights together;
+reordered entries may legally select the same reference more than once, matching
+the parsed explicit mapping.
+
+ASan/UBSan now covers P/B fixed-width parsing, 3-reference entry bounds,
+independent L0/L1 flags, P and B reordering, collocated selection, invalid DPB
+entries and a two-reference weighted B plan whose 92 commands carry slots,
+POCs, weights and offsets in the requested order. Nine new mutations replaced
+two obsolete refusal controls, bringing RPiVid to 212 reverse controls.
+Six ARM64 evidence builds pass with no unresolved symbols: B diagnostic
+875 files/279 RPiVid symbols, P diagnostic 875/278, command preview 870/230,
+IDR diagnostic 875/277, default hardware and QEMU each 834/0. B diagnostic
+ELF/raw SHA-256 values are
+`f0c456d262e79c850f7bc2eefa3d2273c8c442e41b9c0c3ce4014c1742baa2ba` /
+`7ed1c81f78b0d4c3b4365dd6ee4867878f57bcd28b9be24bf91849f31240426f`.
+Evidence is archived at
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`.
+No real P/B frame has been produced, so `hardware_verified=false`.
+
 ## DPB selection and P reference program
 
 `bcm2711_rpivid_hevc_dpb.c` owns a fixed pool of one to 16 non-overlapping,
 64-byte-aligned RPiVid output slots with optional auxiliary storage. Preparation
 is side-effect free: it derives the full POC including MSB wrap, validates every
-short-term RPS picture by full POC, builds initial L0/P and L0/L1/B order,
-computes `no_backward_prediction` across every active list, resolves collocated
+short-term RPS picture by full POC, builds negative/positive temporary lists,
+applies optional P/B list modifications, computes `no_backward_prediction`
+across every final active list, resolves collocated
 from the selected L0 or L1 list and its auxiliary surface, and reserves a reusable output slot. Commit validates the
 plan generation, drops prior pictures according to an IDR reset, retains every
 current RPS picture and marks the current picture reference/output state.

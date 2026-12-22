@@ -2664,3 +2664,33 @@ RPiVid符号数/ELF SHA-256/raw SHA-256分别为：B专用875/277/
 本阶段尚未在Pi 4B执行该诊断，真实P/B帧输出仍待验收，`hardware_verified=false`；
 下一步在受控overlay运行并保存串口、看门狗与三表面输出证据，再继续补齐剩余媒体/
 图形和板载外设支持。
+
+2026-12-22 BCM2711 RPiVid HEVC参考列表重排：P/B slice解析按
+`CeilLog2(NumPicTotalCurr)`固定宽度读取`list_entry_l0`/`list_entry_l1`，两列表
+独立携带修改标志，完整校验条目小于已使用RPS图数；截断、错误宽度、越界条目及
+B L1缺项均不发布结果。DPB先生成L0负向在前、L1正向在前的临时列表，再按显式
+条目直接映射槽；`no_backward_prediction`和collocated列表/索引改用最终列表，
+phase-1作业因此把重排后的槽号、完整POC与同位置权重/偏移一起写入消息。
+
+ASan/UBSan新增P/B固定宽度解析、3参考条目边界、独立L0/L1标志、P/B重排、
+collocated选择、DPB非法条目及双参考加权B的92条命令槽位/POC/权重顺序验证。
+9份新反向控制替换2份过期拒绝控制，RPiVid累计212份；完整媒体/GPU/配置/冒烟
+回归通过。六组ARM64 evidence均无未解析符号：
+B诊断875源文件/279个RPiVid符号，ELF/raw为
+`f0c456d262e79c850f7bc2eefa3d2273c8c442e41b9c0c3ce4014c1742baa2ba` /
+`7ed1c81f78b0d4c3b4365dd6ee4867878f57bcd28b9be24bf91849f31240426f`；P诊断
+875/278（`a94f9ac12cd19e0778d63223e37a2b566e9a47d6b9ea82b23781c3f657bc759a` /
+`269b0b8f36a7635da48550e608e4483f985f152ce48b394191311df0795074f5`）；命令
+870/230（`1590b1dd9db80feb910f81df1033d5f2ef1a316f6d2eca8cf229948ff34622d8` /
+`e88eddfdc01e85bea249151528bd3ce282b7ea6d3099395acbea2075825e3243`）；IDR
+诊断875/277（`688995960c6b0a9ab76af8e166abebc997dff3ab4e1b3828b1cce443dcf69b02` /
+`4d24f1691b922cb43387364e81bb392901be921dc9c099facbb37bc077e93c5d`）；默认
+真机/QEMU各834源文件、零RPiVid符号（ELF/raw分别为
+`3b9842320abfeef8d92490999c6ddd178ca4fbae74152c06dbb7d2e135c204aa` /
+`d3681255ea6554c4da37ebad47978cd97e54938f13bbcbcba87d6e723afe70dc` 与
+`46225fe848e8d2f2af9ad689214b2bbe4d7113db36a07406622f770e991b00fb` /
+`3775e14fa11c822345fd9384de5a5a70a20c18c1900fb0969d63318952797888`）。
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`。
+尚无真机P/B输出，`hardware_verified=false`；下一步继续实现预测型/长期RPS和媒体
+作业接口，同时保留受控真机验收路径。

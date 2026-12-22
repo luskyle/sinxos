@@ -3778,3 +3778,17 @@ BCM2711 RPiVid三表面IDR→P→B诊断配置回归（2026-12-22）：
 `8380ace5d64a53186c75282f40af1848121a54c789f6e908fdf2f505b6513a6f`，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-b-decode-20261222-arm64`。
 该诊断尚未真机执行，真实B硬件输出仍待验收，`hardware_verified=false`。
+
+BCM2711 RPiVid HEVC参考列表重排回归（2026-12-22）：
+`test_bcm2711_rpivid_hevc_slice.c`新增P/B固定宽度`list_entry_lx`、3参考越界条目、
+独立L0/L1标志和B L1缺项覆盖；`test_bcm2711_rpivid_hevc_b_dpb.c`在真实x265三帧
+夹具建立的IDR/P状态上验证P及双参考B重排、collocated最终列表选择、DPB越界条目
+原子拒绝，并核对加权B的92条命令/35条消息中槽号、POC、权重与偏移位置。9份新反向
+控制替换2份过期拒绝控制，使RPiVid累计212份；完整媒体/GPU/配置/冒烟回归通过。
+六组ARM64 evidence无未解析符号：B/P/命令/IDR诊断分别875/875/870/875源文件、
+279/278/230/277个RPiVid符号，默认真机与QEMU各834文件、零RPiVid符号。B诊断
+ELF/raw SHA-256为
+`f0c456d262e79c850f7bc2eefa3d2273c8c442e41b9c0c3ce4014c1742baa2ba` /
+`7ed1c81f78b0d4c3b4365dd6ee4867878f57bcd28b9be24bf91849f31240426f`，证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-list-modification-20261222-arm64`。
+真机P/B硬件输出仍待验收，`hardware_verified=false`。

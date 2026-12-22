@@ -183,11 +183,6 @@ mutations = {
         "          if (local.rps[index].delta_poc < 0 &&",
         "          if (local.rps[index].delta_poc > 0 &&",
     ),
-    "accept-p-ref-overdraft": (
-        "      if (active_l0 > before_count + after_count ||\n"
-        "          active_l1 > before_count + after_count)",
-        "      if (false)",
-    ),
     "ignore-collocated-aux-missing": (
         "          if (dpb->slot[local.collocated_slot].surface.aux_address == 0 ||\n"
         "              dpb->slot[local.collocated_slot].surface.aux_size == 0)",
@@ -211,7 +206,7 @@ for name, (old, new) in mutations.items():
     (out / f"rpivid-hevc-dpb-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in ignore-poc-wrap-forward accept-dependent-slice \
-  omit-current-reference wrong-p-l0-order accept-p-ref-overdraft \
+  omit-current-reference wrong-p-l0-order \
   ignore-collocated-aux-missing ignore-no-output-flush accept-stale-plan \
   retain-released-output; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_dpb.c" \
@@ -237,10 +232,8 @@ source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
     "swap-b-l1-order": (
-        "          local.l1[index] = index < after_count ? after[index] :\n"
-        "                            before[index - after_count];",
-        "          local.l1[index] = index < before_count ? before[index] :\n"
-        "                            after[index - before_count];",
+        "          temporary_l1[index] = after[index];",
+        "          temporary_l1[index] = temporary_l1[after_count + index];",
     ),
     "omit-b-l1-backward-check": (
         "          if (dpb->slot[local.l1[index]].pic_order_cnt > current_poc)",
@@ -265,6 +258,26 @@ mutations = {
         "           candidate->pic_order_cnt >\n"
         "             dpb->slot[selected].pic_order_cnt)",
     ),
+    "ignore-reference-list-modification": (
+        "  bool modified = list1 ? slice->ref_pic_list_modification_l1_flag :\n"
+        "                          slice->ref_pic_list_modification_l0_flag;",
+        "  bool modified = false;",
+    ),
+    "wrong-l1-modification-flag": (
+        "  bool modified = list1 ? slice->ref_pic_list_modification_l1_flag :\n"
+        "                          slice->ref_pic_list_modification_l0_flag;",
+        "  bool modified = slice->ref_pic_list_modification_l0_flag;",
+    ),
+    "accept-bad-reference-list-entry": (
+        "      if (entry >= temporary_count)\n"
+        "        {\n"
+        "          return -EINVAL;\n"
+        "        }",
+        "      if (false)\n"
+        "        {\n"
+        "          return -EINVAL;\n"
+        "        }",
+    ),
 }
 for name, (old, new) in mutations.items():
     assert source.count(old) == 1, (name, source.count(old))
@@ -272,7 +285,8 @@ for name, (old, new) in mutations.items():
 PY
 for mutation in swap-b-l1-order omit-b-l1-backward-check \
   ignore-b-collocated-list wrong-reorder-threshold ignore-reorder-flush \
-  wrong-reorder-poc-order; do
+  wrong-reorder-poc-order ignore-reference-list-modification \
+  wrong-l1-modification-flag accept-bad-reference-list-entry; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
     "${tmp}/rpivid-hevc-b-dpb-${mutation}.c" \
@@ -317,6 +331,10 @@ mutations = {
         "    {\n"
         "      ret = rpivid_pred_reference_messages(",
     ),
+    "ignore-reference-list-position": (
+        "      uint8_t slot = list[index];",
+        "      uint8_t slot = list[0];",
+    ),
     "omit-b-l1-slice-register": (
         "    (slice_type == 0u ?\n"
         "      (((uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u) << 8) |\n"
@@ -329,7 +347,8 @@ for name, (old, new) in mutations.items():
     (out / f"rpivid-hevc-b-job-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in wrong-b-slice-code wrong-b-l1-count-command \
-  omit-b-l1-reference-messages omit-b-l1-slice-register; do
+  omit-b-l1-reference-messages ignore-reference-list-position \
+  omit-b-l1-slice-register; do
   "${cc}" "${common[@]}" \
     "${root}/tests/media/test_bcm2711_rpivid_hevc_b_dpb.c" \
     "${tmp}/rpivid-hevc-b-job-${mutation}.c" \
@@ -1217,18 +1236,6 @@ mutations = {
         "          if (ret == 0 && ue > 4u)",
         "          if (false)",
     ),
-    "accept-p-list-modification": (
-        "              if (bit)\n"
-        "                {\n"
-        "                  return -ENOTSUP;\n"
-        "                }\n"
-        "              if (bipred)",
-        "              if (false)\n"
-        "                {\n"
-        "                  return -ENOTSUP;\n"
-        "                }\n"
-        "              if (bipred)",
-    ),
     "omit-b-l1-active-override": (
         "              if (ret == 0 && bipred)\n"
         "                {\n"
@@ -1259,6 +1266,41 @@ mutations = {
     "ignore-b-l1-weight-denom": (
         "  slice->pred_weight_l1.luma_log2_weight_denom = luma_log2;",
         "  slice->pred_weight_l1.luma_log2_weight_denom = 0u;",
+    ),
+    "wrong-list-modification-width": (
+        "              uint32_t entry_bits = rpivid_slice_ceil_log2(used_refs);",
+        "              uint32_t entry_bits = rpivid_slice_ceil_log2(used_refs) + 1u;",
+    ),
+    "omit-p-list-modification-flag": (
+        "              ret = rpivid_slice_bit(\n"
+        "                &reader, &slice->ref_pic_list_modification_l0_flag);",
+        "              ret = rpivid_slice_bit(&reader, &bit);\n"
+        "              (void)bit;",
+    ),
+    "accept-bad-p-list-entry": (
+        "                      if (ret == 0 && value >= used_refs)\n"
+        "                        {\n"
+        "                          ret = -ERANGE;\n"
+        "                        }",
+        "                      if (false)\n"
+        "                        {\n"
+        "                          ret = -ERANGE;\n"
+        "                        }",
+    ),
+    "ignore-b-l1-list-modification": (
+        "                  if (ret == 0 &&\n"
+        "                      slice->ref_pic_list_modification_l1_flag)",
+        "                  if (false)",
+    ),
+    "accept-bad-b-list-entry": (
+        "                          if (ret == 0 && value >= used_refs)\n"
+        "                            {\n"
+        "                              ret = -ERANGE;\n"
+        "                            }",
+        "                          if (false)\n"
+        "                            {\n"
+        "                              ret = -ERANGE;\n"
+        "                            }",
     ),
     "accept-long-term-refs": (
         "          if (ret == 0 && sps->long_term_ref_pics_present)",
@@ -1308,9 +1350,12 @@ PY
 for mutation in ignore-sao-chroma accept-pps-mismatch wrong-slice-se \
   accept-invalid-slice-type accept-idr-p-slice publish-wrong-rps-source \
   accept-p-ref-overdraft accept-bad-collocated-ref ignore-weighted-table \
-  accept-bad-merge-candidate accept-p-list-modification accept-long-term-refs \
+  accept-bad-merge-candidate accept-long-term-refs \
   omit-b-l1-active-override omit-b-mvd-l1-zero invert-b-collocated-list \
   omit-b-l1-weight-table ignore-b-l1-weight-denom \
+  wrong-list-modification-width omit-p-list-modification-flag \
+  accept-bad-p-list-entry ignore-b-l1-list-modification \
+  accept-bad-b-list-entry \
   accept-bad-rps-index accept-oversized-p-weight \
   accept-too-many-entry-points ignore-alignment-stop \
   accept-empty-slice-data ignore-dependent-flag \

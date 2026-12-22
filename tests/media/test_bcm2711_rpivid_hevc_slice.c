@@ -55,6 +55,8 @@ struct slice_config_s
   uint32_t l1_active_minus1;
   bool list_modification;
   bool list_modification_l1;
+  uint32_t list_entry_l0[16];
+  uint32_t list_entry_l1[16];
   bool mvd_l1_zero;
   bool cabac_init;
   bool collocated_from_l0;
@@ -314,10 +316,31 @@ static size_t build_slice(uint8_t *nal, const struct slice_config_s *c,
             }
           if (pps->lists_modification_present && c->used_refs > 1u)
             {
+              uint32_t entry_bits = 0;
+
+              for (uint32_t probe = c->used_refs - 1u; probe != 0;
+                   probe >>= 1)
+                {
+                  entry_bits++;
+                }
               bit(&w, c->list_modification);
+              if (c->list_modification)
+                {
+                  for (uint32_t i = 0; i < l0_refs; i++)
+                    {
+                      bits(&w, entry_bits, c->list_entry_l0[i]);
+                    }
+                }
               if (bipred)
                 {
                   bit(&w, c->list_modification_l1);
+                  if (c->list_modification_l1)
+                    {
+                      for (uint32_t i = 0; i < l1_refs; i++)
+                        {
+                          bits(&w, entry_bits, c->list_entry_l1[i]);
+                        }
+                    }
                 }
             }
           if (bipred)
@@ -783,17 +806,26 @@ int main(void)
   pps = base_pps;
   pps.lists_modification_present = true;
   default_p_slice(&config);
-  config.negative_pics = 2;
+  config.negative_pics = 3;
   config.negative_delta_minus1[1] = 0;
+  config.negative_delta_minus1[2] = 0;
   config.negative_used[1] = true;
-  config.used_refs = 2;
+  config.negative_used[2] = true;
+  config.used_refs = 3;
+  config.l0_active_minus1 = 1;
+  config.list_modification = true;
+  config.list_entry_l0[0] = 2;
+  config.list_entry_l0[1] = 0;
   size = build_slice(nal, &config, &sps, &pps);
   assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
-  config.list_modification = true;
+  assert(slice.ref_pic_list_modification_l0_flag &&
+         !slice.ref_pic_list_modification_l1_flag &&
+         slice.list_entry_l0[0] == 2 && slice.list_entry_l0[1] == 0);
+  config.list_entry_l0[1] = 3;
   size = build_slice(nal, &config, &sps, &pps);
   slice = sentinel;
   assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
-         -ENOTSUP);
+         -ERANGE);
   assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);
 
   sps = base_sps;
@@ -847,12 +879,6 @@ int main(void)
   REJECT_P_SLICE(config.nal_type = 16, -EINVAL);
   REJECT_P_SLICE(config.slice_type = 3, -EINVAL);
   REJECT_P_SLICE(sps.long_term_ref_pics_present = true, -ENOTSUP);
-  REJECT_P_SLICE(pps.lists_modification_present = true;
-                 config.negative_pics = 2;
-                 config.negative_delta_minus1[1] = 0;
-                 config.negative_used[1] = true;
-                 config.used_refs = 2; config.list_modification = true,
-                 -ENOTSUP);
   REJECT_P_SLICE(config.override_active = true; config.l0_active_minus1 = 15,
                  -ERANGE);
   REJECT_P_SLICE(config.short_term_ref_pic_set_sps_flag = true, -EINVAL);
@@ -890,9 +916,29 @@ int main(void)
                  config.l1_active_minus1 = 1;
                  config.collocated_from_l0 = false;
                  config.collocated_ref_idx = 2, -ERANGE);
-  REJECT_B_SLICE(pps.lists_modification_present = true;
-                 config.list_modification = false;
-                 config.list_modification_l1 = true, -ENOTSUP);
+  sps = base_sps;
+  pps = base_pps;
+  pps.lists_modification_present = true;
+  default_b_slice(&config);
+  config.negative_pics = 2;
+  config.negative_delta_minus1[1] = 0;
+  config.negative_used[1] = true;
+  config.used_refs = 3;
+  config.list_modification = true;
+  config.list_entry_l0[0] = 2;
+  config.list_modification_l1 = true;
+  config.list_entry_l1[0] = 1;
+  size = build_slice(nal, &config, &sps, &pps);
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) == 0);
+  assert(slice.ref_pic_list_modification_l0_flag &&
+         slice.ref_pic_list_modification_l1_flag &&
+         slice.list_entry_l0[0] == 2 && slice.list_entry_l1[0] == 1);
+  config.list_entry_l1[0] = 3;
+  size = build_slice(nal, &config, &sps, &pps);
+  slice = sentinel;
+  assert(bcm2711_rpivid_hevc_slice_parse(nal, size, &sps, &pps, &slice) ==
+         -ERANGE);
+  assert(memcmp(&slice, &sentinel, sizeof(slice)) == 0);
   REJECT_B_SLICE(pps.weighted_bipred = true;
                  config.l1_luma_weight_flags = 1;
                  config.l1_delta_luma_weight[0] = 128, -ERANGE);

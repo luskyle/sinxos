@@ -284,6 +284,32 @@ static int rpivid_dpb_populate_rps(
   return 0;
 }
 
+static int rpivid_dpb_select_reference_list(
+  const struct bcm2711_rpivid_hevc_slice_s *slice, bool list1,
+  const uint8_t *temporary, uint32_t temporary_count, uint32_t active,
+  uint8_t *output)
+{
+  const uint8_t *entries = list1 ? slice->list_entry_l1 : slice->list_entry_l0;
+  bool modified = list1 ? slice->ref_pic_list_modification_l1_flag :
+                          slice->ref_pic_list_modification_l0_flag;
+
+  if (active > temporary_count)
+    {
+      return -EINVAL;
+    }
+  for (uint32_t index = 0; index < active; index++)
+    {
+      uint32_t entry = modified ? entries[index] : index;
+
+      if (entry >= temporary_count)
+        {
+          return -EINVAL;
+        }
+      output[index] = temporary[entry];
+    }
+  return 0;
+}
+
 int bcm2711_rpivid_hevc_dpb_prepare(
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
@@ -359,6 +385,8 @@ int bcm2711_rpivid_hevc_dpb_prepare(
     {
       uint8_t before[BCM2711_RPIVID_HEVC_MAX_REFS];
       uint8_t after[BCM2711_RPIVID_HEVC_MAX_REFS];
+      uint8_t temporary_l0[BCM2711_RPIVID_HEVC_MAX_REFS];
+      uint8_t temporary_l1[BCM2711_RPIVID_HEVC_MAX_REFS];
       uint32_t active_l0 = (uint32_t)slice->num_ref_idx_l0_active_minus1 + 1u;
       uint32_t active_l1 = slice->slice_type == 0u ?
         (uint32_t)slice->num_ref_idx_l1_active_minus1 + 1u : 0u;
@@ -378,22 +406,30 @@ int bcm2711_rpivid_hevc_dpb_prepare(
               after[after_count++] = local.rps[index].slot;
             }
         }
-      if (active_l0 > before_count + after_count ||
-          active_l1 > before_count + after_count)
+      for (uint32_t index = 0; index < before_count; index++)
         {
-          return -EINVAL;
+          temporary_l0[index] = before[index];
+          temporary_l1[after_count + index] = before[index];
         }
-      for (uint32_t index = 0; index < active_l0; index++)
+      for (uint32_t index = 0; index < after_count; index++)
         {
-          local.l0[index] = index < before_count ? before[index] :
-                            after[index - before_count];
+          temporary_l0[before_count + index] = after[index];
+          temporary_l1[index] = after[index];
+        }
+      ret = rpivid_dpb_select_reference_list(
+        slice, false, temporary_l0, before_count + after_count,
+        active_l0, local.l0);
+      if (ret == 0 && active_l1 != 0u)
+        {
+          ret = rpivid_dpb_select_reference_list(
+            slice, true, temporary_l1, before_count + after_count,
+            active_l1, local.l1);
+        }
+      if (ret < 0)
+        {
+          return ret;
         }
       local.l0_count = (uint8_t)active_l0;
-      for (uint32_t index = 0; index < active_l1; index++)
-        {
-          local.l1[index] = index < after_count ? after[index] :
-                            before[index - after_count];
-        }
       local.l1_count = (uint8_t)active_l1;
       local.no_backward_prediction = true;
       for (uint32_t index = 0; index < active_l0; index++)

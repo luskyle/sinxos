@@ -104,9 +104,10 @@ int bcm2711_rpivid_hevc_dpb_initialize(
 
 /* Resolve the first independent slice of an IDR, P or B TRAIL picture without
  * changing DPB state. The plan derives full POC, validates every short-term
- * RPS candidate, selects L0 or L0/L1 order and the collocated reference, and
- * reserves a reusable output slot. Other NAL types, missing references and a
- * full protected pool fail without publishing a plan. */
+ * RPS candidate, builds negative/positive temporary lists, applies optional
+ * parsed L0/L1 list modifications, selects the collocated reference and
+ * reserves a reusable output slot. Other NAL types, invalid entries, missing
+ * references and a full protected pool fail without publishing a plan. */
 int bcm2711_rpivid_hevc_dpb_prepare(
   const struct bcm2711_rpivid_hevc_dpb_s *dpb,
   const struct bcm2711_rpivid_hevc_sps_s *sps,

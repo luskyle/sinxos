@@ -110,6 +110,7 @@ int main(int argc, char **argv)
   struct bcm2711_rpivid_hevc_slice_s p;
   struct bcm2711_rpivid_hevc_slice_s b;
   struct bcm2711_rpivid_hevc_slice_s two_ref;
+  struct bcm2711_rpivid_hevc_slice_s p_two_ref;
   struct bcm2711_rpivid_hevc_dpb_config_s config;
   struct bcm2711_rpivid_hevc_dpb_s dpb;
   struct bcm2711_rpivid_hevc_dpb_plan_s plan;
@@ -216,6 +217,47 @@ int main(int argc, char **argv)
          sentinel.l1[1] == 0 && !sentinel.no_backward_prediction &&
          sentinel.collocated_slot == 1);
 
+  two_ref.ref_pic_list_modification_l0_flag = true;
+  two_ref.list_entry_l0[0] = 1;
+  two_ref.list_entry_l0[1] = 0;
+  two_ref.ref_pic_list_modification_l1_flag = true;
+  two_ref.list_entry_l1[0] = 1;
+  two_ref.list_entry_l1[1] = 0;
+  two_ref.collocated_from_l0_flag = false;
+  two_ref.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &two_ref,
+                                         &sentinel) == 0);
+  assert(sentinel.l0_count == 2 && sentinel.l0[0] == 1 &&
+         sentinel.l0[1] == 0 && sentinel.l1_count == 2 &&
+         sentinel.l1[0] == 0 && sentinel.l1[1] == 1 &&
+         !sentinel.no_backward_prediction && sentinel.collocated_valid &&
+         sentinel.collocated_slot == 0);
+  two_ref.ref_pic_list_modification_l0_flag = false;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &two_ref,
+                                         &sentinel) == 0);
+  assert(sentinel.l0[0] == 0 && sentinel.l0[1] == 1 &&
+         sentinel.l1[0] == 0 && sentinel.l1[1] == 1 &&
+         sentinel.collocated_slot == 0);
+  two_ref.ref_pic_list_modification_l0_flag = true;
+  p_two_ref = two_ref;
+  p_two_ref.slice_type = 1u;
+  p_two_ref.num_ref_idx_l1_active_minus1 = 0;
+  p_two_ref.ref_pic_list_modification_l1_flag = false;
+  p_two_ref.collocated_from_l0_flag = true;
+  p_two_ref.collocated_ref_idx = 0;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &p_two_ref,
+                                         &sentinel) == 0);
+  assert(sentinel.l0_count == 2 && sentinel.l0[0] == 1 &&
+         sentinel.l0[1] == 0 && sentinel.l1_count == 0 &&
+         !sentinel.no_backward_prediction && sentinel.collocated_valid &&
+         sentinel.collocated_slot == 1);
+  job_dpb_plan = sentinel;
+  two_ref.list_entry_l1[1] = 2;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &two_ref,
+                                         &sentinel) == -EINVAL &&
+         memcmp(&sentinel, &job_dpb_plan, sizeof(job_dpb_plan)) == 0);
+  two_ref.list_entry_l1[1] = 0;
+
   memset(&phase1, 0, sizeof(phase1));
   phase1.cmd_count = 1;
   phase1.pu_base = UINT32_C(0x8000);
@@ -274,6 +316,51 @@ int main(int argc, char **argv)
          job_dpb_plan.l0_count == 1 && job_dpb_plan.l1_count == 1 &&
          !job_dpb_plan.no_backward_prediction);
   assert(bcm2711_rpivid_command_seal(&command) == 0 && g_flushes == 2 &&
+         bcm2711_rpivid_command_reset(&command) == 0 &&
+         bcm2711_rpivid_command_close(&command) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
+         bcm2711_rpivid_bitstream_bounce_close(&bounce) == 0);
+
+  two_ref.pred_weight_l0.delta_luma_weight_l0[0] = 3;
+  two_ref.pred_weight_l0.luma_offset_l0[0] = 7;
+  two_ref.pred_weight_l0.delta_luma_weight_l0[1] = 5;
+  two_ref.pred_weight_l0.luma_offset_l0[1] = -9;
+  two_ref.pred_weight_l1.delta_luma_weight_l1[0] = 11;
+  two_ref.pred_weight_l1.luma_offset_l1[0] = 12;
+  two_ref.pred_weight_l1.delta_luma_weight_l1[1] = 13;
+  two_ref.pred_weight_l1.luma_offset_l1[1] = -5;
+  assert(bcm2711_rpivid_hevc_b_command_count(&sps, &pps, &two_ref) == 92);
+  memset(&command, 0, sizeof(command));
+  assert(bcm2711_rpivid_command_initialize(
+           &command, &g_command_ops, NULL, g_commands,
+           UINT64_C(0x100000), sizeof(g_commands)) == 0);
+  memset(&bounce, 0, sizeof(bounce));
+  assert(bcm2711_rpivid_bitstream_bounce_initialize(
+           &bounce, g_bounce, UINT64_C(0x220000), sizeof(g_bounce)) == 0);
+  assert(bcm2711_rpivid_hevc_b_job_append(
+           &command, &bounce, &dpb, &sps, &pps, &two_ref, b_nal->data, 0,
+           &job_dpb_plan, &job_plan) == 0);
+  assert(job_plan.commands == 92 && job_plan.message_count == 35 &&
+         job_plan.messages[1] == UINT16_C(0x61) &&
+         job_plan.messages[2] == 2 &&
+         job_plan.messages[3] == UINT16_C(0x41f) &&
+         job_plan.messages[4] == 7 &&
+         job_plan.messages[9] == UINT16_C(0x60) &&
+         job_plan.messages[10] == 0 &&
+         job_plan.messages[11] == UINT16_C(0x42f) &&
+         job_plan.messages[12] == UINT16_C(0x00f7) &&
+         job_plan.messages[17] == UINT16_C(0x60) &&
+         job_plan.messages[18] == 0 &&
+         job_plan.messages[19] == UINT16_C(0x45f) &&
+         job_plan.messages[20] == 12 &&
+         job_plan.messages[25] == UINT16_C(0x61) &&
+         job_plan.messages[26] == 2 &&
+         job_plan.messages[27] == UINT16_C(0x46f) &&
+         job_plan.messages[28] == UINT16_C(0x00fb) &&
+         job_dpb_plan.l0[0] == 1 && job_dpb_plan.l0[1] == 0 &&
+         job_dpb_plan.l1[0] == 0 && job_dpb_plan.l1[1] == 1 &&
+         job_dpb_plan.collocated_slot == 0);
+  assert(bcm2711_rpivid_command_seal(&command) == 0 && g_flushes == 4 &&
          bcm2711_rpivid_command_reset(&command) == 0 &&
          bcm2711_rpivid_command_close(&command) == 0 &&
          bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
