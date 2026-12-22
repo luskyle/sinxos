@@ -446,9 +446,12 @@ int main(int argc, char **argv)
            (uint32_t)(buffers.reference_aux[1].device_address >> 6) &&
          fake.write_values[phase2_base + 6u + 78u] ==
            (uint32_t)(buffers.reference_aux[0].device_address >> 6));
-  assert(bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
-         bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == 0 &&
-         output_slot == 2 && !dpb.slot[2].present &&
+  assert(bcm2711_rpivid_hevc_job_copy_next_output(
+           &runner, false, &display_slot, copied_output,
+           sizeof(copied_output), &copied) == 0 &&
+         display_slot == 2 && copied == sizeof(copied_output) &&
+         !dpb.slot[2].present &&
+         bcm2711_rpivid_hevc_job_close(&runner) == 0 &&
          bcm2711_rpivid_hevc_dpb_take_output(&dpb, &output_slot) == -EAGAIN &&
          bcm2711_rpivid_hevc_dpb_flush_output(&dpb, &output_slot) == 0 &&
          output_slot == 1 && dpb.slot[1].reference &&
