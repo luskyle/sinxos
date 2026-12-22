@@ -235,8 +235,8 @@ uint32_t bcm2711_rpivid_hevc_idr_command_count(
         {
           return 0;
         }
-      return BCM2711_RPIVID_HEVC_IDR_COMMANDS +
-             8u * (tiles - 1u);
+      return BCM2711_RPIVID_HEVC_IDR_COMMANDS + 8u * (tiles - 1u) +
+             (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);
     }
   if (!pps->entropy_coding_sync_enabled)
     {
@@ -252,7 +252,8 @@ uint32_t bcm2711_rpivid_hevc_idr_command_count(
     {
       count += 4u;
     }
-  return count + 1u;
+  return count + 1u +
+         (sps->scaling_list_enabled ? RPIVID_SCALING_RECORDS : 0u);
 }
 
 static void rpivid_idr_add(struct bcm2711_rpivid_command_entry_s *entries,
@@ -334,7 +335,12 @@ static int rpivid_idr_append_tiles(
                  plan->qp_register);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE, plan->mode);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL, 0u);
-  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  ret = bcm2711_rpivid_command_append_batch(command, entries, 7u);
+  if (ret == 0 && sps->scaling_list_enabled)
+    ret = rpivid_scaling_append(command, &pps->scaling_list);
+  if (ret == 0)
+    ret = bcm2711_rpivid_command_append_batch(command, entries + 7u,
+                                              index - 7u);
   if (ret < 0)
     {
       return ret;
@@ -393,6 +399,7 @@ static int rpivid_idr_append_tiles(
 static int rpivid_idr_append_wpp(
   struct bcm2711_rpivid_command_s *command,
   const struct bcm2711_rpivid_hevc_sps_s *sps,
+  const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_idr_plan_s *plan,
   uint32_t slice_base, uint32_t width_value)
 {
@@ -425,7 +432,12 @@ static int rpivid_idr_append_wpp(
                  plan->qp_register);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_MODE, plan->mode);
   rpivid_idr_add(entries, &index, BCM2711_RPIVID_CMD_REG_CONTROL, 0u);
-  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  ret = bcm2711_rpivid_command_append_batch(command, entries, 7u);
+  if (ret == 0 && sps->scaling_list_enabled)
+    ret = rpivid_scaling_append(command, &pps->scaling_list);
+  if (ret == 0)
+    ret = bcm2711_rpivid_command_append_batch(command, entries + 7u,
+                                              index - 7u);
   if (ret < 0)
     {
       return ret;
@@ -1853,8 +1865,6 @@ int bcm2711_rpivid_hevc_idr_job_append(
       return -ENOTSUP;
     }
   if (!slice->first_slice_segment_in_pic || slice->slice_type != 2u ||
-      (sps->scaling_list_enabled &&
-       (pps->tiles_enabled || pps->entropy_coding_sync_enabled)) ||
       sps->pcm_enabled ||
       sps->separate_colour_plane ||
       sps->chroma_format_idc != 1u || sps->bit_depth_luma_minus8 !=
@@ -2054,7 +2064,7 @@ int bcm2711_rpivid_hevc_idr_job_append(
 
   if (pps->entropy_coding_sync_enabled)
     {
-      ret = rpivid_idr_append_wpp(command, sps, &local, slice_const,
+      ret = rpivid_idr_append_wpp(command, sps, pps, &local, slice_const,
                                   width_value);
       if (ret < 0)
         {

@@ -251,5 +251,23 @@ int main(void)
     }
   assert(first && dc16 && dc32);
 
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  pps.tiles_enabled = true;
+  pps.num_tile_columns_minus1 = 0;
+  pps.num_tile_rows_minus1 = 0;
+  pps.tile_column_width[0] = 1;
+  pps.tile_row_height[0] = 1;
+  assert(bcm2711_rpivid_hevc_idr_command_count(&sps, &pps) == 1076 &&
+         bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 && command.count == 1076);
+  assert(bcm2711_rpivid_command_reset(&command) == 0);
+  pps.tiles_enabled = false;
+  pps.entropy_coding_sync_enabled = true;
+  assert(bcm2711_rpivid_hevc_idr_command_count(&sps, &pps) == 1076 &&
+         bcm2711_rpivid_hevc_idr_job_append(
+           &command, NULL, &sps, &pps, &slice, g_slice,
+           UINT64_C(0x00100000), &plan) == 0 && command.count == 1076);
+
   return 0;
 }
