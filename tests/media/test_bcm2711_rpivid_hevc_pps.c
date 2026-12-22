@@ -206,6 +206,19 @@ static size_t build_pps(uint8_t *nal, const struct pps_config_s *config)
         }
     }
   writer_bit(&writer, config->scaling_present);
+  if (config->scaling_present)
+    {
+      for (uint32_t size = 0; size < 4u; size++)
+        {
+          uint32_t count = size == 3u ? 2u : 6u;
+
+          for (uint32_t matrix = 0; matrix < count; matrix++)
+            {
+              writer_bit(&writer, false);
+              writer_ue(&writer, 0u);
+            }
+        }
+    }
   writer_bit(&writer, config->lists_modification);
   writer_ue(&writer, config->merge_minus2);
   writer_bit(&writer, config->slice_extension);
@@ -238,6 +251,7 @@ static size_t build_pps(uint8_t *nal, const struct pps_config_s *config)
 int main(void)
 {
   struct bcm2711_rpivid_hevc_sps_s sps;
+  struct bcm2711_rpivid_hevc_sps_s base_sps;
   struct bcm2711_rpivid_hevc_pps_s pps;
   struct bcm2711_rpivid_hevc_pps_s sentinel;
   struct pps_config_s config;
@@ -247,6 +261,7 @@ int main(void)
   memset(&sps, 0, sizeof(sps));
   assert(bcm2711_rpivid_hevc_sps_parse(g_golden_sps,
                                        sizeof(g_golden_sps), &sps) == 0);
+  base_sps = sps;
   assert(bcm2711_rpivid_hevc_pps_parse(NULL, 3, &sps, &pps) == -EINVAL);
   assert(bcm2711_rpivid_hevc_pps_parse(g_golden_sps, sizeof(g_golden_sps),
                                        &sps, &pps) == -ENOENT);
@@ -279,6 +294,20 @@ int main(void)
          pps.log2_parallel_merge_level_minus2 == 1 &&
          !pps.slice_segment_header_extension_present &&
          !pps.extension_present);
+
+  sps = base_sps;
+  sps.scaling_list_enabled = true;
+  default_pps(&config);
+  config.sps_id = sps.sps_id;
+  config.scaling_present = true;
+  size = build_pps(nal, &config);
+  assert(bcm2711_rpivid_hevc_pps_parse(nal, size, &sps, &pps) == 0);
+  assert(pps.scaling_list_data_present &&
+         pps.scaling_list.list4x4[0][0] == 16 &&
+         pps.scaling_list.list8x8[0][10] == 17 &&
+         pps.scaling_list.list16x16[5][63] == 91 &&
+         pps.scaling_list.dc16[5] == 16 && pps.scaling_list.dc32[0] == 16);
+  sps = base_sps;
 
   sps.sps_id = 2;
   sps.width = 256;
@@ -335,7 +364,7 @@ int main(void)
   REJECT_PPS(config.beta = 7, -ERANGE);
   REJECT_PPS(config.tc = -7, -ERANGE);
   REJECT_PPS(config.merge_minus2 = 5, -EINVAL);
-  REJECT_PPS(config.scaling_present = true, -ENOTSUP);
+  REJECT_PPS(config.scaling_present = true, -EINVAL);
   REJECT_PPS(config.pps_extension = true, -ENOTSUP);
   REJECT_PPS(config.trailing_stop = false, -EINVAL);
   REJECT_PPS(config.tiles = true; config.tile_cols_minus1 = 1;

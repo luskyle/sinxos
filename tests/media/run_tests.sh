@@ -1090,6 +1090,10 @@ mutations = {
         "              sps->used_by_curr_pic_lt_sps_flag[index] = true;\n"
         "              ret = 0;",
     ),
+    "wrong-scaling-explicit-start": (
+        "              int32_t next = 8;",
+        "              int32_t next = 4;",
+    ),
     "wrong-rps-negative-poc": (
         "      poc -= (int32_t)ue + 1;",
         "      poc -= (int32_t)ue;",
@@ -1111,7 +1115,8 @@ for mutation in ignore-emulation-prevention wrong-ue-suffix \
   swap-profile-reserved-counts skip-profile-reserved-check wrong-ctb-log-size \
   accept-pcm-sps ignore-rps-prediction wrong-rps-prediction-sign \
   omit-rps-prediction-frame ignore-rps-use-delta accept-too-many-lt-sps \
-  wrong-lt-sps-poc-width ignore-lt-sps-used-flag wrong-rps-negative-poc \
+  wrong-lt-sps-poc-width ignore-lt-sps-used-flag \
+  wrong-scaling-explicit-start wrong-rps-negative-poc \
   wrong-rps-positive-poc ignore-trailing-bits; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_hevc_sps.c" \
     "${tmp}/rpivid-hevc-sps-${mutation}.c" \

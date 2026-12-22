@@ -45,6 +45,7 @@ struct sps_config_s
   uint32_t depth_intra;
   bool scaling_enabled;
   bool scaling_present;
+  bool scaling_explicit;
   bool amp;
   bool sao;
   bool pcm;
@@ -257,6 +258,32 @@ static size_t build_sps(uint8_t *nal, const struct sps_config_s *config)
   if (config->scaling_enabled)
     {
       writer_bit(&writer, config->scaling_present);
+      if (config->scaling_present)
+        {
+          for (uint32_t size = 0; size < 4u; size++)
+            {
+              uint32_t count = size == 3u ? 2u : 6u;
+
+              for (uint32_t matrix = 0; matrix < count; matrix++)
+                {
+                  if (config->scaling_explicit && size == 0u && matrix == 0u)
+                    {
+                      writer_bit(&writer, true);
+                      for (uint32_t coefficient = 0;
+                           coefficient < 16u; coefficient++)
+                        {
+                          /* se(0) */
+                          writer_ue(&writer, 0u);
+                        }
+                    }
+                  else
+                    {
+                      writer_bit(&writer, false);
+                      writer_ue(&writer, 0u);
+                    }
+                }
+            }
+        }
     }
   writer_bit(&writer, config->amp);
   writer_bit(&writer, config->sao);
@@ -554,10 +581,15 @@ int main(void)
   default_sps(&config);
   config.scaling_enabled = true;
   config.scaling_present = true;
+  config.scaling_explicit = true;
   size = build_sps(nal, &config);
-  sps = sentinel;
-  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == -ENOTSUP &&
-         memcmp(&sps, &sentinel, sizeof(sps)) == 0);
+  assert(bcm2711_rpivid_hevc_sps_parse(nal, size, &sps) == 0);
+  assert(sps.scaling_list_enabled && sps.scaling_list_data_present &&
+         sps.scaling_list.list4x4[0][0] == 8 &&
+         sps.scaling_list.list8x8[0][1] == 16 &&
+         sps.scaling_list.list8x8[0][10] == 17 &&
+         sps.scaling_list.list16x16[5][63] == 91 &&
+         sps.scaling_list.dc16[0] == 16 && sps.scaling_list.dc32[1] == 16);
   default_sps(&config);
   config.scaling_enabled = true;
   config.scaling_present = false;

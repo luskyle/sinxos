@@ -2542,6 +2542,14 @@ used flags及原子拒绝；预测型RPS和多于16套仍返回ENOTSUP。3份RPS
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-sps-rps-20261222-arm64`；
 真机仍未验收，`hardware_verified=false`。
 
+BCM2711 RPiVid HEVC缩放矩阵解析回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_sps.c`覆盖默认矩阵和显式delta/DC递推；
+`test_bcm2711_rpivid_hevc_pps.c`覆盖SPS启用时的PPS矩阵覆盖及未启用时拒绝。新增
+1份反向控制使RPiVid累计230份；完整媒体回归及六组ARM64构建通过，B诊断875文件/
+291 RPiVid符号，默认/QEMU零符号，六ELF无未解析符号。作业寄存器写尚未接入，
+真机仍未验收，`hardware_verified=false`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`。
+
 BCM2711 RPiVid tile内独立起点回归（2026-12-22）：扩展tile测试覆盖同tile第二个
 独立slice，验证完整概率/寄存器重载、SLICESTART与CONTROL实际坐标、前一CTB边界
 STATUS和144条命令；完整媒体回归及四组ARM64构建通过。证据归档在

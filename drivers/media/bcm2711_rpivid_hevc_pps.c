@@ -292,6 +292,97 @@ static int rpivid_pps_expand_tiles(
   return rpivid_pps_bit(reader, &pps->loop_filter_across_tiles_enabled);
 }
 
+static const uint8_t g_pps_scaling_intra[64] = {
+  16,16,16,16,16,16,16,16, 16,16,17,16,17,16,17,18,
+  17,18,18,17,18,21,19,20, 21,20,19,21,24,22,22,24,
+  24,22,22,24,25,25,27,30, 27,25,25,29,31,35,35,31,
+  29,36,41,44,41,36,47,54, 54,47,65,70,65,88,88,115
+};
+
+static const uint8_t g_pps_scaling_inter[64] = {
+  16,16,16,16,16,16,16,16, 16,16,17,17,17,17,17,18,
+  18,18,18,18,18,20,20,20, 20,20,20,20,24,24,24,24,
+  24,24,24,24,25,25,25,25, 25,25,25,28,28,28,28,28,
+  28,33,33,33,33,33,41,41, 41,41,54,54,54,71,71,91
+};
+
+static int rpivid_pps_scaling_list(
+  struct rpivid_pps_reader_s *reader,
+  struct bcm2711_rpivid_hevc_scaling_list_s *list)
+{
+  for (uint32_t size = 0; size < 4u; size++)
+    {
+      uint32_t count = size == 3u ? 2u : 6u;
+      uint32_t coefficients = size == 0u ? 16u : 64u;
+
+      for (uint32_t matrix = 0; matrix < count; matrix++)
+        {
+          uint8_t *dst;
+          uint8_t *dc;
+          bool explicit_list;
+          uint32_t ue;
+          int ret;
+
+          if (size == 0u) dst = list->list4x4[matrix], dc = NULL;
+          else if (size == 1u) dst = list->list8x8[matrix], dc = NULL;
+          else if (size == 2u) dst = list->list16x16[matrix],
+            dc = &list->dc16[matrix];
+          else dst = list->list32x32[matrix], dc = &list->dc32[matrix];
+          ret = rpivid_pps_bit(reader, &explicit_list);
+          if (ret < 0) return ret;
+          if (!explicit_list)
+            {
+              ret = rpivid_pps_ue(reader, &ue);
+              if (ret < 0) return ret;
+              if (ue > matrix) return -ERANGE;
+              if (ue == 0u)
+                {
+                  const uint8_t *def = size == 0u ? NULL :
+                    ((size == 3u ? matrix == 0u : matrix < 3u) ?
+                     g_pps_scaling_intra : g_pps_scaling_inter);
+                  if (size == 0u) memset(dst, 16, coefficients);
+                  else memcpy(dst, def, coefficients);
+                  if (dc != NULL) *dc = 16;
+                }
+              else
+                {
+                  uint8_t *source;
+                  if (size == 0u) source = list->list4x4[matrix - ue];
+                  else if (size == 1u) source = list->list8x8[matrix - ue];
+                  else if (size == 2u) source = list->list16x16[matrix - ue];
+                  else source = list->list32x32[matrix - ue];
+                  memcpy(dst, source, coefficients);
+                  if (dc != NULL) *dc = size == 2u ?
+                    list->dc16[matrix - ue] : list->dc32[matrix - ue];
+                }
+            }
+          else
+            {
+              int32_t se;
+              int32_t next = 8;
+
+              if (dc != NULL)
+                {
+                  ret = rpivid_pps_se(reader, &se);
+                  if (ret < 0) return ret;
+                  if (se < -7 || se > 247) return -ERANGE;
+                  next = se + 8;
+                  *dc = (uint8_t)next;
+                }
+              for (uint32_t index = 0; index < coefficients; index++)
+                {
+                  ret = rpivid_pps_se(reader, &se);
+                  if (ret < 0) return ret;
+                  if (se < -128 || se > 127) return -ERANGE;
+                  next = (next + se + 256) & 255;
+                  dst[index] = (uint8_t)next;
+                }
+            }
+        }
+    }
+  return 0;
+}
+
 static int rpivid_pps_parse_rbsp(const uint8_t *rbsp, size_t size,
                                  const struct bcm2711_rpivid_hevc_sps_s *sps,
                                  struct bcm2711_rpivid_hevc_pps_s *pps)
@@ -520,7 +611,15 @@ static int rpivid_pps_parse_rbsp(const uint8_t *rbsp, size_t size,
   ret = rpivid_pps_bit(&reader, &pps->scaling_list_data_present);
   if (ret == 0 && pps->scaling_list_data_present)
     {
-      return -ENOTSUP;
+      if (!sps->scaling_list_enabled)
+        {
+          return -EINVAL;
+        }
+      ret = rpivid_pps_scaling_list(&reader, &pps->scaling_list);
+    }
+  else if (ret == 0 && sps->scaling_list_enabled)
+    {
+      pps->scaling_list = sps->scaling_list;
     }
   if (ret == 0)
     {

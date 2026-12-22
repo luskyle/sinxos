@@ -2771,3 +2771,15 @@ B诊断ELF/raw为`8e69fabcd4cd2d8cfbcbb39e6c8294e205a4c357ce04ffa5f013b4f34f9aeb
 `2bf8e10717283304d30b882dd4f84afe3905fe49b75d2a44cca572c7bc2a9730`。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-lt-descriptor-20261223-arm64`。
 真机仍未执行，`hardware_verified=false`。
+
+2026-12-23 BCM2711 RPiVid HEVC缩放矩阵解析：SPS支持scaling-list默认矩阵及显式
+delta递推、系数折叠和DC范围，PPS支持缺省继承SPS或在启用SPS矩阵时覆盖；两组分别
+保存4×4/8×8/16×16/32×32码流系数与DC。新增1份反向控制使RPiVid累计230份，完整
+媒体回归与六组ARM64构建通过，B诊断875源文件/291 RPiVid符号，默认硬件/QEMU零
+符号，六ELF无未解析符号。B诊断ELF/raw为
+`701438946e85dec28141d43fe4b8aa51e81e22a0d5612caf5cf044db8f2988e1` /
+`399d5a5b2e17fa8d79077ec4eac76b24dd1dedad32d5e2b9b1c2509836daf9c2`。
+当前作业构造器仍拒绝启用缩放矩阵，因此未宣称该能力可用于硬件；下一步按Pi Linux
+RPiVid的对角扫描还原、16/32扩展和0x2000起始1016条寄存器写接入作业。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-scaling-parse-20261223-arm64`；
+`hardware_verified=false`。

@@ -51,6 +51,7 @@ struct bcm2711_rpivid_hevc_pps_s
   int8_t beta_offset_div2;
   int8_t tc_offset_div2;
   bool scaling_list_data_present;
+  struct bcm2711_rpivid_hevc_scaling_list_s scaling_list;
   bool lists_modification_present;
   uint8_t log2_parallel_merge_level_minus2;
   bool slice_segment_header_extension_present;

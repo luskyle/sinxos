@@ -151,6 +151,26 @@ static int rpivid_sps_ue(struct rpivid_sps_reader_s *reader, uint32_t *value)
   return 0;
 }
 
+static int rpivid_sps_se(struct rpivid_sps_reader_s *reader, int32_t *value)
+{
+  uint32_t code;
+  int64_t decoded;
+  int ret = rpivid_sps_ue(reader, &code);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  decoded = (code & 1u) != 0 ? (int64_t)(code / 2u) + 1 :
+                               -(int64_t)(code / 2u);
+  if (decoded < INT32_MIN || decoded > INT32_MAX)
+    {
+      return -EOVERFLOW;
+    }
+  *value = (int32_t)decoded;
+  return 0;
+}
+
 static bool rpivid_sps_profile_has_constraints(uint8_t profile_idc)
 {
   return profile_idc == 4u || profile_idc == 5u || profile_idc == 6u ||
@@ -674,6 +694,116 @@ static int rpivid_sps_vui_parameters(struct rpivid_sps_reader_s *reader,
   return ret;
 }
 
+static const uint8_t g_scaling_8_intra[64] = {
+  16,16,16,16,16,16,16,16, 16,16,17,16,17,16,17,18,
+  17,18,18,17,18,21,19,20, 21,20,19,21,24,22,22,24,
+  24,22,22,24,25,25,27,30, 27,25,25,29,31,35,35,31,
+  29,36,41,44,41,36,47,54, 54,47,65,70,65,88,88,115
+};
+
+static const uint8_t g_scaling_8_inter[64] = {
+  16,16,16,16,16,16,16,16, 16,16,17,17,17,17,17,18,
+  18,18,18,18,18,20,20,20, 20,20,20,20,24,24,24,24,
+  24,24,24,24,25,25,25,25, 25,25,25,28,28,28,28,28,
+  28,33,33,33,33,33,41,41, 41,41,54,54,54,71,71,91
+};
+
+static void rpivid_sps_scaling_defaults(
+  struct bcm2711_rpivid_hevc_scaling_list_s *list)
+{
+  memset(list, 0, sizeof(*list));
+  for (uint32_t matrix = 0; matrix < 6u; matrix++)
+    {
+      memset(list->list4x4[matrix], 16, sizeof(list->list4x4[matrix]));
+      memcpy(list->list8x8[matrix], matrix < 3u ?
+             g_scaling_8_intra : g_scaling_8_inter, 64);
+      memcpy(list->list16x16[matrix], matrix < 3u ?
+             g_scaling_8_intra : g_scaling_8_inter, 64);
+      list->dc16[matrix] = 16;
+    }
+  memcpy(list->list32x32[0], g_scaling_8_intra, 64);
+  memcpy(list->list32x32[1], g_scaling_8_inter, 64);
+  list->dc32[0] = 16;
+  list->dc32[1] = 16;
+}
+
+static int rpivid_sps_scaling_list(
+  struct rpivid_sps_reader_s *reader,
+  struct bcm2711_rpivid_hevc_scaling_list_s *list)
+{
+  for (uint32_t size = 0; size < 4u; size++)
+    {
+      uint32_t count = size == 3u ? 2u : 6u;
+      uint32_t coefficients = size == 0u ? 16u : 64u;
+
+      for (uint32_t matrix = 0; matrix < count; matrix++)
+        {
+          uint8_t *dst;
+          uint8_t *dc;
+          bool explicit_list;
+          uint32_t ue;
+          int ret;
+
+          if (size == 0u) dst = list->list4x4[matrix], dc = NULL;
+          else if (size == 1u) dst = list->list8x8[matrix], dc = NULL;
+          else if (size == 2u) dst = list->list16x16[matrix],
+            dc = &list->dc16[matrix];
+          else dst = list->list32x32[matrix], dc = &list->dc32[matrix];
+          ret = rpivid_sps_bit(reader, &explicit_list);
+          if (ret < 0) return ret;
+          if (!explicit_list)
+            {
+              ret = rpivid_sps_ue(reader, &ue);
+              if (ret < 0) return ret;
+              if (ue > matrix) return -ERANGE;
+              if (ue == 0u)
+                {
+                  const uint8_t *def = size == 0u ? NULL :
+                    ((size == 3u ? matrix == 0u : matrix < 3u) ?
+                     g_scaling_8_intra : g_scaling_8_inter);
+                  if (size == 0u) memset(dst, 16, coefficients);
+                  else memcpy(dst, def, coefficients);
+                  if (dc != NULL) *dc = 16;
+                }
+              else
+                {
+                  uint8_t *source;
+                  if (size == 0u) source = list->list4x4[matrix - ue];
+                  else if (size == 1u) source = list->list8x8[matrix - ue];
+                  else if (size == 2u) source = list->list16x16[matrix - ue];
+                  else source = list->list32x32[matrix - ue];
+                  memcpy(dst, source, coefficients);
+                  if (dc != NULL) *dc = size == 2u ?
+                    list->dc16[matrix - ue] : list->dc32[matrix - ue];
+                }
+            }
+          else
+            {
+              int32_t se;
+              int32_t next = 8;
+
+              if (dc != NULL)
+                {
+                  ret = rpivid_sps_se(reader, &se);
+                  if (ret < 0) return ret;
+                  if (se < -7 || se > 247) return -ERANGE;
+                  next = se + 8;
+                  *dc = (uint8_t)next;
+                }
+              for (uint32_t index = 0; index < coefficients; index++)
+                {
+                  ret = rpivid_sps_se(reader, &se);
+                  if (ret < 0) return ret;
+                  if (se < -128 || se > 127) return -ERANGE;
+                  next = (next + se + 256) & 255;
+                  dst[index] = (uint8_t)next;
+                }
+            }
+        }
+    }
+  return 0;
+}
+
 static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
                                  struct bcm2711_rpivid_hevc_sps_s *sps)
 {
@@ -952,12 +1082,14 @@ static int rpivid_sps_parse_rbsp(const uint8_t *rbsp, size_t size,
   ret = rpivid_sps_bit(&reader, &sps->scaling_list_enabled);
   if (ret == 0 && sps->scaling_list_enabled)
     {
-      bool present;
-
-      ret = rpivid_sps_bit(&reader, &present);
-      if (ret == 0 && present)
+      ret = rpivid_sps_bit(&reader, &sps->scaling_list_data_present);
+      if (ret == 0 && sps->scaling_list_data_present)
         {
-          return -ENOTSUP;
+          ret = rpivid_sps_scaling_list(&reader, &sps->scaling_list);
+        }
+      else if (ret == 0)
+        {
+          rpivid_sps_scaling_defaults(&sps->scaling_list);
         }
     }
   if (ret == 0)
