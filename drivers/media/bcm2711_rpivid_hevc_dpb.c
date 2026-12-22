@@ -437,15 +437,17 @@ int bcm2711_rpivid_hevc_dpb_prepare(
   local.max_reorder_pics =
     sps->max_num_reorder_pics[slice->temporal_id_plus1 - 1u];
   local.current_reference = rpivid_dpb_reference_nal(slice->nal_unit_type);
-  local.reset_dpb = rpivid_dpb_irap(slice->nal_unit_type);
+  local.reset_dpb = rpivid_dpb_idr(slice->nal_unit_type) ||
+    (slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
+     slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_BLA_N_LP) ||
+    (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_CRA &&
+     slice->no_output_of_prior_pics);
   local.suppress_output =
     (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
      slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R) &&
     dpb->suppress_rasl_output;
-  if (slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP &&
-      slice->nal_unit_type <= BCM2711_RPIVID_HEVC_NAL_BLA_N_LP)
-    local.suppress_rasl_output = true;
-  else if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_CRA)
+  if (local.reset_dpb &&
+      slice->nal_unit_type >= BCM2711_RPIVID_HEVC_NAL_BLA_W_LP)
     local.suppress_rasl_output = true;
   else if (slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_N ||
            slice->nal_unit_type == BCM2711_RPIVID_HEVC_NAL_RASL_R)

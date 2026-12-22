@@ -2587,6 +2587,10 @@ BCM2711 RPiVid RASL输出抑制回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_dpb.c`验证CRA后RASL_N虽提交参考状态但不置输出pending，
 后续TRAIL清除抑制；作业与phase-2接受RASL_N/R，真机未验收。
 
+BCM2711 RPiVid连续CRA回归（2026-12-23）：
+`test_bcm2711_rpivid_hevc_dpb.c`验证无`no_output_of_prior_pics`的CRA不重置且不
+抑制RASL，带位CRA执行重置；真机未验收。
+
 BCM2711 RPiVid非IDR I图片回归（2026-12-23）：
 `test_bcm2711_rpivid_hevc_job.c`验证TRAIL_R I-slice复用60条phase-1计划，runner
 按I类型路由并由DPB决定重置；真机未验收。

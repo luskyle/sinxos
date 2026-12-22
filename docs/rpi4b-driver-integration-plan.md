@@ -2277,6 +2277,10 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 RPiVid连续CRA语义：重置规则改为IDR/BLA始终重置，CRA仅在
+`no_output_of_prior_pics`置位时重置；普通连续CRA保留DPB并正常解析RPS，只有
+重置CRA/BLA才设置RASL输出抑制。定向DPB用例覆盖两种CRA，真机未验收。
+
 2026-12-23 BCM2711 RPiVid非IDR I图片路由：IDR/I作业入口接受TRAIL_N/TRAIL_R
 I-slice，runner按slice_type=I选择IRAP构造路径，由DPB决定是否重置。60条I作业
 定向用例通过；真机未验收，`hardware_verified=false`。

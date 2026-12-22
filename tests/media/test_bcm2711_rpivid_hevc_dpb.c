@@ -335,6 +335,16 @@ int main(int argc, char **argv)
          !dpb.slot[plan.current_slot].present);
   next = idr;
   next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_CRA;
+  next.no_output_of_prior_pics = false;
+  next.slice_temporal_mvp_enabled = false;
+  next.pic_order_cnt_lsb = 11;
+  assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next,
+                                         &plan) == 0 &&
+         !plan.reset_dpb && !plan.suppress_output &&
+         !plan.suppress_rasl_output);
+  next = idr;
+  next.nal_unit_type = BCM2711_RPIVID_HEVC_NAL_CRA;
+  next.no_output_of_prior_pics = true;
   next.pic_order_cnt_lsb = 0;
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &next,
                                          &plan) == 0 &&
