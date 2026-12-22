@@ -185,10 +185,23 @@ struct bcm2711_cprman_dsi_clock_s
   unsigned int index;
   uint32_t saved_channel;
   uint32_t saved_cm;
+  uint32_t saved_escape_ctl;
+  uint32_t saved_escape_div;
+  uint32_t programmed_escape_ctl;
+  uint32_t programmed_escape_div;
+  uint32_t saved_pixel_ctl;
+  uint32_t saved_pixel_div;
+  uint32_t programmed_pixel_ctl;
+  uint32_t programmed_pixel_div;
   uint32_t parent_hz;
   uint32_t actual_hz;
+  uint32_t escape_hz;
+  uint32_t pixel_hz;
   bool ready;
   bool leased;
+  bool cm_leased;
+  bool escape_programmed;
+  bool pixel_programmed;
   bool fault;
 };
 
@@ -208,6 +221,20 @@ int bcm2711_cprman_acquire_dsi_clock(
   uint32_t minimum_hz, uint32_t maximum_hz, uint32_t *actual_hz);
 int bcm2711_cprman_release_dsi_clock(
   struct bcm2711_cprman_dsi_clock_s *clock);
+
+/* Extend a lease to the DSI escape and pixel CM clocks. Both CM clocks must
+ * initially be disabled. Escape uses the current stable PLLD_PER source and
+ * chooses a fractional divider in [escape_minimum_hz, escape_maximum_hz];
+ * pixel selects the DSI-byte mux and therefore reports exactly phy_actual/8.
+ * acquire reserves and enables all three clocks transactionally; failures
+ * restore reverse order. release_dsi_clock detects cm_leased and restores
+ * pixel/escape before the PLLD DSI channel. */
+int bcm2711_cprman_acquire_dsi_clocks(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  uint32_t phy_minimum_hz, uint32_t phy_maximum_hz,
+  uint32_t escape_minimum_hz, uint32_t escape_maximum_hz,
+  uint32_t *phy_actual_hz, uint32_t *escape_actual_hz,
+  uint32_t *pixel_actual_hz);
 
 struct bcm2711_pcm_clock_ops_s
 {

@@ -31,6 +31,14 @@
 #define CM_PLLD_HOLD_DSI0 (1u << 1)
 #define CM_PLLD_LOAD_DSI1 (1u << 2)
 #define CM_PLLD_HOLD_DSI1 (1u << 3)
+#define CM_DSI0ECTL       0x058u
+#define CM_DSI0EDIV       0x05cu
+#define CM_DSI0PCTL       0x060u
+#define CM_DSI0PDIV       0x064u
+#define CM_DSI1ECTL       0x158u
+#define CM_DSI1EDIV       0x15cu
+#define CM_DSI1PCTL       0x160u
+#define CM_DSI1PDIV       0x164u
 
 #define A2W_PLLA_CTRL     0x1100u
 #define A2W_PLLC_CTRL     0x1120u
@@ -1176,7 +1184,8 @@ static int dsi_clock_parent_rate(struct bcm2711_cprman_s *controller,
   return 0;
 }
 
-static int dsi_clock_restore(struct bcm2711_cprman_dsi_clock_s *clock)
+static int dsi_clock_restore_phy(
+  struct bcm2711_cprman_dsi_clock_s *clock)
 {
   struct bcm2711_cprman_s *controller = clock->controller;
   uint32_t offset = dsi_clock_channel_offset(clock->index);
@@ -1244,6 +1253,170 @@ static int dsi_clock_restore(struct bcm2711_cprman_dsi_clock_s *clock)
   clock->fault = false;
   clock->actual_hz = 0;
   return 0;
+}
+
+static void dsi_cm_offsets(unsigned int index, bool escape,
+                           uint32_t *control, uint32_t *divider)
+{
+  if (index == 0u)
+    {
+      *control = escape ? CM_DSI0ECTL : CM_DSI0PCTL;
+      *divider = escape ? CM_DSI0EDIV : CM_DSI0PDIV;
+    }
+  else
+    {
+      *control = escape ? CM_DSI1ECTL : CM_DSI1PCTL;
+      *divider = escape ? CM_DSI1EDIV : CM_DSI1PDIV;
+    }
+}
+
+static int dsi_cm_restore_one(struct bcm2711_cprman_dsi_clock_s *clock,
+                              bool escape, bool verify_drift)
+{
+  struct bcm2711_cprman_s *controller = clock->controller;
+  uint32_t ctl_offset;
+  uint32_t div_offset;
+  uint32_t original_ctl = escape ? clock->saved_escape_ctl :
+                                   clock->saved_pixel_ctl;
+  uint32_t original_div = escape ? clock->saved_escape_div :
+                                   clock->saved_pixel_div;
+  uint32_t programmed_ctl = escape ? clock->programmed_escape_ctl :
+                                     clock->programmed_pixel_ctl;
+  uint32_t programmed_div = escape ? clock->programmed_escape_div :
+                                     clock->programmed_pixel_div;
+  struct cprman_clock_desc_s desc;
+  uint32_t ctl;
+  uint32_t div;
+  int ret;
+
+  dsi_cm_offsets(clock->index, escape, &ctl_offset, &div_offset);
+  desc = (struct cprman_clock_desc_s)
+    {ctl_offset, div_offset, escape ? 4u : 0u, escape ? 8u : 0u,
+     CLOCK_PARENT_PER};
+  if (verify_drift)
+    {
+      ret = gate_read(controller, ctl_offset, &ctl);
+      if (ret == 0)
+        {
+          ret = gate_read(controller, div_offset, &div);
+        }
+      if (ret == 0 &&
+          (((ctl ^ programmed_ctl) & ~CM_STATUS) != 0u ||
+           div != programmed_div))
+        {
+          ret = -EUCLEAN;
+        }
+      if (ret < 0)
+        {
+          clock->fault = true;
+          return ret;
+        }
+    }
+  ret = gate_write(controller, ctl_offset, original_ctl, CM_STATUS);
+  if (ret == 0)
+    {
+      ret = gate_wait(controller, &desc, original_ctl, false);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, div_offset, original_div, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(controller, &desc, original_ctl, original_div);
+    }
+  if (ret < 0)
+    {
+      clock->fault = true;
+    }
+  return ret;
+}
+
+static int dsi_cm_restore(struct bcm2711_cprman_dsi_clock_s *clock,
+                          bool verify_drift)
+{
+  int ret = 0;
+
+  if (clock->pixel_programmed)
+    {
+      ret = dsi_cm_restore_one(clock, false, verify_drift);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      clock->pixel_programmed = false;
+    }
+  if (clock->escape_programmed)
+    {
+      ret = dsi_cm_restore_one(clock, true, verify_drift);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      clock->escape_programmed = false;
+    }
+  clock->cm_leased = false;
+  clock->escape_hz = 0;
+  clock->pixel_hz = 0;
+  return 0;
+}
+
+static int dsi_cm_enable(struct bcm2711_cprman_dsi_clock_s *clock,
+                         bool escape, uint32_t target, uint32_t divider)
+{
+  struct bcm2711_cprman_s *controller = clock->controller;
+  uint32_t ctl_offset;
+  uint32_t div_offset;
+  struct cprman_clock_desc_s desc;
+  int ret;
+
+  dsi_cm_offsets(clock->index, escape, &ctl_offset, &div_offset);
+  desc = (struct cprman_clock_desc_s)
+    {ctl_offset, div_offset, escape ? 4u : 0u, escape ? 8u : 0u,
+     CLOCK_PARENT_PER};
+  ret = gate_write(controller, ctl_offset, target, CM_STATUS);
+  if (ret == 0)
+    {
+      ret = gate_wait(controller, &desc, target, false);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(controller, &desc, target,
+                             escape ? clock->saved_escape_div :
+                                      clock->saved_pixel_div);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, div_offset, divider, 0u);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(controller, &desc, target, divider);
+    }
+  if (ret == 0)
+    {
+      ret = gate_write(controller, ctl_offset, target | CM_ENABLE,
+                       CM_STATUS);
+    }
+  if (ret == 0)
+    {
+      ret = gate_wait(controller, &desc, target | CM_ENABLE, true);
+    }
+  if (ret == 0)
+    {
+      ret = gate_verify_pair(controller, &desc, target | CM_ENABLE,
+                             divider);
+    }
+  return ret;
+}
+
+static uint32_t dsi_cm_target(uint32_t ctl, unsigned int source,
+                              bool fractional)
+{
+  uint32_t target = (ctl & ~(CM_SRC_MASK | CM_ENABLE | CM_GATE |
+                            CM_FRAC | CM_MASH)) | source | CM_GATE;
+
+  return fractional ? target | CM_FRAC : target;
 }
 
 int bcm2711_cprman_initialize_dsi_clock(
@@ -1394,12 +1567,189 @@ int bcm2711_cprman_acquire_dsi_clock(
   if (ret < 0)
     {
       failure = ret;
-      ret = dsi_clock_restore(clock);
+      ret = dsi_clock_restore_phy(clock);
       return ret < 0 ? ret : failure;
     }
   clock->fault = false;
   clock->actual_hz = actual;
   *actual_hz = actual;
+  return 0;
+}
+
+int bcm2711_cprman_acquire_dsi_clocks(
+  struct bcm2711_cprman_dsi_clock_s *clock,
+  uint32_t phy_minimum_hz, uint32_t phy_maximum_hz,
+  uint32_t escape_minimum_hz, uint32_t escape_maximum_hz,
+  uint32_t *phy_actual_hz, uint32_t *escape_actual_hz,
+  uint32_t *pixel_actual_hz)
+{
+  struct bcm2711_cprman_s *controller;
+  struct cprman_clock_desc_s escape_desc;
+  uint32_t escape_ctl_offset;
+  uint32_t escape_div_offset;
+  uint32_t pixel_ctl_offset;
+  uint32_t pixel_div_offset;
+  uint32_t escape_ctl;
+  uint32_t escape_div;
+  uint32_t pixel_ctl;
+  uint32_t pixel_div;
+  uint32_t plld_ctl;
+  uint32_t plld_per_channel;
+  uint32_t parent_per;
+  uint32_t parent_escape;
+  uint32_t escape_divider;
+  uint32_t escape_hz;
+  uint32_t pixel_hz;
+  uint32_t target_escape;
+  uint32_t target_pixel;
+  uint32_t div;
+  uint32_t phy_hz;
+  int failure;
+  int ret;
+
+  if (!dsi_clock_valid(clock) || phy_actual_hz == NULL ||
+      escape_actual_hz == NULL || pixel_actual_hz == NULL ||
+      escape_minimum_hz == 0u || escape_minimum_hz > escape_maximum_hz ||
+      clock->leased || clock->cm_leased || clock->fault)
+    {
+      return -EINVAL;
+    }
+  controller = clock->controller;
+  ret = bcm2711_cprman_acquire_dsi_clock(
+    clock, phy_minimum_hz, phy_maximum_hz, &phy_hz);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  dsi_cm_offsets(clock->index, true,
+                 &escape_ctl_offset, &escape_div_offset);
+  dsi_cm_offsets(clock->index, false,
+                 &pixel_ctl_offset, &pixel_div_offset);
+  ret = gate_read(controller, escape_ctl_offset, &escape_ctl);
+  if (ret == 0)
+    {
+      ret = gate_read(controller, escape_div_offset, &escape_div);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, pixel_ctl_offset, &pixel_ctl);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, pixel_div_offset, &pixel_div);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, A2W_PLLD_CTRL, &plld_ctl);
+    }
+  if (ret == 0)
+    {
+      ret = gate_read(controller, A2W_PLLD_PER, &plld_per_channel);
+    }
+  if (ret == 0 &&
+      ((plld_ctl & A2W_PLL_CTRL_PRST_DISABLE) == 0u ||
+       (plld_per_channel & A2W_PLL_CHANNEL_DISABLE) != 0u ||
+       (escape_ctl & (CM_ENABLE | CM_BUSY | CM_KILL)) != 0u ||
+       (pixel_ctl & (CM_ENABLE | CM_BUSY | CM_KILL)) != 0u))
+    {
+      ret = -EBUSY;
+    }
+  if (ret == 0)
+    {
+      parent_per = cprman_parent_rate(controller, CLOCK_PARENT_PER, 6u);
+      if (parent_per == 0u)
+        {
+          ret = -ENODATA;
+        }
+    }
+  if (ret == 0)
+    {
+      uint64_t scaled = ((uint64_t)parent_per << 8) +
+                        escape_maximum_hz - 1u;
+
+      escape_divider = (uint32_t)(scaled / escape_maximum_hz);
+      if (escape_divider < (1u << 8))
+        {
+          escape_divider = 1u << 8;
+        }
+      if (escape_divider > 0xfffu)
+        {
+          ret = -ERANGE;
+        }
+      escape_hz = (uint32_t)(((uint64_t)parent_per << 8) /
+                             escape_divider);
+      if (ret == 0 &&
+          (escape_hz < escape_minimum_hz ||
+           escape_hz > escape_maximum_hz))
+        {
+          ret = -ERANGE;
+        }
+    }
+  pixel_hz = phy_hz / 8u;
+  if (ret == 0 && pixel_hz == 0u)
+    {
+      ret = -ERANGE;
+    }
+  if (ret < 0)
+    {
+      failure = ret;
+      ret = dsi_clock_restore_phy(clock);
+      return ret < 0 ? ret : failure;
+    }
+
+  escape_desc = (struct cprman_clock_desc_s)
+    {escape_ctl_offset, escape_div_offset, 4u, 8u, CLOCK_PARENT_PER};
+  target_escape = dsi_cm_target(escape_ctl, 6u,
+                     (escape_divider & 0xffu) != 0u);
+  div = (escape_div & ~gate_div_mask(&escape_desc)) |
+        (escape_divider << (12u - 8u));
+  target_pixel = dsi_cm_target(pixel_ctl, 8u, false);
+
+  clock->saved_escape_ctl = escape_ctl;
+  clock->saved_escape_div = escape_div;
+  clock->programmed_escape_ctl = target_escape | CM_ENABLE;
+  clock->programmed_escape_div = div;
+  clock->saved_pixel_ctl = pixel_ctl;
+  clock->saved_pixel_div = pixel_div;
+  clock->programmed_pixel_ctl = target_pixel | CM_ENABLE;
+  clock->programmed_pixel_div = pixel_div;
+  clock->cm_leased = true;
+  clock->fault = true;
+  clock->escape_programmed = true;
+  ret = dsi_cm_enable(clock, true, target_escape, div);
+  if (ret == 0)
+    {
+      clock->pixel_programmed = true;
+      ret = dsi_cm_enable(clock, false, target_pixel, pixel_div);
+    }
+  if (ret == 0)
+    {
+      parent_escape = cprman_parent_rate(controller, CLOCK_PARENT_PER, 6u);
+      if (parent_escape != parent_per ||
+          dsi_clock_parent_rate(controller, &div) < 0 ||
+          div != clock->parent_hz)
+        {
+          ret = -EAGAIN;
+        }
+    }
+  if (ret < 0)
+    {
+      failure = ret;
+      ret = dsi_cm_restore(clock, false);
+      if (ret == 0)
+        {
+          ret = dsi_clock_restore_phy(clock);
+        }
+      return ret < 0 ? ret : failure;
+    }
+
+  clock->fault = false;
+  clock->escape_hz = escape_hz;
+  clock->pixel_hz = pixel_hz;
+  *phy_actual_hz = phy_hz;
+  *escape_actual_hz = escape_hz;
+  *pixel_actual_hz = pixel_hz;
   return 0;
 }
 
@@ -1411,7 +1761,15 @@ int bcm2711_cprman_release_dsi_clock(
     {
       return -EINVAL;
     }
-  return dsi_clock_restore(clock);
+  if (clock->cm_leased)
+    {
+      int ret = dsi_cm_restore(clock, true);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  return dsi_clock_restore_phy(clock);
 }
 
 #define PCM_CTL_OFFSET 0x098u

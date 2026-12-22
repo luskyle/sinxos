@@ -294,3 +294,12 @@ reservation。写/回读/恢复失败保留可重试状态。该层是PLLD分频
 暗中改坏使用PLLD_CORE/PER的其他消费者。测试覆盖精确与区间速率、启用通道
 拒绝、单控制器占用、LOAD脉冲、写失败回滚、父PLL漂移和释放失败重试；4份反向
 控制均被拒绝。仍缺DSI escape/pixel CM父源/consumer组合与真机时钟验收。
+
+`bcm2711_cprman_acquire_dsi_clocks`在同一事务中继续取得 DSI escape/pixel：两路
+CM 时钟必须原本关闭；escape 从已启用且稳定的 PLLD_PER 选 4.8 分数分频并核对
+调用者区间，pixel 选择 DSI byte mux 并精确报告 PLLD-DSI/8。三路均保存 CTL/DIV，
+成功才发布；PLLD_PER、CM 写失败或父速率变化时按 pixel→escape→PLLD通道逆序
+回滚。健康释放先验证两路 CM 无漂移并恢复，再恢复 PLLD DSI 通道；失败保留整个
+lease/reservation供显式重试。测试覆盖双variant、范围拒绝、运行中CM拒绝、三钟
+回滚、CM漂移与释放重试；PLLD DSI累计8份反向控制。尚无电源域、GPIO、面板或
+真实时钟验收。

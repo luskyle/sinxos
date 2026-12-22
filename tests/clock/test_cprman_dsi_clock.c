@@ -14,9 +14,21 @@
 #define CM_PLLD (0x10cu / 4u)
 #define DSI0_DIV (0x1340u / 4u)
 #define DSI1_DIV (0x1640u / 4u)
+#define PLLD_PER_DIV (0x1540u / 4u)
+#define DSI0E_CTL (0x058u / 4u)
+#define DSI0E_DIV (0x05cu / 4u)
+#define DSI0P_CTL (0x060u / 4u)
+#define DSI0P_DIV (0x064u / 4u)
+#define DSI1E_CTL (0x158u / 4u)
+#define DSI1E_DIV (0x15cu / 4u)
+#define DSI1P_CTL (0x160u / 4u)
+#define DSI1P_DIV (0x164u / 4u)
 #define PLLD_PARENT_HZ 1080000000u
 #define PRST_DISABLE (1u << 17)
 #define CHANNEL_DISABLE (1u << 8)
+#define CM_ENABLE (1u << 4)
+#define CM_BUSY (1u << 7)
+#define CM_GATE (1u << 6)
 
 static uint32_t g_regs[BCM2711_CPRMAN_MIN_SIZE / sizeof(uint32_t)];
 static unsigned int g_writes;
@@ -41,6 +53,15 @@ static int mock_write(void *context, unsigned int offset, uint32_t value)
       return -EIO;
     }
   g_regs[offset / 4u] = value & 0x00ffffffu;
+  if (offset == DSI0E_CTL * 4u || offset == DSI0P_CTL * 4u ||
+      offset == DSI1E_CTL * 4u || offset == DSI1P_CTL * 4u)
+    {
+      g_regs[offset / 4u] &= ~CM_BUSY;
+      if ((value & CM_ENABLE) != 0u)
+        {
+          g_regs[offset / 4u] |= CM_BUSY;
+        }
+    }
   if (offset == CM_PLLD * 4u && (value & 1u) != 0u)
     {
       g_saw_load = true;
@@ -71,6 +92,7 @@ static void reset_model(struct bcm2711_cprman_s *cprman,
   g_fail_write = 0;
   g_saw_load = false;
   g_regs[PLLD_CTRL] = PRST_DISABLE | (1u << 12) | 20u;
+  g_regs[PLLD_PER_DIV] = 2u;
   g_regs[DSI0_DIV] = CHANNEL_DISABLE;
   g_regs[DSI1_DIV] = CHANNEL_DISABLE;
   *ops = (struct bcm2711_cprman_gate_ops_s)
@@ -90,6 +112,9 @@ int main(void)
   struct bcm2711_cprman_clock_group_config_s group_config = {30u, 1000000u};
   struct bcm2711_cprman_clock_group_s group = { 0 };
   uint32_t actual = 0;
+  uint32_t phy_actual = 0;
+  uint32_t escape_actual = 0;
+  uint32_t pixel_actual = 0;
 
   reset_model(&cprman, &ops);
   assert(bcm2711_cprman_initialize_dsi_clock(
@@ -171,6 +196,62 @@ int main(void)
   g_fail_write = 0;
   assert(bcm2711_cprman_release_dsi_clock(&clock0) == 0 &&
     cprman.reservation == NULL && g_regs[DSI0_DIV] == CHANNEL_DISABLE);
+
+  /* Complete escape/pixel CM transaction restores all three clocks. */
+  assert(bcm2711_cprman_acquire_dsi_clocks(
+    &clock0, 300000000u, 500000000u, 90000000u, 100000000u,
+    &phy_actual, &escape_actual, &pixel_actual) == 0 &&
+    phy_actual == 360000000u && pixel_actual == 45000000u &&
+    escape_actual >= 90000000u && escape_actual <= 100000000u &&
+    (g_regs[DSI0E_CTL] & CM_ENABLE) != 0u &&
+    (g_regs[DSI0P_CTL] & CM_ENABLE) != 0u &&
+    (g_regs[DSI0E_CTL] & 0xfu) == 6u &&
+    (g_regs[DSI0P_CTL] & 0xfu) == 8u);
+  assert(bcm2711_cprman_release_dsi_clock(&clock0) == 0 &&
+    cprman.reservation == NULL && g_regs[DSI0E_CTL] == 0u &&
+    g_regs[DSI0E_DIV] == 0u && g_regs[DSI0P_CTL] == 0u &&
+    g_regs[DSI0P_DIV] == 0u && g_regs[DSI0_DIV] == CHANNEL_DISABLE);
+
+  /* An active CM clock prevents admission and rolls back the PHY channel. */
+  g_regs[DSI0P_CTL] = CM_ENABLE | CM_GATE | 8u;
+  assert(bcm2711_cprman_acquire_dsi_clocks(
+    &clock0, 300000000u, 500000000u, 90000000u, 100000000u,
+    &phy_actual, &escape_actual, &pixel_actual) == -EBUSY &&
+    cprman.reservation == NULL && !clock0.leased && !clock0.fault &&
+    g_regs[DSI0_DIV] == CHANNEL_DISABLE);
+  g_regs[DSI0P_CTL] = 0u;
+
+  /* Escape clocks are rejected before CM writes when outside the range. */
+  assert(bcm2711_cprman_acquire_dsi_clocks(
+    &clock0, 300000000u, 500000000u, 230000000u, 230000000u,
+    &phy_actual, &escape_actual, &pixel_actual) == -ERANGE &&
+    cprman.reservation == NULL && g_regs[DSI0_DIV] == CHANNEL_DISABLE &&
+    g_regs[DSI0E_CTL] == 0u && g_regs[DSI0P_CTL] == 0u);
+
+  /* Drift in either CM register retains the whole three-clock lease. */
+  assert(bcm2711_cprman_acquire_dsi_clocks(
+    &clock0, 300000000u, 500000000u, 90000000u, 100000000u,
+    &phy_actual, &escape_actual, &pixel_actual) == 0);
+  g_regs[DSI0P_CTL] ^= 1u << 20;
+  assert(bcm2711_cprman_release_dsi_clock(&clock0) == -EUCLEAN &&
+    clock0.cm_leased && clock0.fault && cprman.reservation == &clock0 &&
+    g_regs[DSI0_DIV] == 3u);
+  g_regs[DSI0P_CTL] ^= 1u << 20;
+  assert(bcm2711_cprman_release_dsi_clock(&clock0) == 0 &&
+    !clock0.cm_leased && !clock0.fault && cprman.reservation == NULL &&
+    g_regs[DSI0E_CTL] == 0u && g_regs[DSI0P_CTL] == 0u);
+
+  /* DSI1 uses the mirrored CM register set. */
+  assert(bcm2711_cprman_acquire_dsi_clocks(
+    &clock1, PLLD_PARENT_HZ, PLLD_PARENT_HZ, 90000000u, 100000000u,
+    &phy_actual, &escape_actual, &pixel_actual) == 0 &&
+    phy_actual == PLLD_PARENT_HZ && pixel_actual == PLLD_PARENT_HZ / 8u &&
+    (g_regs[DSI1E_CTL] & CM_ENABLE) != 0u &&
+    (g_regs[DSI1P_CTL] & CM_ENABLE) != 0u &&
+    g_regs[DSI0E_CTL] == 0u && g_regs[DSI0P_CTL] == 0u);
+  assert(bcm2711_cprman_release_dsi_clock(&clock1) == 0 &&
+    g_regs[DSI1E_CTL] == 0u && g_regs[DSI1P_CTL] == 0u &&
+    g_regs[DSI1_DIV] == CHANNEL_DISABLE);
 
   /* An already-running channel is never retuned implicitly. */
   g_regs[DSI0_DIV] = 2u;

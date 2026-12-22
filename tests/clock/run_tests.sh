@@ -197,6 +197,32 @@ mutations = {
         'controller->reservation = NULL;\n  clock->leased = false;',
         '(void)controller;\n  clock->leased = false;',
     ),
+    'accept-running-dsi-cm-clock': (
+        '(pixel_ctl & (CM_ENABLE | CM_BUSY | CM_KILL)) != 0u',
+        'false',
+    ),
+    'ignore-dsi-escape-rate-range': (
+        'if (ret == 0 &&\n'
+        '          (escape_hz < escape_minimum_hz ||\n'
+        '           escape_hz > escape_maximum_hz))',
+        'if (false)',
+    ),
+    'ignore-dsi-cm-release-drift': (
+        'if (ret == 0 &&\n'
+        '          (((ctl ^ programmed_ctl) & ~CM_STATUS) != 0u ||\n'
+        '           div != programmed_div))',
+        'if (false && ret == 0 &&\n'
+        '          (((ctl ^ programmed_ctl) & ~CM_STATUS) != 0u ||\n'
+        '           div != programmed_div))',
+    ),
+    'skip-dsi-cm-release': (
+        'if (clock->cm_leased)\n'
+        '    {\n'
+        '      int ret = dsi_cm_restore(clock, true);',
+        'if (false && clock->cm_leased)\n'
+        '    {\n'
+        '      int ret = dsi_cm_restore(clock, true);',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) != 1:

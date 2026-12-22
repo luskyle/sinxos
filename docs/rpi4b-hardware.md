@@ -10713,3 +10713,5 @@ DSI原生适配阶段证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dsi-native-20261223-arm64`，强制ELF/raw SHA-256为
 `c5c77b487a7128e64649bc956ffb336e84eafc2190f30288fee2122a8ceaeb5d` /
 `ab79573207ecbd8a353d77bc8db5738d14433fe5fdc2a816b6de09c689ddf5e6`，`hardware_verified=false`。
+
+2026-12-23 DSI三路时钟会话：CPRMAN现可在同一lease内取得PLLD_DSI通道、PLLD_PER派生的escape分数时钟及DSI byte派生的pixel mux。原有运行的CM时钟拒绝改配，三路失败逆序回滚，释放先验漂移并恢复CM再恢复PLLD通道。双variant、父源/CM故障、范围拒绝及重试模型、8份PLLD反向控制与强制四API ARM64 ELF通过；尚无真实power/GPIO/panel provider或面板/像素验收，`hardware_verified=false`。

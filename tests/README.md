@@ -4210,3 +4210,5 @@ DSI DCS收发回归（2026-12-23）：`tests/video/test_dsi.c`扩展TX FIFO/INT/
 PLLD DSI通道时钟回归（2026-12-23）：`tests/clock/test_cprman_dsi_clock.c`构造1.08GHz稳定PLLD父源，验证DSI0/1关闭通道选择1..256整数分频、精确与区间速率、LOAD脉冲与CM回读、单controller reservation、启用通道拒绝、写失败回滚、共享PLLD漂移拒绝以及释放写失败后的显式重试。4份反向控制全部被拒绝，完整clock回归、`--camera-boot` ARM64镜像及强制五API ELF零未解析。尚无escape/pixel组合或真机时钟验收。
 
 Pi 4B DSI原生适配回归（2026-12-23）：`tests/video/test_dsi_native.c`验证活动DSI0/1精确窗口、IRQ、三路时钟ID、PM域、lane/非连续时钟、错误资源拒绝与无MMIO初始化；白名单只允许核心使用的寄存器，ID只读、全1读拒绝，并显式允许DSI1的0x8c只读ID越出DT长度一字，其他越界拒绝。通用DSI start/stop通过真实原生ops，4份反向控制全部被拒绝；完整video回归、`--dsi` ARM64配置与强制API ELF零未解析。尚无真实clock/power/GPIO/panel provider验收。
+
+DSI三路时钟回归（2026-12-23）：`test_cprman_dsi_clock.c`扩展双CM寄存器模型，构造540MHz PLLD_PER，验证escape 4.8分数分频、pixel DSI-byte mux、两路CM运行态拒绝、escape窄区间ERANGE、三钟成功/回滚、CM漂移保留及释放重试、DSI0/1寄存器镜像。PLLD DSI反向控制增至8份并全部拒绝，完整clock回归与ARM64强制四API ELF零未解析；尚无power/GPIO/panel provider或真实时钟验收。
