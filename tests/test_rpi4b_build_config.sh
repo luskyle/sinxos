@@ -1865,6 +1865,26 @@ if ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_DEV=y' "${framebuffer_dev_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --gpio-cli \
+  >"${TMP_DIR}/gpio-cli.log" 2>&1
+gpio_cli_config="${TEST_ROOT}/_build/raspi4b-cli-gpio-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_GPIO_CLI=y' "${gpio_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GPIO_NODE_IRQ=y' "${gpio_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_GPIO_IRQ=y' "${gpio_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_GPIO_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --gpio-cli \
+     >"${TMP_DIR}/gpio-cli-qemu.log" 2>&1; then
+  printf 'GPIO CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --gpio-cli --gpio-test \
+     >"${TMP_DIR}/gpio-cli-test-conflict.log" 2>&1 ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --gpio-cli --smp \
+     >"${TMP_DIR}/gpio-cli-smp-conflict.log" 2>&1; then
+  printf 'GPIO CLI accepted a conflicting diagnostic or SMP configuration.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

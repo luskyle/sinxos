@@ -10296,3 +10296,16 @@ recover_close并报告`I2STEST FAIL ... recovery=reboot-required`。该镜像不
 `3c13d6891d81a232b9d27a81b67a19dab4d33aca69963cee16395b8053f30a26`。
 尚无真机PCM时钟、引脚、DMA、接线电气、示波器波形或接收器验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 GPIO会话镜像：新增`--gpio-cli`，组合DEV_GPIO、BCM2711
+GPIO/GPIO IRQ/pinctrl、RASPI4B pinctrl、GPIO node/node-IRQ及shell会话，并在
+late init仅注册`gpio status|open|close|recover`。GPIO2..27可显式选择float、
+up、down、输出拉低/拉高，或rising/falling/both边沿；输出要求调用者提供原始
+latch断言，边沿先安装GIC145/146路由再发布`/dev/gpioN`，close/recover先关闭
+节点再关闭路由并保留失败重试。启动不占用或驱动引脚。QEMU、SMP及`--gpio-test`
+组合被拒绝。完整GPIO/pinctrl/IRQ主机回归通过；ARM64镜像844个编译单元、
+`nm -u`为空，ELF/raw SHA-256为
+`e1b70b75f21190dceeeb1c467693e15153549fc25abaa94ad9ed191d49616b27` /
+`fd644aadae20896340f7d386a4647e0fc768479f72c960cae4c0799cd7937f3d`。尚无
+真实排针接线/电平、电气串联/上下拉、GIC边沿、任务信号实机投递或长期并发与
+故障恢复验收，`hardware_verified=false`。

@@ -79,6 +79,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--pwm-cli` | 真机flat专用镜像，注册显式`pwm status|open|set|restore|close|recover`控制命令；不自动输出，QEMU拒绝，尚未真机验收 |
 | `--edid-cli` | 真机flat专用镜像，经firmware mailbox注册只读`edid status|read`命令；启动时不访问EDID或修改HDMI/framebuffer，QEMU拒绝，尚未真机验收 |
 | `--framebuffer-dev` | 真机flat专用镜像，在堆发布前预留640×480 RGB32 firmware framebuffer并注册`/dev/fb0`；支持有界原始读写与只读元数据ioctl，不改HDMI模式或绘制测试图，QEMU拒绝，尚未真机验收 |
+| `--gpio-cli` | 真机flat专用镜像，注册显式`gpio status|open|close|recover`会话，支持GPIO2..27输入/上下拉/推挽输出及上升/下降/双边沿IRQ；启动不占用或驱动任何引脚，QEMU/SMP/GPIO诊断镜像拒绝，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |

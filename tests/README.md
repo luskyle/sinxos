@@ -3933,3 +3933,10 @@ resources/bus/clock/device和`RASPI4B_I2S_TONE`，不启用`/dev/i2s0`启动注�
 restore/close后输出DONE，失败走recover_close。7组I2S主机模型全部通过；ARM64
 构建854个编译单元、零未解析符号，QEMU拒绝该选项。尚无真机时钟/引脚/DMA、
 电气、示波器或接收器验收，`hardware_verified=false`。
+
+BCM2711 GPIO会话镜像回归（2026-12-23）：`--gpio-cli`启用DEV_GPIO、4槽信号、
+BCM2711 GPIO/pinctrl/IRQ、RASPI4B GPIO node/node-IRQ和shell命令，启动不选择或
+驱动引脚。镜像含`g_raspi4b_gpio_command`、板级IRQ路由和node API，`nm -u`为空；
+QEMU、SMP及`--gpio-test`组合均拒绝。完整GPIO、pinctrl、IRQ与窗口主机回归通过。
+尚无真机排针电平、GIC145/146边沿、任务信号投递或并发恢复验收，
+`hardware_verified=false`。

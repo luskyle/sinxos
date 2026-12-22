@@ -2955,3 +2955,17 @@ SHA-256为
 `3c13d6891d81a232b9d27a81b67a19dab4d33aca69963cee16395b8053f30a26`。
 尚无真机时钟/引脚/DMA、接线电气、示波器或音频接收器验收，
 `hardware_verified=false`。
+
+2026-12-23 BCM2711 GPIO会话镜像：新增`--gpio-cli`真机flat专用构建，启用
+`DEV_GPIO`、4个信号槽、BCM2711 GPIO/core IRQ/pinctrl，以及RASPI4B pinctrl、
+GPIO IRQ资源与路由、GPIO node/node-IRQ和shell命令。启动仅注册命令，不申领、
+复用或驱动任何引脚；`gpio open PIN`只接受GPIO2..27的float/up/down、带原始
+latch断言的output-low/high，或rising/falling/both。边沿模式先初始化GIC145/146
+路由再创建节点，close/recover按节点→路由顺序恢复，失败保留可重试状态。该
+构建拒绝QEMU、SMP及`--gpio-test`组合，普通/QEMU镜像不启用入口。完整
+`tests/gpio/run_tests.sh`回归通过；ARM64构建844个编译单元、`nm -u`为空，含
+`g_raspi4b_gpio_command`和板级IRQ/node初始化关闭API，ELF/raw SHA-256为
+`e1b70b75f21190dceeeb1c467693e15153549fc25abaa94ad9ed191d49616b27` /
+`fd644aadae20896340f7d386a4647e0fc768479f72c960cae4c0799cd7937f3d`。尚无
+真机排针接线/电平、GIC145/146边沿、任务信号投递或并发恢复验收，
+`hardware_verified=false`。
