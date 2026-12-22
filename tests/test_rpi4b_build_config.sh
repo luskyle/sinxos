@@ -1804,6 +1804,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT=y' "${thermal_boot_config}
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --uart-manager-boot \
+  >"${TMP_DIR}/uart-manager-boot.log" 2>&1
+uart_boot_config="${TEST_ROOT}/_build/raspi4b-cli-uart-manager-boot/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER_BOOT=y' "${uart_boot_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_UART_RX_IRQ=y' "${uart_boot_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER_BOOT=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --uart-manager-boot \
+     >"${TMP_DIR}/uart-manager-boot-qemu.log" 2>&1; then
+  printf 'UART manager boot configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --mailbox-test \
   >"${TMP_DIR}/mailbox.log" 2>&1
 mailbox_config="${TEST_ROOT}/_build/raspi4b-cli-mailbox-test/seen.config"

@@ -185,6 +185,7 @@ SPI_BOOT=0
 I2S_BOOT=0
 RNG_BOOT=0
 THERMAL_BOOT=0
+UART_MANAGER_BOOT=0
 SDIO_TEST=0
 SDIO_CMD53_TEST=0
 SDIO_DATA_TEST=0
@@ -240,6 +241,7 @@ while [[ $# -gt 0 ]]; do
     --i2s-boot) I2S_BOOT=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
+    --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
     --release) RELEASE=1; shift ;;
     --legacy-ticks) LEGACY_TICKS=1; shift ;;
     --sinxos-irq) SINXOS_IRQ=1; shift ;;
@@ -495,6 +497,10 @@ if [[ "${RNG_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${THERMAL_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'Thermal boot policy is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${UART_MANAGER_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'UART manager boot is not available in QEMU builds.\n' >&2
   exit 1
 fi
 
@@ -1103,6 +1109,30 @@ if [[ "${THERMAL_BOOT}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_THERMAL_FREQUENCY=y"
                  "CONFIG_RASPI4B_THERMAL_FREQUENCY_BOOT=y"
                  "CONFIG_SCHED_WORKQUEUE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
+fi
+if [[ "${UART_MANAGER_BOOT}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-uart-manager-boot"
+  CONFIG_LINES+=("CONFIG_PL011_UART=y"
+                 "CONFIG_PL011_RX=y"
+                 "CONFIG_PL011_UART_DEV=y"
+                 "CONFIG_BCM2711_PINCTRL=y"
+                 "CONFIG_RASPI4B_PINCTRL=y"
+                 "CONFIG_RASPI4B_UART_RESOURCES=y"
+                 "CONFIG_RASPI4B_UART_BUS=y"
+                 "CONFIG_RASPI4B_UART_CLOCK=y"
+                 "CONFIG_RASPI4B_UART_BOARD=y"
+                 "CONFIG_RASPI4B_UART_IRQ=y"
+                 "CONFIG_RASPI4B_UART_RX_IRQ=y"
+                 "CONFIG_RASPI4B_UART_MANAGER=y"
+                 "CONFIG_RASPI4B_UART_MANAGER_BOOT=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FIRMWARE_GPIO=y"

@@ -2277,6 +2277,13 @@ ENOTSUP，失败不发布。7份反向控制使RPiVid累计58份，完整回归�
 下一步实现 slice header、切片寄存器和消息命令，再接缓冲池/phase-2；
 `hardware_verified=false`。
 
+2026-12-23 BCM2711 UART manager启动镜像：新增`--uart-manager-boot`，启用PL011、
+RX环、GIC153、CPRMAN、firmware与UART resources/bus/clock/board/manager/boot。
+ARM64镜像包含UART manager启动路径和`/dev/ttyS2..5`，零未解析符号；证据
+ELF/raw为`ae8775adf53b3b889a8d059783f0de429edc83e95019dfbd1b6aeb1a9af5b8b9` /
+`0696afe2e98cfe0eb70f2bc29d490797db09c8b500138e044fb0c2e02210d74a`。
+仅注册已启用节点，不配置流或传输，QEMU拒绝，真机未验收。
+
 2026-12-23 BCM2711热保护启动镜像：新增`--thermal-boot`，组合AVS thermal、
 monitor、worker、guard、CPU frequency与thermal-frequency boot，ARM64镜像包含
 频率/guard启动路径且零未解析符号；证据ELF/raw为

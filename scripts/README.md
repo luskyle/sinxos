@@ -74,6 +74,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--i2s-boot` | 真机flat专用镜像，初始化I2S并注册`/dev/i2s0`；不配置流、不启用PCM时钟/方向，QEMU拒绝，尚未真机验收 |
 | `--rng-boot` | 真机flat专用镜像，从RNG200健康筛选字节播种ChaCha20并注册`/dev/random`、`/dev/urandom`；QEMU拒绝，尚未真机验收 |
 | `--thermal-boot` | 真机flat专用镜像，启动thermal guard并按1.5/1.0/0.6 GHz档位控制CPU频率；QEMU拒绝，尚未真机验收 |
+| `--uart-manager-boot` | 真机flat专用镜像，注册FDT已启用的UART2..5为`/dev/ttyS2..5`原始独占字符设备；不配置流/不传输，QEMU拒绝，尚未真机验收 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
