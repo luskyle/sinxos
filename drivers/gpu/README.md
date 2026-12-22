@@ -1,4 +1,4 @@
-# BCM2711 V3D 4.2 只读识别驱动
+# BCM2711 V3D 4.2 识别与复位驱动
 
 `bcm2711_v3d.c` 是 Raspberry Pi 4B BCM2711 V3D 4.2 的只读身份识别层。
 寄存器偏移和字段含义依据 Linux `rpi-6.6.y` 的公开 V3D 头文件与驱动核对：
@@ -28,9 +28,34 @@ clock 5 已启用，读取七个识别字后再做一次电源和时钟状态核
 结果；`RASPI4B_V3D_SELFTEST` 在控制台注册后以 `V3DTEST` 输出缓存的
 `PASS`、原厂 disabled 节点的 `SKIP error=-19` 或其他探测错误。
 
-当前没有 reset 会话、MMU 页表、GIC IRQ 处理、作业调度、命令提交、着色器、
-缓存控制、渲染、显示管线或视频编解码；不注册 `/dev/dri` 或任何图形 ABI。
+V3D reset/ASB 会话默认关闭且不自动启动；当前没有 MMU 页表、GIC IRQ 处理、
+作业调度、命令提交、着色器、缓存控制、渲染、显示管线或视频编解码；
+不注册 `/dev/dri` 或任何图形 ABI。
 `tests/gpu/run_tests.sh` 使用 ASan/UBSan 和 DTB 夹具覆盖七次读取故障、
 参数与版本/能力拒绝、电源与时钟故障及漂移、资源字段逐项破坏、原厂 DTB
 disabled 节点和六份源码反向控制。尚无真机 V3D 读取、reset/MMU/提交或渲染
 验收，`hardware_verified=false`。
+
+## V3D 复位与 ASB 所有权
+
+`bcm2711_v3d_reset.c` 独立实现 BCM2711 的 V3D GRAFX 复位位和 RPiVid ASB
+master/slave 控制；寄存器偏移与位定义依据 Linux `rpi-6.6.y` 的
+`bcm2835-power.c` 核对。初始化要求 firmware power domain1 与 V3D clock5
+已经开启，验证 `0xfe00a000 + 0x20` 的 ASB bridge ID `0x62726467`，并快照
+`0xfe10010c` 的 GRAFX 寄存器与 `0xfec11008/0xfec1100c` 的 V3D 控制寄存器；
+此过程只读，不写电源域或时钟。
+
+显式 `execute` 按 slave 停止、master 停止、断言 reset、释放 reset、master
+启用、slave 启用的顺序写入，ASB 写入带 `0x5a000000` password，并将 ACK
+轮询限制在 1000 次。每次写入回读核对，序列前后核对电源/时钟；桥 ID、
+ACK、写回读、电源或时钟任何失败都会锁存 FAULT。健康 `restore/close` 先
+检测外部寄存器漂移再按安全顺序恢复初始快照；`recover_close` 是 FAULT 的
+唯一退出，恢复前仍要求电源和时钟开启，不重放 reset 请求。
+
+Pi 4B 的 `RASPI4B_V3D_RESET` 仅在显式构建配置启用时链接上述控制器；
+`RASPI4B_V3D_RESET_SELFTEST`/`--v3d-reset-test` 在控制台注册后先读身份，
+执行一次 reset，再读身份并逐字段比较，最后恢复原快照并输出
+`V3DRESETTEST PASS/SKIP/FAIL`。原厂 disabled DTB 节点输出 SKIP 且不访问
+MMIO。该层仍不修改 firmware power/clock、不建立 MMU 页表、不处理 IRQ、
+不提交 GPU 作业或渲染；真机复位时序和恢复尚待显式 overlay 验收，
+`hardware_verified=false`。

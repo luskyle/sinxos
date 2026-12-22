@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：BCM2711 V3D 4.2 只读身份层可读取 hub/core ident 并校验版本42、单core和MMU；板级精确校验 `/v3dbus/v3d@7ec04000` 的双窗口、IRQ106、clock5、domain1/reset0，并在读写前后核对 firmware 状态。原厂 DTB 节点为disabled，`--v3d-test` 将输出 `V3DTEST SKIP`；尚未实现reset、MMU、IRQ、调度、命令提交、渲染或视频编解码。 | 在受控overlay和恢复方案下验证真实ID、power/clock/reset所有权，再实现MMU/IRQ/作业调度、图形ABI与rpivid/媒体解码；帧缓冲输出不等于GPU或视频编解码支持。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：BCM2711 V3D 4.2 只读身份层与资源校验已通过；新增默认关闭的 GRAFX/ASB 复位控制器，快照 reset/bridge 状态，按 slave→master 停止、断言/释放 reset、master→slave 启用执行，带 password 回读、有界 ACK 轮询、电源/时钟复核和 FAULT 恢复。`--v3d-reset-test` 在显式 overlay 下读身份、reset、重读并恢复；原厂 disabled 节点安全 SKIP。尚无真机 reset 时序、MMU、IRQ、调度、命令提交、渲染或视频编解码。 | 在受控overlay和恢复方案下验证真实ID与reset/ASB时序，再实现power/clock事务、MMU/IRQ/作业调度、图形ABI与rpivid/媒体解码。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9318,5 +9318,43 @@ MMIO 写路径。完整配置、对象、ELF、镜像、map、编译数据库、
 日志和验证摘要归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
 真机仍需在显式 overlay 与恢复方案下核对实际 ID、电源/时钟/复位所有权；
-reset、MMU、IRQ、作业调度、图形 ABI、渲染与视频编解码尚未实现，
+V3D reset/ASB 控制器随后单独实现，MMU、IRQ、作业调度、图形 ABI、渲染与
+视频编解码尚未实现，`hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 复位与 ASB 所有权（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_V3D_RESET`，以注入 MMIO/delay/power/clock 回调
+快照 `PM_GRAFX`（`0xfe10010c`）、ASB bridge ID（`0xfe00a020`）与 RPiVid
+ASB master/slave（`0xfec11008/0xfec1100c`）。初始化要求 firmware power
+domain1 与 clock5 已开启；power/clock 在读取前后核对，bridge ID 必须为
+`0x62726467`，任何失败不发布会话且不写硬件。
+
+`execute` 依次请求 slave 停止、master 停止、断言 reset、释放 reset、启用
+master、启用 slave。ASB 写入带 `0x5a000000` password，每次写入回读并将
+ACK 轮询限制为 1000 次，序列前后检查 power/clock。桥 ID、回读、ACK、
+电源或时钟任何失败均锁存 FAULT。健康 `restore/close` 先核对预期寄存器
+没有外部漂移，再按安全顺序恢复初始化快照；`recover_close` 只在电源和
+时钟健康时恢复原快照，不重放 reset。`RASPI4B_V3D_RESET` 的原生写回调仅
+允许 GRAFX、master 与 slave 三个精确地址，读回调另含 ASB bridge ID。
+
+`RASPI4B_V3D_RESET_SELFTEST`/`--v3d-reset-test` 在控制台注册后读取 V3D
+身份、执行一次 reset、重读身份并逐字段比较、恢复原快照，输出
+`V3DRESETTEST PASS/SKIP/FAIL`。原厂 disabled DTB 节点在读取前返回
+`-ENODEV`，输出 SKIP 且无 MMIO 访问。主机 ASan/UBSan 覆盖错误参数/窗口、
+桥 ID、power/clock 不存在、关闭、错误及读写前后漂移、六次写入逐个失败、
+静默写、ACK 超时、健康漂移、FAULT 恢复、中断上下文拒绝和原状态恢复顺序；
+六份源码反向控制全部编译成功并由断言拒绝。完整配置隔离和默认 QEMU 冒烟
+通过；`--v3d-reset-test --evidence` 编入 856 个唯一源文件，ELF SHA-256 为
+`a420cfd3bfb53d7d6c5745cb40f52d6b7ff123af6b268b96f1262d060802b4d2`，
+raw 镜像为
+`857c05d3ef26c9f4b223e51404def71b313a87d37c32eaa73bcafddc88c47f0e`；
+默认真机/QEMU ELF SHA-256 分别为
+`58dd94eab691e910db4bed428fe0a9af36fa2bdaf55a0400e18c8b086c1adcbd` 与
+`f75b7e4427ff4978f6825d1b681693e6f88bf50701d3849fbe796ac030a26a08`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无任何 V3D 符号或
+`V3DRESETTEST` 字符串；evidence 反汇编确认写入口仅允许三个目标地址。
+完整配置、对象、ELF、镜像、map、编译数据库、主机/配置回归日志和验证摘要
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-reset-20261222-arm64`。
+真机仍需在显式 overlay 与恢复方案下验收 ASB 收发、reset 时序、电源/时钟
+漂移和异常恢复；MMU、IRQ、作业调度、图形 ABI、渲染与视频编解码仍待完成，
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。

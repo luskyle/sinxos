@@ -617,6 +617,18 @@ endif()
 if(CONFIG_RASPI4B_V3D_SELFTEST AND NOT CONFIG_RASPI4B_V3D)
   message(FATAL_ERROR "Pi 4B V3D self-test requires the V3D probe")
 endif()
+if(CONFIG_RASPI4B_V3D_RESET)
+  if(NOT CONFIG_RASPI4B_V3D OR NOT CONFIG_BCM2711_V3D_RESET OR
+     NOT CONFIG_RASPI4B_PM OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B V3D reset requires ARM64 flat hardware, PM/firmware clock and V3D probe")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_v3d_reset.c)
+endif()
+if(CONFIG_RASPI4B_V3D_RESET_SELFTEST AND NOT CONFIG_RASPI4B_V3D_RESET)
+  message(FATAL_ERROR "Pi 4B V3D reset self-test requires the V3D reset controller")
+endif()
 if(CONFIG_RASPI4B_GPIO_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_gpio_test.c)
 endif()

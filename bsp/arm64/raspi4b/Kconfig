@@ -245,6 +245,31 @@ config RASPI4B_V3D_SELFTEST
 	  This does not re-read MMIO, change power/clock/reset or submit GPU
 	  work. Intended for dedicated test images.
 
+config RASPI4B_V3D_RESET
+	bool "Own the BCM2711 V3D reset and ASB state"
+	depends on RASPI4B_V3D && BCM2711_V3D_RESET && RASPI4B_PM
+	depends on FIRMWARE_CLOCK
+	default n
+	---help---
+	  Bind the default-off V3D reset/ASB state machine to the validated
+	  BCM2711 PM, ASB bridge and RPiVid ASB windows. Initialization requires
+	  firmware power domain1 and clock5 already active and snapshots the
+	  GRAFX reset bit, ASB bridge identity and both control registers without
+	  writing hardware. Explicit execute disables slave/master, asserts and
+	  releases reset, then enables master/slave with bounded ACK polling;
+	  close restores the snapshot and recover_close is the FAULT exit.
+
+config RASPI4B_V3D_RESET_SELFTEST
+	bool "Run the Pi 4B V3D reset diagnostic"
+	depends on RASPI4B_V3D_RESET && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  After console registration, read the V3D identity, issue one owned
+	  reset, read the identity again, verify equality and restore the
+	  original register snapshot. The disabled stock DTB node prints SKIP
+	  without MMIO access. Intended only for a controlled overlay and a
+	  dedicated real-hardware test image.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

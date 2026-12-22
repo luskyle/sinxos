@@ -54,6 +54,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--pmu-test` | 启用 ARM64 PMUv3 周期/单事件/分组计数、有限重装、Pi 4B `/arm-pmu` 与 SPI IRQ 适配及逐核两次溢出中断自检；QEMU 明确标记 SPI 注入 |
 | `--v3d` | 真机专用，启用 BCM2711 V3D 资源校验与只读身份探测；只有显式 overlay 启用 DTB 节点后才访问硬件 |
 | `--v3d-test` | 隐含 `--v3d`，在控制台注册后输出缓存的 `V3DTEST PASS/SKIP/FAIL`；不再次读取 MMIO |
+| `--v3d-reset-test` | 真机专用，隐含 `--v3d`，启用 V3D GRAFX/ASB 复位控制器并执行一次身份前后比对与快照恢复诊断 |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -205,6 +206,13 @@ GIC pending，每个核注入两次并输出 `gic_injected`；该字段明确区
 节点后，探测要求 power domain 1 与 clock 5 已经开启，只读七个身份字并在
 读取前后复核状态。当前不提供 reset、MMU、中断、作业提交、渲染或视频
 编解码；`hardware_verified=false`。
+
+`--v3d-reset-test` 输出到 `_build/raspi4b-cli-v3d-reset-test/`，额外启用
+`BCM2711_V3D_RESET`、`RASPI4B_V3D_RESET` 和 `RASPI4B_V3D_RESET_SELFTEST`。
+它只在显式 overlay 启用节点后验证 GRAFX reset 与 ASB master/slave 序列，
+要求 firmware power domain1 和 clock5 已开；原厂 disabled 节点输出
+`V3DRESETTEST SKIP error=-19` 且不访问 MMIO。错误会锁存 FAULT，恢复路径
+不重放复位，真机写入时序仍待受控验收。
 
 ### 精简构建
 

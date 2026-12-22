@@ -134,6 +134,9 @@ int raspi4b_task_input_selftest(void);
 #  include "raspi4b_v3d.h"
 #  include "sinxos/string.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D_RESET_SELFTEST
+#  include "raspi4b_v3d_reset.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -2855,14 +2858,19 @@ int sinxos_shell_main(int argc, char *argv[])
                       status, test_ret,
                       (unsigned long long)result.identity.hub_base,
                       (unsigned long long)result.identity.core_base,
-                      result.identity.technology_version,
-                      result.identity.revision, result.identity.cores,
-                      result.identity.hosts, result.identity.has_mmu,
-                      result.identity.has_tfu, result.identity.has_tsy,
-                      result.identity.has_mso, result.identity.has_l3_cache,
-                      result.power_on_before, result.power_on_after,
-                      result.clock_enabled_before,
-                      result.clock_enabled_after,
+                      (unsigned int)result.identity.technology_version,
+                      (unsigned int)result.identity.revision,
+                      (unsigned int)result.identity.cores,
+                      (unsigned int)result.identity.hosts,
+                      (unsigned int)result.identity.has_mmu,
+                      (unsigned int)result.identity.has_tfu,
+                      (unsigned int)result.identity.has_tsy,
+                      (unsigned int)result.identity.has_mso,
+                      (unsigned int)result.identity.has_l3_cache,
+                      (unsigned int)result.power_on_before,
+                      (unsigned int)result.power_on_after,
+                      (unsigned int)result.clock_enabled_before,
+                      (unsigned int)result.clock_enabled_after,
                       result.identity.hub_ident0,
                       result.identity.hub_ident1,
                       result.identity.hub_ident2,
@@ -2877,6 +2885,35 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format V3D self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_V3D_RESET_SELFTEST
+  {
+    struct raspi4b_v3d_reset_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_v3d_reset_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "V3DRESETTEST %s error=%d resets=%u restored=%u "
+                          "recovery_error=%d bridge=0x%08x before_tech=%u "
+                          "before_core=0x%08x after_tech=%u "
+                          "after_core=0x%08x\n",
+                          status, test_ret, result.resets,
+                          (unsigned int)result.restored,
+                          result.recovery_error, result.bridge_id,
+                          (unsigned int)result.before.technology_version,
+                          result.before.core_ident0,
+                          (unsigned int)result.after.technology_version,
+                          result.after.core_ident0);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format V3D reset self-test result", -EIO);
       }
   }
 #endif

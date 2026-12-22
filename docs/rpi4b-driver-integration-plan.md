@@ -2033,3 +2033,23 @@ disabled，校验安全返回 `-ENODEV`；`--v3d-test` 将缓存结果输出为
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
 尚无真机ID读取、reset、MMU、IRQ、调度、命令提交、渲染或视频编解码，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 复位与 ASB 所有权：新增默认关闭的
+`BCM2711_V3D_RESET`，以注入读写/delay/power/clock 回调快照 GRAFX reset 与
+RPiVid ASB master/slave，校验 ASB bridge ID。execute 依次停 slave/master、
+断言并释放 reset、启用 master/slave，所有写入带 password 并回读，ACK
+轮询限制1000次；失败锁存FAULT，健康restore/close检测外部漂移，
+recover_close只在电源/时钟健康时恢复原状态且不重放reset。Pi 4B新增
+`RASPI4B_V3D_RESET` 原生精确地址适配和 `RASPI4B_V3D_RESET_SELFTEST`/
+`--v3d-reset-test`，在显式overlay下读取身份、reset、重读并比较、恢复快照，
+原厂disabled节点不访问MMIO返回SKIP。主机正常/故障/超时/漂移模型及六份
+新增反向控制、完整配置隔离和ARM64专用镜像通过；尚无真机复位、ASB时序、
+MMU、IRQ、作业调度、渲染或视频编解码，`hardware_verified=false`，全部20类
+硬件目标仍未完成。证据构建编入856个唯一源文件，ARM64 evidence ELF
+SHA-256为
+`a420cfd3bfb53d7d6c5745cb40f52d6b7ff123af6b268b96f1262d060802b4d2`，
+raw镜像为
+`857c05d3ef26c9f4b223e51404def71b313a87d37c32eaa73bcafddc88c47f0e`，
+三个ELF的`nm -u`均为空，默认/QEMU镜像无V3D符号或`V3DRESETTEST`字符串；
+反汇编核对写路径仅允许`0xfe10010c`、`0xfec11008`和`0xfec1100c`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-reset-20261222-arm64`。

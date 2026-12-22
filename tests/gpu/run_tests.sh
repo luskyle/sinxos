@@ -31,6 +31,83 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d.c" -o "${tmp}/v3d-core"
 "${tmp}/v3d-core"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_reset.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_reset.c" -o "${tmp}/v3d-reset"
+"${tmp}/v3d-reset"
+
+python3 - "${root}/drivers/gpu/bcm2711_v3d_reset.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "accept-wrong-bridge-id": (
+        "if (ret == 0 && bridge != BCM2711_V3D_ASB_BRIDGE_ID)",
+        "if (false)",
+    ),
+    "omit-asb-password": (
+        "V3D_PM_PASSWORD | desired);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "\n"
+        "  for (i = 0; i < V3D_POLL_LIMIT; i++)",
+        "desired);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return ret;\n"
+        "    }\n"
+        "\n"
+        "  for (i = 0; i < V3D_POLL_LIMIT; i++)",
+    ),
+    "ignore-asb-ack": (
+        "if (((observed & V3D_ASB_ACK) != 0) == want_ack)",
+        "if (want_ack || !want_ack)",
+    ),
+    "skip-reset-assert": (
+        "ret = reset_set_released(session, false, &session->pm_current);",
+        "ret = 0;\n"
+        "      session->pm_current |= V3D_PM_V3DRSTN;",
+    ),
+    "skip-final-power-check": (
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = reset_power_clock(session);\n"
+        "      if (ret == -EAGAIN)\n"
+        "        {\n"
+        "          ret = -EUCLEAN;\n"
+        "        }\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      session->fault = true;",
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      session->fault = true;",
+    ),
+    "skip-healthy-drift-check": (
+        "ret = reset_expected_now(session);",
+        "ret = reset_expected_now(session);\n      ret = 0;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"reset-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in accept-wrong-bridge-id omit-asb-password ignore-asb-ack \
+  skip-reset-assert skip-final-power-check skip-healthy-drift-check; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_reset.c" \
+    "${tmp}/reset-${mutation}.c" -o "${tmp}/reset-${mutation}"
+  if ! expect_assert_failure "${tmp}/reset-${mutation}" \
+       "${tmp}/reset-${mutation}.log"; then
+    printf 'V3D reset reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 "${cc}" "${common[@]}" "${root}/tests/gpu/test_raspi4b_v3d.c" \
   "${root}/drivers/gpu/bcm2711_v3d.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_v3d.c" \

@@ -27,6 +27,18 @@ config BCM2711_V3D
 	  hardware discovery; it does not perform reset, scheduling, MMU page
 	  table setup, command submission or rendering.
 
+config BCM2711_V3D_RESET
+	bool "Broadcom BCM2711 V3D reset and AXI bridge controller"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Access the BCM2711 GRAFX reset bit and RPiVid ASB V3D master/slave
+	  controls behind injected read/write/power/clock/delay callbacks. The
+	  session snapshots the original registers, performs an explicit
+	  disable/reset/enable sequence with bounded ACK polling, detects
+	  power/clock/register drift, and restores the original state on close
+	  or explicit recovery. It does not change firmware power or clocks.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

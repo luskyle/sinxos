@@ -415,6 +415,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `smp/run_tests.sh` | 主机 ASan/UBSan 测试 Pi 4B spin-table 槽位计算：CPU1..3 精确指向 `0xe0/0xe8/0xf0`，拒绝 CPU0/越界/配置外/空输出/未对齐/溢出且失败不改写入；两份错误源码突变都编译成功并被断言拒绝。 |
 | `pmu/run_tests.sh` | 主机状态机测试 PMU 探测、周期/单事件/多槽位分组、有限重装与重复溢出、事件能力校验、PMCR/计数/类型/使能/溢出保存恢复、跨 CPU 拒绝和显式 FAULT 恢复；单独测试 Pi 4B IRQ 适配器的单核/SMP 路由、立即中断、重装、失败屏蔽与恢复；DTB 夹具及当前 Pi 4B DTB 测试 `/arm-pmu` 资源，十八份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
+| `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3172,3 +3173,21 @@ ELF的 `nm -u` 为空；反汇编确认实际读取最终只调用 `getreg32`，
 写路径。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-probe-20261222-arm64`。
 尚无真机V3D读取、reset/MMU/IRQ/作业提交或渲染验收，`hardware_verified=false`。
+
+BCM2711 V3D 复位/ASB 回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d_reset.c`直接链接实际控制器，以可控 MMIO 和
+power/clock 后端覆盖参数/窗口、ASB bridge ID、power/clock 不存在/关闭/错误、
+初始化读取前后漂移、reset/restore 写入顺序、password、写入回读、延迟 ACK、
+1000 次超时、六次写入逐项失败、静默写、健康寄存器漂移、中断上下文拒绝、
+原状态安全恢复和 FAULT 的 recover_close；六份源码突变（跳过桥 ID、漏 ASB
+password、忽略 ACK、跳过 reset 断言、漏最终电源复核、漏健康漂移检查）均
+编译成功并由断言拒绝。`--v3d-reset-test`只接受真机配置，`--qemu`组合拒绝；
+默认/QEMU镜像不含控制器符号或 `V3DRESETTEST` 字符串。evidence镜像编入856个
+唯一源文件，ELF/raw SHA-256分别为
+`a420cfd3bfb53d7d6c5745cb40f52d6b7ff123af6b268b96f1262d060802b4d2` 与
+`857c05d3ef26c9f4b223e51404def71b313a87d37c32eaa73bcafddc88c47f0e`，
+三个ELF的 `nm -u` 均为空；反汇编核对默认镜像无V3D写入口，显式镜像的写回调
+仅允许 `0xfe10010c`、`0xfec11008` 与 `0xfec1100c`。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-reset-20261222-arm64`。
+尚无显式overlay下的真机ASB/reset、时序、电源/时钟漂移或恢复验收，
+`hardware_verified=false`。
