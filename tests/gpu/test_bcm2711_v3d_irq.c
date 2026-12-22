@@ -345,6 +345,15 @@ int main(void)
          (fake.hub_status & BCM2711_V3D_HUB_IRQ_OWNED) == 0 &&
          (fake.core_status & 0x80000000u) != 0 &&
          (fake.hub_status & 0x80000000u) != 0);
+  assert(bcm2711_v3d_irq_take_core(&session, 0x20u) == 0x20u &&
+         session.core_seen == 0x80u);
+  assert(bcm2711_v3d_irq_peek_core(&session, 0x80u) == 0x80u &&
+         session.core_seen == 0x80u);
+  assert(bcm2711_v3d_irq_take_hub(&session, 0x08u) == 0x08u &&
+         session.hub_seen == 0u);
+  assert(bcm2711_v3d_irq_peek_hub(&session, UINT32_MAX) == 0u);
+  assert(bcm2711_v3d_irq_take_core(NULL, UINT32_MAX) == 0u &&
+         bcm2711_v3d_irq_take_hub(NULL, UINT32_MAX) == 0u);
 
   /* Software trigger writes INT_SET with only the requested owned bits. */
   fake.core_status = 0;

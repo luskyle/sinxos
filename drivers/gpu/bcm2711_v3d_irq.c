@@ -401,3 +401,69 @@ int bcm2711_v3d_irq_raise(struct bcm2711_v3d_irq_s *session,
     }
   return ret < 0 ? irq_fault(session, ret) : 0;
 }
+
+uint32_t bcm2711_v3d_irq_take_core(struct bcm2711_v3d_irq_s *session,
+                                   uint32_t mask)
+{
+  irqstate_t flags;
+  uint32_t result;
+
+  if (!irq_valid(session))
+    {
+      return 0;
+    }
+  flags = enter_critical_section();
+  result = session->core_seen & mask;
+  session->core_seen &= ~mask;
+  leave_critical_section(flags);
+  return result;
+}
+
+uint32_t bcm2711_v3d_irq_take_hub(struct bcm2711_v3d_irq_s *session,
+                                  uint32_t mask)
+{
+  irqstate_t flags;
+  uint32_t result;
+
+  if (!irq_valid(session))
+    {
+      return 0;
+    }
+  flags = enter_critical_section();
+  result = session->hub_seen & mask;
+  session->hub_seen &= ~mask;
+  leave_critical_section(flags);
+  return result;
+}
+
+uint32_t bcm2711_v3d_irq_peek_core(const struct bcm2711_v3d_irq_s *session,
+                                   uint32_t mask)
+{
+  irqstate_t flags;
+  uint32_t result;
+
+  if (!irq_valid(session))
+    {
+      return 0;
+    }
+  flags = enter_critical_section();
+  result = session->core_seen & mask;
+  leave_critical_section(flags);
+  return result;
+}
+
+uint32_t bcm2711_v3d_irq_peek_hub(const struct bcm2711_v3d_irq_s *session,
+                                  uint32_t mask)
+{
+  irqstate_t flags;
+  uint32_t result;
+
+  if (!irq_valid(session))
+    {
+      return 0;
+    }
+  flags = enter_critical_section();
+  result = session->hub_seen & mask;
+  leave_critical_section(flags);
+  return result;
+}

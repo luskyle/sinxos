@@ -71,6 +71,19 @@ config BCM2711_V3D_MMU
 	  bounded MMU flush/TLB-clear polling with register snapshot/restore.
 	  This does not allocate DMA memory, use superpages or submit GPU jobs.
 
+config BCM2711_V3D_QUEUE
+	bool "Broadcom BCM2711 V3D bounded control-list queue"
+	depends on ARCH_ARM64 && BCM2711_V3D_IRQ && BCM2711_V3D_MMU
+	default n
+	help
+	  Validate caller-owned bin and render control-list ranges through the
+	  active V3D MMU, including the CLE 256-byte readahead tail, require no
+	  pending owned interrupt and write the public queue registers once for
+	  one job. Completion uses bounded owned-IRQ polling. Timeouts, errors
+	  and uncertain write failures retain FAULT and busy until an explicit
+	  reset acknowledgement. No command encoder, allocator, shader ABI or
+	  cache invalidation sequence is supplied by this layer.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

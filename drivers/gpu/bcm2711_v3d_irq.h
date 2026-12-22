@@ -63,3 +63,14 @@ int bcm2711_v3d_irq_recover_close(struct bcm2711_v3d_irq_s *session);
  * acknowledges only observed owned status bits. */
 int bcm2711_v3d_irq_raise(struct bcm2711_v3d_irq_s *session,
                           uint32_t core_bits, uint32_t hub_bits);
+
+/* Atomically consume observed core/hub bits accumulated by the ISR. Bits not
+ * selected by mask remain pending for another owner. */
+uint32_t bcm2711_v3d_irq_take_core(struct bcm2711_v3d_irq_s *session,
+                                   uint32_t mask);
+uint32_t bcm2711_v3d_irq_take_hub(struct bcm2711_v3d_irq_s *session,
+                                  uint32_t mask);
+uint32_t bcm2711_v3d_irq_peek_core(const struct bcm2711_v3d_irq_s *session,
+                                   uint32_t mask);
+uint32_t bcm2711_v3d_irq_peek_hub(const struct bcm2711_v3d_irq_s *session,
+                                  uint32_t mask);

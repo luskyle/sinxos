@@ -146,6 +146,9 @@ int raspi4b_task_input_selftest(void);
 #ifdef CONFIG_RASPI4B_V3D_MMU_SELFTEST
 #  include "raspi4b_v3d_mmu.h"
 #endif
+#ifdef CONFIG_RASPI4B_V3D_QUEUE_SELFTEST
+#  include "raspi4b_v3d_queue.h"
+#endif
 #ifdef CONFIG_RASPI4B_GPIO_SELFTEST
 int raspi4b_gpio_selftest(void);
 #endif
@@ -3008,6 +3011,36 @@ int sinxos_shell_main(int argc, char *argv[])
     else
       {
         raspi4b_console_error("format V3D MMU self-test result", -EIO);
+      }
+  }
+#endif
+#ifdef CONFIG_RASPI4B_V3D_QUEUE_SELFTEST
+  {
+    struct raspi4b_v3d_queue_test_result_s result;
+    char line[256];
+    int test_ret = raspi4b_v3d_queue_selftest(&result);
+    const char *status = test_ret == 0 ? "PASS" :
+                         test_ret == -ENODEV ? "SKIP" : "FAIL";
+    int length = snprintf(line, sizeof(line),
+                          "V3DQUEUETEST %s error=%d start=0x%08x "
+                          "end=0x%08x submitted=%llu completed=%llu "
+                          "completion=0x%08x irq=%llu timeouts=%llu "
+                          "restored=%u recovery_error=%d\n",
+                          status, test_ret, result.start, result.end,
+                          (unsigned long long)result.submitted,
+                          (unsigned long long)result.completed,
+                          result.completion_observed,
+                          (unsigned long long)result.irq_dispatches,
+                          (unsigned long long)result.timeouts,
+                          (unsigned int)result.restored,
+                          result.recovery_error);
+    if (length > 0 && (size_t)length < sizeof(line))
+      {
+        raspi4b_shell_write(&console, line, (size_t)length);
+      }
+    else
+      {
+        raspi4b_console_error("format V3D queue self-test result", -EIO);
       }
   }
 #endif

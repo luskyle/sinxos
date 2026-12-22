@@ -698,3 +698,54 @@ int bcm2711_v3d_mmu_unmap(struct bcm2711_v3d_mmu_s *session,
     }
   return 0;
 }
+
+int bcm2711_v3d_mmu_lookup(const struct bcm2711_v3d_mmu_s *session,
+                           uint32_t virtual_address, uint32_t bytes,
+                           bool writable)
+{
+  uint64_t end;
+  uint32_t first;
+  uint32_t last;
+  uint32_t i;
+  uint64_t limit;
+
+  if (!mmu_valid(session) || session->fault)
+    {
+      return session != NULL && session->fault ? -EUCLEAN : -ENODEV;
+    }
+  if (bytes == 0 || virtual_address > UINT32_MAX - (bytes - 1u))
+    {
+      return -ERANGE;
+    }
+  end = (uint64_t)virtual_address + bytes;
+  limit = UINT64_C(1) << session->va_width;
+  if (end > limit)
+    {
+      return -ERANGE;
+    }
+  first = virtual_address >> 12;
+  last = (uint32_t)((end - 1u) >> 12);
+  for (i = first; i <= last; i++)
+    {
+      uint32_t pte;
+      int ret = session->ops->table_read(session->context, i, &pte);
+
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if ((pte & V3D_PTE_SUPERPAGE) != 0)
+        {
+          return -ENOTSUP;
+        }
+      if ((pte & V3D_PTE_VALID) == 0)
+        {
+          return -EFAULT;
+        }
+      if (writable && (pte & V3D_PTE_WRITEABLE) == 0)
+        {
+          return -EACCES;
+        }
+    }
+  return 0;
+}

@@ -2111,3 +2111,26 @@ PTE 映射/解除、缓存同步、flush/TLB 清除、范围/重叠/缺失拒绝
 `68e229ccd096b72e34fe12c1a35e35fbf4a08f1b9d8957c7a8d36851ee6a7d0d`，
 归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。
+
+2026-12-22 BCM2711 V3D 有界控制列表队列：新增默认关闭的
+`BCM2711_V3D_QUEUE`，通过活动 MMU 校验只读控制列表与 256 字节 CLE readahead
+尾部，校验 BIN `QMA/QMS` 和可选 `QTS` 的完整可写映射，拒绝 RENDER 携带
+binner 参数和未消费的拥有 IRQ。提交按公开寄存器顺序写 core0 QMA/QMS/QTS/
+QBA/QEA 或 CT1 QBA/QEA；等待只消费拥有事件并要求对应 FLDONE/FRDONE。
+OUTOMEM、GMPV、MMU、意外事件、IRQ 故障、超时与写入失败均锁存 FAULT，超时/
+错误保留 busy 直到外部确认 reset；健康 close 和 recover_close 不越过未确认
+作业。主机 ASan/UBSan 组合真实 queue/IRQ/MMU，覆盖八份源码反向控制。
+
+Pi 4B 新增 `RASPI4B_V3D_QUEUE` 精确 core0 写窗口和
+`RASPI4B_V3D_QUEUE_SELFTEST`/`--v3d-queue-test`。诊断使用 MESA 公开 V3D 4.2
+规范确认的三字节 NOP 加单字节 End of Rendering，映射一页只读控制列表并填满
+NOP 以满足预读，清理数据缓存后提交并等待一秒上界。失败路径先停 IRQ，执行
+GRAFX/ASB reset，确认 queue reset，再恢复 MMU/IRQ/设备快照。原厂 disabled
+节点在 firmware/MMIO/清表前 SKIP。配置隔离、默认真机/QEMU 与专用 ARM64
+evidence 构建通过；evidence 编入 864 个唯一源文件，ELF/raw SHA-256 为
+`a012645a7148330354445529a75644147e78a55358763381c8e616908bfc2fa2` 与
+`496d7f018c13a3eb292169753b401e9de0eefa9d1797fc9e76349bd5d33ec303`，
+三个 ELF 无未解析符号，默认/QEMU 镜像无 V3D 符号或诊断字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
+尚无真机队列、GPU cache、完成中断或渲染验收；图形命令编码/ABI、完整调度与
+视频编解码仍未实现，`hardware_verified=false`，全部 20 类硬件目标仍未完成。

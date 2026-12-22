@@ -47,6 +47,12 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d_mmu.c" -o "${tmp}/v3d-mmu"
 "${tmp}/v3d-mmu"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_queue.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_queue.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_irq.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_mmu.c" -o "${tmp}/v3d-queue"
+"${tmp}/v3d-queue"
+
 python3 - "${root}/drivers/gpu/bcm2711_v3d_mmu.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys
@@ -185,6 +191,85 @@ for mutation in clear-unowned-status ignore-spurious \
   if ! expect_assert_failure "${tmp}/irq-${mutation}" \
        "${tmp}/irq-${mutation}.log"; then
     printf 'V3D IRQ reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
+python3 - "${root}/drivers/gpu/bcm2711_v3d_queue.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "accept-unmapped-list": (
+        "ret = bcm2711_v3d_mmu_lookup(session->mmu, submit->start,\n"
+        "                               length + BCM2711_V3D_CLE_READAHEAD_BYTES,\n"
+        "                               false);",
+        "ret = 0;",
+    ),
+    "ignore-readahead": (
+        "length + BCM2711_V3D_CLE_READAHEAD_BYTES,",
+        "length,",
+    ),
+    "accept-unmapped-qma": (
+        "ret = bcm2711_v3d_mmu_lookup(session->mmu, submit->qma,\n"
+        "                                  submit->qms, true);",
+        "ret = 0;",
+    ),
+    "ignore-old-irq": (
+        "if (bcm2711_v3d_irq_peek_core(session->irq,\n"
+        "                                BCM2711_V3D_CORE_IRQ_OWNED) != 0 ||\n"
+        "      ",
+        "if (",
+    ),
+    "wrong-bin-completion": (
+        "expected = V3D_INT_FLDONE;",
+        "expected = V3D_INT_FRDONE;",
+    ),
+    "ignore-hub-irq": (
+        "if ((hub & BCM2711_V3D_HUB_IRQ_OWNED) != 0 ||",
+        "hub = 0;\n      if ((hub & BCM2711_V3D_HUB_IRQ_OWNED) != 0 ||",
+    ),
+    "clear-busy-on-timeout": (
+        "session->timeouts++;\n"
+        "  return queue_fault(session, -ETIMEDOUT);",
+        "session->timeouts++;\n"
+        "  session->busy = false;\n"
+        "  return queue_fault(session, -ETIMEDOUT);",
+    ),
+    "drop-busy-on-write-error": (
+        "if (ret < 0)\n"
+        "    {\n"
+        "      return queue_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->submitted++;",
+        "if (ret < 0)\n"
+        "    {\n"
+        "      session->busy = false;\n"
+        "      return queue_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->submitted++;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"queue-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in accept-unmapped-list ignore-readahead accept-unmapped-qma \
+  ignore-old-irq wrong-bin-completion ignore-hub-irq clear-busy-on-timeout \
+  drop-busy-on-write-error; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_queue.c" \
+    "${tmp}/queue-${mutation}.c" \
+    "${root}/drivers/gpu/bcm2711_v3d_irq.c" \
+    "${root}/drivers/gpu/bcm2711_v3d_mmu.c" \
+    -o "${tmp}/queue-${mutation}"
+  if ! expect_assert_failure "${tmp}/queue-${mutation}" \
+       "${tmp}/queue-${mutation}.log"; then
+    printf 'V3D queue reverse control was not rejected: %s\n' \
       "${mutation}" >&2
     exit 1
   fi

@@ -68,3 +68,10 @@ int bcm2711_v3d_mmu_map(struct bcm2711_v3d_mmu_s *session, uint32_t page,
                         uint64_t physical, uint32_t pages, bool writable);
 int bcm2711_v3d_mmu_unmap(struct bcm2711_v3d_mmu_s *session,
                           uint32_t page, uint32_t pages);
+
+/* Validate that [virtual_address, virtual_address + bytes) is fully mapped
+ * in the owned table. writable requires every PTE to carry WRITEABLE;
+ * superpage entries are rejected because this layer never creates them. */
+int bcm2711_v3d_mmu_lookup(const struct bcm2711_v3d_mmu_s *session,
+                           uint32_t virtual_address, uint32_t bytes,
+                           bool writable);

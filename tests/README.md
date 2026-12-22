@@ -3258,3 +3258,23 @@ ARM64 构建通过；evidence 镜像编入 862 个唯一源文件，ELF/raw SHA-
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。
 尚无真机 MMU、DMA/缓存一致性、TLB/异常或作业访问验收，`hardware_verified=false`。
+
+BCM2711 V3D 控制列表队列回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d_queue.c`直接链接真实 queue、IRQ106 和 MMU 驱动，
+以 ASan/UBSan 覆盖参数与回调校验、MMU/IRQ 活动门禁、列表/CLE readahead/写权限、
+BIN/RENDER 参数边界、旧拥有中断拒绝、寄存器精确写序、BIN/RENDER 完成位、
+BIN 可选 QTS、未映射与只读错误、每个队列写入点故障、GMPV/OUTOMEM/MMU/意外
+hub/错误完成/IRQ 故障、超时保留 busy、外部 reset 确认以及 close/recover 边界。
+八份源码突变（接受未映射列表、忽略 readahead、接受未映射 QMA、忽略旧 IRQ、
+错误 BIN 完成位、忽略 hub IRQ、超时清除 busy、写入失败丢失 busy）均编译成功
+并由断言拒绝。完整 GPU ASan/UBSan 回归、配置隔离与默认 QEMU 冒烟通过；
+`--v3d-queue-test --evidence` ARM64 构建编入 864 个唯一源文件，ELF/raw
+SHA-256 为
+`a012645a7148330354445529a75644147e78a55358763381c8e616908bfc2fa2` 与
+`496d7f018c13a3eb292169753b401e9de0eefa9d1797fc9e76349bd5d33ec303`；
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。诊断镜像仅含 V3D 4.2 规范确认的三个单字节 NOP 与 End of Rendering；
+原厂 disabled DTB 在固件、MMIO、清表或清 buffer 前返回 SKIP。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
+尚无真机队列、GPU cache、真实 FRDONE、图形命令编码或渲染验收，
+`hardware_verified=false`。

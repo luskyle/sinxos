@@ -341,6 +341,18 @@ static void test_inactive_mapping(void)
   assert(g_table[10] == (PTE_VALID | 0x400u) &&
          g_table[11] == (PTE_VALID | 0x401u) && fake.sync_calls == 2 &&
          session.fault == false);
+  assert(bcm2711_v3d_mmu_lookup(&session, 1u << 12, 3u << 12, true) == 0);
+  assert(bcm2711_v3d_mmu_lookup(&session, 10u << 12, 2u << 12, false) == 0);
+  assert(bcm2711_v3d_mmu_lookup(&session, 10u << 12, 2u << 12, true) ==
+         -EACCES);
+  assert(bcm2711_v3d_mmu_lookup(&session, 20u << 12, 1u << 12, false) ==
+         -EFAULT);
+  assert(bcm2711_v3d_mmu_lookup(&session, UINT32_MAX - 3u, 8u, false) ==
+         -ERANGE);
+  g_table[11] |= 1u << 31;
+  assert(bcm2711_v3d_mmu_lookup(&session, 10u << 12, 2u << 12, false) ==
+         -ENOTSUP);
+  g_table[11] &= ~(1u << 31);
 
   assert(bcm2711_v3d_mmu_unmap(&session, 1, 3) == 0);
   assert(g_table[1] == 0 && g_table[2] == 0 && g_table[3] == 0 &&

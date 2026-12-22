@@ -332,6 +332,28 @@ config RASPI4B_V3D_MMU_SELFTEST
 	  require no unexpected interrupt, and restore MMU/IRQ/device state.
 	  Disabled stock DTB prints SKIP before firmware/MMIO or table clearing.
 
+config RASPI4B_V3D_QUEUE
+	bool "Own the Pi 4B V3D bounded control-list queue"
+	depends on RASPI4B_V3D_IRQ && RASPI4B_V3D_MMU && BCM2711_V3D_QUEUE
+	default n
+	---help---
+	  Bind the V3D queue controller to the exact core0 queue-register
+	  window and caller-owned active MMU and IRQ sessions. Queue writes are
+	  limited to CT0QMA/QMS/QTS/QBA/QEA and CT1QBA/QEA. No boot job or
+	  automatic submission is provided.
+
+config RASPI4B_V3D_QUEUE_SELFTEST
+	bool "Run the Pi 4B V3D render queue diagnostic"
+	depends on RASPI4B_V3D_QUEUE && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  Start V3D device, IRQ106 and the single-level MMU, then submit a
+	  one-page read-only render control list containing three documented NOP
+	  packets and End of Rendering. Wait through FRDONE with a one-second
+	  bound and restore queue, MMU, IRQ and device state. A failed wait stops
+	  IRQ, resets V3D before acknowledging the queue and uses explicit
+	  recovery paths. Disabled stock DTB prints SKIP without hardware access.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

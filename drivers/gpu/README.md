@@ -144,3 +144,44 @@ raw 镜像为
 `6df2c5917d8027e72c9aae6f6b7af9b251ee7bb7cd87f9c0d630036b32d571fe`；
 诊断镜像含 4 MiB 静态页表，证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-mmu-20261222-arm64`。
+
+## V3D 控制列表队列与原生诊断
+
+`bcm2711_v3d_queue.c` 实现默认关闭、一次一个作业的 `BCM2711_V3D_QUEUE`。
+提交前检查活动且无故障的 MMU/IRQ、四字节对齐且不超过 16 MiB 的控制列表、
+完整映射的 256 字节 CLE readahead 尾部，以及没有未消费的拥有中断位。BIN
+作业还要求可写且完整映射的 `QMA/QMS` 与可选 `qts/qts_bytes`，RENDER 作业
+拒绝这些 binner 参数。列表本身只要求可读。通过检查后，BIN 按
+`CT0QMA→CT0QMS→CT0QTS(enable)→CT0QBA→CT0QEA`，RENDER 按
+`CT1QBA→CT1QEA` 写入精确的 core0 寄存器。
+
+等待使用有界微秒轮询并消费全部拥有的事件：BIN 只接受 `FLDONE`，RENDER
+只接受 `FRDONE`；`OUTOMEM` 返回 `-ENOSPC`，GMPV、MMU 错误、其他拥有事件
+或 IRQ 故障返回错误。超时、等待错误和寄存器写入失败都会锁存 FAULT 并保留
+busy，因为 GPU 可能仍会执行或已经接受启动写。只有外部已验证 V3D reset 后
+调用 `bcm2711_v3d_queue_acknowledge_reset` 才能清除该状态；健康 close 拒绝
+busy，recover_close 拒绝未确认的 busy。本层不编码 shader/图形命令，不执行
+GPU 缓存失效，也不提供通用 DMA/地址空间分配。
+
+Pi 4B 的 `RASPI4B_V3D_QUEUE` 把回调限定到 `0xfec0415c`、`0xfec04160`、
+`0xfec04164`、`0xfec04168`、`0xfec0416c`、`0xfec04170`、`0xfec04174`，
+并在写入后执行 DSB。`RASPI4B_V3D_QUEUE_SELFTEST`/`--v3d-queue-test` 在启用
+overlay 后启动设备、IRQ106 和单级 MMU，映射一页只读控制列表，前四字节为
+公开 V3D 4.2 规范确认的三个单字节 NOP 与 End of Rendering
+（`01 01 01 0d`），其余页填充 NOP 并以 `up_clean_dcache` 清理后提交。等待
+通过 FRDONE 完成；失败时先停 IRQ，执行已拥有的 GRAFX/ASB reset，确认队列
+reset 后再走 MMU/设备显式恢复。原厂 disabled DTB 在固件、MMIO、清表或清
+buffer 前返回 SKIP。
+
+主机 ASan/UBSan 模型直接链接真实 queue、IRQ 与 MMU 驱动，覆盖参数/对齐/
+范围、readahead 尾页、写权限、旧中断、BIN/RENDER 写入顺序、每个写入点失败、
+完成位区分、GMPV/OUTOMEM/MMU/虚假 IRQ、超时保留 busy、reset 确认和恢复；
+八份 queue 源码突变均被断言拒绝。队列阶段最终 ARM64 evidence 编入 864 个
+唯一源文件，ELF/raw SHA-256 为
+`a012645a7148330354445529a75644147e78a55358763381c8e616908bfc2fa2` 与
+`496d7f018c13a3eb292169753b401e9de0eefa9d1797fc9e76349bd5d33ec303`；
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DQUEUETEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-queue-20261222-arm64`。
+真机尚未验收，图形命令编码、缓存控制、完整作业调度器、显示与视频编解码
+仍未完成，`hardware_verified=false`。
