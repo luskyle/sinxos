@@ -40,7 +40,7 @@
 | SPI 和 I2C                   | **尚无真机收发验收**：I²C BSC/core/master、条件性资源生命周期、默认关闭的通用字符上层、BSP设备组合层、节点/late-init注册组合，以及显式i2c0mux通道已有模型（ARM64链接通过但目前DTB节点禁用）；normal SPI轮询核心已通过494个FIFO/故障场景及ARM64库/独立API链接，新增BSP纯DTB资源校验105独立/130含基础DTB用例通过，新增OS序列任务接口两ABI各485/489用例通过，新增默认关闭SPI_DRIVER错误返回型字符上层、normal SPI节点/late-init组合及显式AUX SPI1字符节点（ARM64链接通过但目前DTB全禁用）；尚无真实外设传输或旧void spi_dev_s接入。实际持续时钟与可写pin provider仍未接纳；当前DTB中相关节点禁用。 | 引脚复用、时钟、中断和总线驱动。使用指定的兼容外设测试每个开放接口。                                                                  |
 | PWM 和音频                   | **尚无真机验收**：PWM核心/生命周期、主模式I²S核心、I²S只读DTB资源准入及BSP资源生命周期已有模型和ARM64链接；尚无真实持续clock/pinctrl/DMA provider、音频设备或波形证据。 | 引脚复用、时钟和适用的音频路径。通过电气测量验证 PWM 输出，并使用指定接收设备验证每种声明支持的音频输出。；新增CPRMAN固定振荡器PWM clock30适配器模型与ARM64链接，未接完整平台/真机。 | 时钟、引脚控制、外设 |
 | HDMI 和显示                  | **尚无真机验收**：firmware framebuffer配置/表面、固定保留区与early截断堆provider、一次性adopt会话、启动彩色条诊断及默认关闭的/dev/fb0只读metadata字符设备已有模型和ARM64链接；没有真实板启动、实际VFS/物理显示输出证据。 | 固件、显示控制器、显示链路及指定显示器。验证图像输出和声明支持的显示模式；仅在声明支持热插拔时测试该功能。                            |
-| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 只读识别、GRAFX/ASB 复位控制器及默认关闭的显式设备事务已实现。设备事务按需开启原始关闭的 firmware domain1 与 clock5，执行 reset/ASB 和身份读取，并按 reset/ASB→clock5→原始电源恢复；失败锁存 FAULT，recover_close 可恢复部分掉电/关钟。`--v3d-session-test` 在显式 overlay 下报告 `powered`、`clocked` 与身份；原厂 disabled 节点安全 SKIP。尚无真机电源/时钟/reset 时序、MMU、IRQ、调度、命令提交、渲染或视频编解码。 | 在受控overlay和恢复方案下验证真实 domain1/clock5 时序与reset/ASB，再实现MMU/IRQ/作业调度、图形ABI与rpivid/媒体解码。 |
+| GPU 和视频编解码             | **进行中，主机与 ARM64 构建验证，真机未验收**：V3D 4.2 识别、GRAFX/ASB 复位、电源/时钟事务及共享 IRQ106 控制器已实现。IRQ 层独占绑定 GIC、只清拥有状态位、先掩码后启用、异常时关线并保留 FAULT；`--v3d-irq-test` 软件触发 core/hub 位并等待一次 ISR 后恢复。仍有真机中断/电源/时钟/reset 时序、作业调度、MMU、命令提交、渲染或视频编解码未完成。 | 在受控overlay验证真实 IRQ106 路由、共享状态与恢复，再实现MMU/作业调度、图形ABI与rpivid/媒体解码。 |
 | CSI 摄像头和 DSI 显示        | 尚未验证。                                                                                                                                                   | 确认物理接口、指定的兼容外设、固件、驱动及媒体或显示链路；对每个声明支持的组合测试采集或显示。                                        |
 | 温度传感器、RNG 和看门狗     | **真机部分验证**：看门狗设备启动/喂狗/停止/重启及超时复位已通过；RNG200 可在专用测试镜像读取原始字，并新增显式受控会话、健康/重复筛选与原控制恢复模型。默认关闭的 RNG200 播种 ChaCha20 快速密钥擦除核心和显式 boot 路径可发布只读 `/dev/random`、`/dev/urandom`；AVS thermal 传感器已通过只读 `/dev/thermal0` 与 `--thermal-test` 单次采样验证。默认关闭的 BCM2711 监控状态机与 Pi 4B 独立 work queue worker 已实现周期采样、迟滞、回调、停止、FAULT/恢复和故障保留。 | RNG200 播种随机设备尚未真机验收，也无独立熵质量估计、密码学认证或侧信道测量；thermal 已有监控与显式协作 worker，但尚无告警传输、CPU 降频/冷却执行、boot 启动或长期真机连续验收。；新增默认关闭热保护转换计数guard与显式boot启动，未接告警/降频/冷却执行器或真机连续验收。 | RNG/thermal 实际执行器与真机长期验收尚未完成。 |
 | 固件 GPIO、LED、稳压器和时钟 | **真机部分验证**：`--firmware-test` 只读验证 8 线 VideoCore expgpio、ACT/PWR LED、SD IO/SD VCC 和一个/两个固定稳压器、CPRMAN/firmware UART/EMMC2 时钟及 DTB 发现；默认关闭的显式 LED 控制会话和 `leds` 命令支持安全输出门禁、快照/回读/恢复模型。 | LED 真机写入尚未验收；不改变 GPIO 方向/稳压器/时钟，尚无设备节点、引脚中断/归属、时钟切换或多通道 mailbox。 |
@@ -9429,3 +9429,40 @@ raw 镜像为
 真机仍需验证 clock5 真实 SET/GET 时序、父源稳定性、电源/时钟并发以及 reset
 恢复；MMU、IRQ、作业调度、命令提交、渲染与视频编解码仍未实现，
 `hardware_verified=false`，全部 20 类硬件目标仍未完成。
+
+2026-12-22 BCM2711 V3D 共享 IRQ106（主机与 ARM64 构建验证，真机尚未验收）：
+新增默认关闭的 `BCM2711_V3D_IRQ` 与 Pi 4B 原生适配。V3D 4.2 的 hub/core
+共享一条电平中断；控制器拥有 core `0xA7` 与 hub `0x3A` 状态位，start 先
+独占 attach IRQ106，再向两窗口 `MSK_SET` 全 1、`INT_CLR` 只清拥有挂起位、
+`MSK_CLR` 拥有位，最后启用 GIC。任一步失败或 ISR 发现无拥有状态位都会冻结
+会话、关闭 GIC 并保留显式恢复路径。
+
+ISR 同时读取 core/hub `INT_STS`，只清除观察到的拥有位，绝不修改其他位，
+并累计 `dispatches`、`core_seen` 和 `hub_seen`。stop/restore 按关闭 GIC、
+全屏蔽并清拥有挂起位、独占 detach 的顺序清理，全部掩码保留；
+`recover_close` 只重试清理，不重新启用中断。诊断接口只允许通过 `INT_SET`
+写入拥有位子集。
+
+`RASPI4B_V3D_IRQ` 限定精确 hub/core 寄存器地址与 GIC IRQ106，并校验
+firmware domain1/clock5 已激活。`RASPI4B_V3D_IRQ_SELFTEST`/`--v3d-irq-test`
+启动 V3D 设备事务与 IRQ，通过 `INT_SET` 软件触发 core FRDONE 与 hub TFUC，
+等待一次 ISR 并确认两位都被观察，再按 IRQ→设备顺序恢复；原厂 disabled
+DTB 节点在 firmware/MMIO 前返回 SKIP。主机模型覆盖独占 attach、掩码/清位
+顺序、只清拥有位、虚假中断、读写故障、GIC 启用/关闭/detach 失败、软件
+触发边界、中断上下文拒绝与恢复；六份 IRQ 源码反向控制均被拒绝。
+
+完整配置隔离、默认 QEMU 冒烟、默认真机/QEMU 与 `--v3d-irq-test --evidence`
+ARM64 构建通过。Evidence 镜像编入 860 个唯一源文件，ELF SHA-256 为
+`09672b7f1836d4bb9aa560b7f8033c198c920dceb19e6340e7e0f63c8f9574df`，
+raw 镜像为
+`e6e1715e479f4b457a6083100902cb062f0738c25555060cce54c79847b2fe92`；
+默认真机/QEMU ELF SHA-256 分别为
+`51a61ccdc040b5e44846af28c6562cc6c188ad43bd9549ccaf2d5857fbe23e95` 与
+`7f42b853340e0f0887dfd3518be3b2a7f2f6e8514f9fafb6e3a82a8516323c67`。
+三个 ELF 的 `nm -u` 均为空，默认/QEMU 镜像无 V3D 符号或 `V3DIRQTEST`
+字符串。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。
+真机仍需验证 IRQ106 实际路由、水平线清除、中断压力、失败恢复；当前没有
+作业调度器，不能把软件触发或完成位清除视为渲染作业支持。MMU、命令提交、
+渲染和视频编解码仍未实现，`hardware_verified=false`，全部 20 类硬件目标
+仍未完成。

@@ -51,6 +51,16 @@ config BCM2711_V3D_DEVICE
 	  power/clock state. Restore returns reset/ASB before clock and original
 	  domain state; faults keep the session for recover_close.
 
+config BCM2711_V3D_IRQ
+	bool "Broadcom BCM2711 V3D shared hub/core interrupt controller"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Own the V3D 4.2 shared hub/core interrupt masks, clear only owned
+	  status bits, attach the exact GIC line exclusively, and provide safe
+	  mask/detach recovery. Diagnostic software trigger is restricted to the
+	  owned interrupt set; no GPU job scheduler is provided.
+
 config BCM2711_AUX_SPI
 	bool "Broadcom BCM2711 bounded AUX SPI1/2 controller core"
 	depends on ARCH_ARM64 && BUILD_FLAT && !SMP

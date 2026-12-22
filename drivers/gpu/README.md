@@ -82,3 +82,33 @@ Pi 4B 的 `RASPI4B_V3D_DEVICE` 把上述事务连接到已初始化的 firmware 
 `V3DSESSIONTEST PASS/SKIP/FAIL`。原厂 disabled DTB 节点在访问 firmware 或
 MMIO 前返回 `-ENODEV` 并输出 SKIP。该层仍未实现 V3D MMU、IRQ、调度、
 命令提交或渲染，真机电源事务与恢复时序尚未验收，`hardware_verified=false`。
+
+## V3D 共享 IRQ106 控制器
+
+`bcm2711_v3d_irq.c` 独立实现 V3D 4.2 的共享 hub/core 中断路径；偏移与位定义
+依据 Linux `rpi-6.6.y` 的 `v3d_regs.h`/`v3d_irq.c` 核对。拥有 core 位
+`0xA7`（FRDONE/FLDONE/OUTOMEM/GMPV/CSDDONE）与 hub 位 `0x3A`（TFUC/MMU
+错误），不触碰其余状态位。`start` 先独占绑定 IRQ106，再向两窗口 `MSK_SET`
+全 1、`INT_CLR` 只清拥有挂起位、`MSK_CLR` 拥有位、最后启用 GIC；任一步失败
+都会锁存 FAULT、关闭 GIC 并保留恢复会话。
+
+ISR 同时读取 core/hub 状态，只清除实际观察到的拥有位并累计 `core_seen`、
+`hub_seen`、`dispatches`。无拥有位的虚假中断或任一次读/写失败会关闭 GIC
+并锁存 FAULT。`restore/close` 严格按关闭 GIC、屏蔽并清拥有挂起位、独占
+detach 的顺序执行；`recover_close` 只重试该清理顺序，不重新启用中断。
+`raise` 仅用于诊断，只允许通过 `INT_SET` 写入拥有位子集。
+
+Pi 4B 的 `RASPI4B_V3D_IRQ` 将 hub/core 精确寄存器窗口和 IRQ106 attach/detach/
+enable/disable 回调接入通用控制器。`RASPI4B_V3D_IRQ_SELFTEST`/
+`--v3d-irq-test` 启动 V3D 设备事务后软件触发 core FRDONE 与 hub TFUC，等待
+一次 ISR 并核对两位均被观察，再按 IRQ→设备顺序恢复并输出
+`V3DIRQTEST PASS/SKIP/FAIL`。原厂 disabled DTB 在 firmware/MMIO 前 SKIP。
+当前没有作业调度器，因此不把完成中断映射为渲染作业完成；真机中断时序、
+失败恢复、MMU 与命令提交仍未验收，`hardware_verified=false`。
+
+IRQ 阶段最终 ARM64 evidence ELF SHA-256 为
+`09672b7f1836d4bb9aa560b7f8033c198c920dceb19e6340e7e0f63c8f9574df`，
+raw 镜像为
+`e6e1715e479f4b457a6083100902cb062f0738c25555060cce54c79847b2fe92`；
+证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。

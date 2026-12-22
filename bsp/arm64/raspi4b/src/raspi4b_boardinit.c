@@ -361,7 +361,8 @@ void board_late_initialize(void)
 #endif
 
 #if defined(CONFIG_RASPI4B_V3D) && \
-    !defined(CONFIG_RASPI4B_V3D_DEVICE_SELFTEST)
+    !defined(CONFIG_RASPI4B_V3D_DEVICE_SELFTEST) && \
+    !defined(CONFIG_RASPI4B_V3D_IRQ_SELFTEST)
   ret = raspi4b_v3d_initialize();
   if (ret < 0)
     {

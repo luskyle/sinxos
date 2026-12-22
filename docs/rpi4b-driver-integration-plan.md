@@ -2085,3 +2085,17 @@ raw镜像为
 `693ea530e48f5159f9d9229a3fef2f33b35507a6003b47e630fed6b32b67c6df`，
 默认/QEMU ELF分别无未解析符号且不含V3D符号；证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。
+
+2026-12-22 BCM2711 V3D 共享 IRQ106：新增默认关闭的 `BCM2711_V3D_IRQ`，
+独占绑定 GIC IRQ106，只拥有 core `0xA7`/hub `0x3A` 状态位，按先掩码全源、
+只清拥有挂起位、解除拥有掩码、最后启用 GIC 的顺序启动；ISR 只读取并清除
+观察到的拥有位，虚假中断或 MMIO 错误关闭 GIC 并锁存 FAULT；restore/close
+先关 GIC，再掩码/清位/detach，recover_close 不重新启用。Pi 4B新增原生
+`RASPI4B_V3D_IRQ` 与 `--v3d-irq-test`，软件触发 core FRDONE/hub TFUC 等待
+一次 ISR 后恢复，原厂 disabled 节点 SKIP。六份 IRQ 反向控制、完整配置隔离
+和 ARM64 专用镜像通过；尚无真机中断路由、压力、调度语义、MMU 或渲染验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。证据构建编入860个唯一
+源文件，ELF SHA-256为
+`09672b7f1836d4bb9aa560b7f8033c198c920dceb19e6340e7e0f63c8f9574df`，
+归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。

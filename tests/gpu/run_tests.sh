@@ -39,6 +39,87 @@ PY
   "${root}/drivers/gpu/bcm2711_v3d_device.c" -o "${tmp}/v3d-device"
 "${tmp}/v3d-device"
 
+"${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_irq.c" \
+  "${root}/drivers/gpu/bcm2711_v3d_irq.c" -o "${tmp}/v3d-irq"
+"${tmp}/v3d-irq"
+
+python3 - "${root}/drivers/gpu/bcm2711_v3d_irq.c" "${tmp}" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+out = Path(sys.argv[2])
+mutations = {
+    "clear-unowned-status": (
+        "core_owned = core & BCM2711_V3D_CORE_IRQ_OWNED;\n"
+        "  hub_owned = hub & BCM2711_V3D_HUB_IRQ_OWNED;",
+        "core_owned = core;\n  hub_owned = hub;",
+    ),
+    "ignore-spurious": (
+        "if ((core_owned | hub_owned) == 0)",
+        "if (false)",
+    ),
+    "skip-device-mask-clear": (
+        "ret = irq_mask_and_clear(session);\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = irq_unmask_owned(session);",
+        "ret = 0;\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = irq_unmask_owned(session);",
+    ),
+    "skip-core-unmask": (
+        "int ret = irq_write(session, session->core_base, V3D_INT_MSK_CLR,\n"
+        "                      BCM2711_V3D_CORE_IRQ_OWNED);",
+        "int ret = 0;",
+    ),
+    "omit-gic-disable": (
+        "  if (!session->attached)\n"
+        "    {\n"
+        "      return 0;\n"
+        "    }\n"
+        "  ret = session->ops->disable(session->context, session->irq);",
+        "  if (!session->attached)\n"
+        "    {\n"
+        "      return 0;\n"
+        "    }\n"
+        "  ret = 0;",
+    ),
+    "omit-detach": (
+        "  ret = session->ops->detach(session->context, session->irq,\n"
+        "                             v3d_irq_handler, session);\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return irq_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->attached = false;",
+        "  ret = 0;\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return irq_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->attached = false;",
+    ),
+}
+for name, (old, new) in mutations.items():
+    assert source.count(old) == 1, (name, source.count(old))
+    (out / f"irq-{name}.c").write_text(source.replace(old, new, 1))
+PY
+for mutation in clear-unowned-status ignore-spurious \
+  skip-device-mask-clear skip-core-unmask omit-gic-disable omit-detach; do
+  "${cc}" "${common[@]}" "${root}/tests/gpu/test_bcm2711_v3d_irq.c" \
+    "${tmp}/irq-${mutation}.c" -o "${tmp}/irq-${mutation}"
+  if ! expect_assert_failure "${tmp}/irq-${mutation}" \
+       "${tmp}/irq-${mutation}.log"; then
+    printf 'V3D IRQ reverse control was not rejected: %s\n' \
+      "${mutation}" >&2
+    exit 1
+  fi
+done
+
 python3 - "${root}/drivers/gpu/bcm2711_v3d_reset.c" "${tmp}" <<'PY'
 from pathlib import Path
 import sys

@@ -642,8 +642,21 @@ endif()
 if(CONFIG_RASPI4B_V3D_DEVICE_SELFTEST AND NOT CONFIG_RASPI4B_V3D_DEVICE)
   message(FATAL_ERROR "Pi 4B V3D device self-test requires the V3D device session")
 endif()
-if(CONFIG_RASPI4B_V3D_SELFTEST AND CONFIG_RASPI4B_V3D_DEVICE_SELFTEST)
-  message(FATAL_ERROR "Pi 4B cached V3D probe and V3D device self-tests are mutually exclusive")
+if(CONFIG_RASPI4B_V3D_IRQ)
+  if(NOT CONFIG_RASPI4B_V3D_DEVICE OR NOT CONFIG_RASPI4B_V3D_RESET OR
+     NOT CONFIG_BCM2711_V3D_IRQ OR NOT CONFIG_ARCH_ARM64 OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B V3D IRQ requires ARM64 flat hardware and V3D device/reset")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_v3d_irq.c)
+endif()
+if(CONFIG_RASPI4B_V3D_IRQ_SELFTEST AND NOT CONFIG_RASPI4B_V3D_IRQ)
+  message(FATAL_ERROR "Pi 4B V3D IRQ self-test requires the V3D IRQ controller")
+endif()
+if(CONFIG_RASPI4B_V3D_SELFTEST AND
+   (CONFIG_RASPI4B_V3D_DEVICE_SELFTEST OR CONFIG_RASPI4B_V3D_IRQ_SELFTEST))
+  message(FATAL_ERROR "Pi 4B cached V3D probe and lifecycle self-tests are mutually exclusive")
 endif()
 if(CONFIG_RASPI4B_GPIO_SELFTEST)
   target_sources(board PRIVATE src/raspi4b_gpio_test.c)

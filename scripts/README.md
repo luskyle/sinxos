@@ -56,6 +56,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-test` | 隐含 `--v3d`，在控制台注册后输出缓存的 `V3DTEST PASS/SKIP/FAIL`；不再次读取 MMIO |
 | `--v3d-reset-test` | 真机专用，隐含 `--v3d`，启用 V3D GRAFX/ASB 复位控制器并执行一次身份前后比对与快照恢复诊断 |
 | `--v3d-session-test` | 真机专用，隐含 `--v3d`，按需开 firmware domain1/clock5、reset、读取身份并恢复原始 reset/clock/power 状态，输出 `V3DSESSIONTEST` |
+| `--v3d-irq-test` | 真机专用，隐含 `--v3d`，启动设备事务并绑定 IRQ106，软件触发 core/hub 拥有位后恢复 IRQ 与设备状态，输出 `V3DIRQTEST` |
 | `--release` | 使用独立的 `-release` 后缀目录，以 MinSizeRel 编译；不覆盖默认调试镜像 |
 | `--legacy-ticks` | 使用独立的 `-legacy-ticks` 目录，逐 tick 调用继承调度器，供对照 |
 | `--sinxos-irq` | 使用独立的 `-sinxos-irq` 目录，试验 ARM64 本地 IRQ 状态原语，默认关闭 |
@@ -222,6 +223,13 @@ GIC pending，每个核注入两次并输出 `gic_injected`；该字段明确区
 顺序通过 firmware 请求开启，执行 reset/ASB 和身份读取，close 依次恢复
 reset 快照、clock 和原始 domain 状态。输出包含 `powered` 与 `clocked`。原厂 disabled 节点输出
 `V3DSESSIONTEST SKIP error=-19`，不访问 firmware 或 MMIO。
+
+`--v3d-irq-test` 输出到 `_build/raspi4b-cli-v3d-irq-test/`，启用 V3D 设备/复位/IRQ
+控制器及 `RASPI4B_V3D_IRQ_SELFTEST`。只有 DTB 节点有效且设备事务已开启 power/clock
+时才绑定独占 GIC IRQ106；start 先绑定，再屏蔽全部 V3D 中断源、只清除拥有挂起位、
+解除拥有位屏蔽，最后启用 GIC。诊断通过 `INT_SET` 只触发 core bit0 与 hub bit1，
+等待一次 ISR 确认；stop 先禁 GIC，再屏蔽/清位/卸载。原厂 disabled 节点输出
+`V3DIRQTEST SKIP error=-19` 且不访问 firmware/MMIO。尚无真机中断验收。
 
 ### 精简构建
 

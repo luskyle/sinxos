@@ -292,6 +292,26 @@ config RASPI4B_V3D_DEVICE_SELFTEST
 	  without firmware or MMIO access. Intended only for a controlled overlay
 	  and dedicated real-hardware test image.
 
+config RASPI4B_V3D_IRQ
+	bool "Own the Pi 4B V3D shared IRQ106"
+	depends on RASPI4B_V3D_DEVICE && BCM2711_V3D_IRQ
+	default n
+	---help---
+	  Bind the V3D shared hub/core interrupt state machine to the exact hub
+	  and core0 windows and exclusive GIC IRQ106. Start masks/clears owned
+	  pending bits before enabling GIC; stop disables GIC before masking,
+	  clearing and detaching. Device power/clock must be active.
+
+config RASPI4B_V3D_IRQ_SELFTEST
+	bool "Run the Pi 4B V3D shared IRQ diagnostic"
+	depends on RASPI4B_V3D_IRQ && !SUPPRESS_INTERRUPTS
+	default n
+	---help---
+	  Start the explicit V3D device and IRQ106 handler, software-raise one
+	  owned core and one owned hub status bit, wait for one dispatch, then
+	  restore IRQ and device state. Disabled stock DTB prints SKIP without
+	  firmware or MMIO access. Intended only for a controlled overlay.
+
 config RASPI4B_GPIO_SELFTEST
 	bool "Run the Raspberry Pi 4B GPIO self-test"
 	default n

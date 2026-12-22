@@ -419,6 +419,7 @@ bash tests/test_rpi4b_dtinfo_inputs.sh
 | `gpu/run_tests.sh` | 主机 ASan/UBSan 测试 BCM2711 V3D 七个只读身份字、版本/单核/MMU/全 1 拒绝、窗口边界及 Pi 4B 的电源/时钟稳定复核；DTB 夹具及当前 Pi 4B DTB 核对 `/v3dbus/v3d@7ec04000`、转换窗口、IRQ106、clock5、power-domain1/reset0 和 disabled 节点，六份错误源码突变编译后被断言拒绝。 |
 | `gpu/run_tests.sh` 复位部分 | 以可控 MMIO 后端测试 GRAFX reset、ASB bridge ID、RSP password、master/slave ACK 轮询、电源/时钟前后检查、写回读与超时故障、健康漂移检测、FAULT 恢复和原状态恢复顺序；另含六份复位源码反向控制。 |
 | `gpu/run_tests.sh` 设备事务部分 | 以可控 power、clock、reset 和身份后端组合显式 V3D 事务：验证电源/时钟四种原始组合、按需开域/开钟、reset→clock→电源恢复顺序、身份及状态漂移、FAULT 恢复与中断上下文拒绝；另含九份设备事务源码反向控制。 |
+| `gpu/run_tests.sh` IRQ 部分 | 以可控 hub/core MMIO 与 GIC 路由后端测试共享 IRQ106：独占 attach、全掩盖/只清拥有位/解除拥有掩盖/最后启用顺序，ISR 只确认观察到的拥有位、虚假中断与读写故障进入 FAULT、stop 先关 GIC 再清位卸载、软件触发仅允许拥有子集；另含六份 IRQ 源码反向控制。 |
 | `shell/run_input_tests.sh` | 主机端输入层测试，检查 CR/LF/CRLF、行长边界、超长后的编辑与历史记录；命令执行器使用测试桩。 |
 | `fs/run_identity_tests.sh` | 使用真实 VFS 头和实现检查文件身份比较、无效描述符、后端错误透传、不支持时的 ENOSYS，以及失败/成功后的文件引用释放；覆盖有/无挂载点及有/无引用计数的构建。后端比较使用测试桩，真实 TMPFS/FAT 另由 QEMU 验证。 |
 | `fs/run_path_tests.sh` | 使用真实路径规范化、`inode_find` 和 `lib_realpath`，在有/无符号链接配置中验证相对及点路径、根钳制、目录链接父级、末尾链接不跟随、缺失/非目录前缀、长度与分配失败；检查失败不进入搜索、分配释放、`errno` 保持及目录检查不在 inode 锁内。目录和链接查询使用测试桩。 |
@@ -3226,3 +3227,18 @@ set/restore/recover、rate/state 互斥、busy、中断拒绝；六份源码突�
 三个 ELF 的 `nm -u` 均为空。证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-clock-20261222-arm64`。
 尚无真机 clock5 切换、父源稳定性、并发或恢复时序验收，`hardware_verified=false`。
+
+BCM2711 V3D 共享 IRQ106 回归（2026-12-22）：
+`tests/gpu/test_bcm2711_v3d_irq.c`以可控 hub/core MMIO 与 GIC 后端覆盖独占
+attach、全掩码/清拥有挂起位/解除拥有掩码/启用顺序，ISR 只清除观察到的
+core `0xA7` 与 hub `0x3A` 位、保留未拥有位，虚假中断与读写故障关闭 GIC 并
+锁存 FAULT，stop 先关 GIC 再掩码/清位/detach，软件触发仅接受拥有位子集，
+以及中断上下文拒绝和完整恢复。六份源码突变（清除未拥有位、忽略虚假中断、
+跳过设备掩码/清位、跳过 core 解除掩码、漏 GIC disable、漏 detach）均编译
+成功并由断言拒绝。完整 GPU/clock 回归、配置隔离及 `--v3d-irq-test --evidence`
+ARM64 构建通过；evidence 镜像编入 860 个唯一源文件，ELF/raw SHA-256 为
+`09672b7f1836d4bb9aa560b7f8033c198c920dceb19e6340e7e0f63c8f9574df` 与
+`e6e1715e479f4b457a6083100902cb062f0738c25555060cce54c79847b2fe92`，
+三个 ELF 的 `nm -u` 均为空。证据归档于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-v3d-irq-20261222-arm64`。
+尚无真机 IRQ106 路由、水平线清除、压力或作业调度验收，`hardware_verified=false`。
