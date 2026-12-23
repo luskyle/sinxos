@@ -11182,3 +11182,12 @@ ISR只清除并分发拥有线，mask漂移或分发失败锁存controller级故
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-hpd-20261223-arm64`。
 尚无真实HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS
 或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI VC5时序规划：新增默认关闭的`BCM2711_HDMI_TIMING`，按
+Linux v6.6 `vc5_hdmi_set_timings`计算HORZA/HORZB、VERTA0/1、VERTB0/1、
+MISC_CONTROL、VID_CTL和调度器位。校验覆盖时序顺序、每个VC5字段位宽、双像素
+重复、隔行奇偶场VBP和同步极性；越界不发布输出。6份源码反向控制、完整video
+回归、Clean `--hdmi-timing` ARM64 845步、强制1 API ELF零未解析和默认镜像
+隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-20261223-arm64`。
+尚无HDMI寄存器写入、PHY、调度器激活、PixelValve/HVS组合、DDC/EDID模式选择、
+音频、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

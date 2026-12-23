@@ -3778,3 +3778,13 @@ connected/removed事件，线程上下文通过clock13保护的HDMI观测读取h
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-hpd-20261223-arm64`。
 尚无实际HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS
 或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI VC5时序规划阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_TIMING`，
+按Linux v6.6 `vc5_hdmi_set_timings`计算HDMI0/HDMI1的HORZA/HORZB、
+VERTA0/1、VERTB0/1、MISC_CONTROL、VID_CTL和调度器位。规划器严格校验时序
+顺序和每个VC5字段的实际位宽，支持双像素重复、隔行奇偶场VBP和同步极性，
+任何越界均在发布前拒绝。6份源码反向控制、完整video回归、Clean
+`--hdmi-timing` ARM64 845步、强制1 API ELF零未解析和默认镜像隔离通过；
+证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-20261223-arm64`。
+尚无HDMI寄存器写入、PHY、调度器激活、PixelValve/HVS组合、DDC/EDID模式选择、
+音频、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
