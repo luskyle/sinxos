@@ -117,6 +117,7 @@ static int plan(struct bcm2711_spi_master_s *m, const struct spi_sequence_s *s,
   if (seq->frequency > d->maximum_frequency) { return -ERANGE; }
   *cs = d->chip_select;
   size_t bytes = 0;
+  uint64_t delays = 0u;
   for (unsigned int i = 0; i < seq->ntrans; i++)
     {
       p[i].transfer = seq->trans[i];
@@ -124,7 +125,16 @@ static int plan(struct bcm2711_spi_master_s *m, const struct spi_sequence_s *s,
       const struct spi_trans_s *t = &p[i].transfer;
       if (!t->nwords) { return -EINVAL; }
       if (t->nwords > BCM2711_SPI_MAX_BYTES - bytes) { return -E2BIG; }
-      if (t->delay) { return -ENOTSUP; }
+      if (t->delay && !t->deselect) { return -ENOTSUP; }
+      if (t->delay)
+        {
+          if (t->delay > m->timeout_us ||
+              delays > m->timeout_us - t->delay)
+            {
+              return -ETIMEDOUT;
+            }
+          delays += t->delay;
+        }
 #ifdef CONFIG_SPI_CMDDATA
       if (t->cmd) { return -ENOTSUP; }
 #endif
@@ -164,6 +174,48 @@ static void scatter(const struct plan_s *p, unsigned int first,
       rx += n;
       received -= n;
     }
+}
+
+static int wait_after(struct bcm2711_spi_master_s *m, uint64_t began,
+                      uint32_t delay)
+{
+  uint64_t now = now_us(m);
+  uint64_t target;
+  unsigned int polls = 0u;
+
+  if (m->clock_fault || now < began)
+    {
+      return -EIO;
+    }
+  if (delay == 0u)
+    {
+      return 0;
+    }
+  if (delay > m->timeout_us || now - began > m->timeout_us ||
+      delay > m->timeout_us - (uint32_t)(now - began) ||
+      delay > UINT64_MAX - now)
+    {
+      return -ETIMEDOUT;
+    }
+  target = now + delay;
+  while (now < target)
+    {
+      if (++polls > m->timeout_us)
+        {
+          return -ETIMEDOUT;
+        }
+      relax(m);
+      now = now_us(m);
+      if (m->clock_fault || now < began)
+        {
+          return -EIO;
+        }
+      if (now - began >= m->timeout_us)
+        {
+          return -ETIMEDOUT;
+        }
+    }
+  return 0;
 }
 
 int bcm2711_spi_master_transfer(struct bcm2711_spi_master_s *m,
@@ -222,6 +274,10 @@ int bcm2711_spi_master_transfer(struct bcm2711_spi_master_s *m,
         {
           m->last.completed_transfers = end + 1;
           m->last.completed_groups++;
+        }
+      if (ret == 0 && p[end].transfer.delay)
+        {
+          ret = wait_after(m, began, p[end].transfer.delay);
         }
       first = end + 1;
     }

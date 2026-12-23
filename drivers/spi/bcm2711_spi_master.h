@@ -85,8 +85,10 @@ int bcm2711_spi_master_uninitialize(struct bcm2711_spi_master_s *master);
 
 /* Uses the OS sequence description but returns errors directly, avoiding
  * spi_ops_s's void exchange/select methods. Explicit device ID, fixed mode,
- * eight bits, <=16 nonempty transfers and <=65535 TOTAL bytes. Nonzero delay,
- * hardware features and command/data GPIO requests are not implemented.
+ * eight bits, <=16 nonempty transfers and <=65535 TOTAL bytes. A nonzero
+ * after-transfer delay is supported only on the CS-group final descriptor;
+ * group-internal delay, hardware features and command/data GPIO requests
+ * remain unsupported.
  * Every deselect=true ends a CS group; the final descriptor MUST deselect.
  * All descriptors/groups/capabilities/buffers are checked before MMIO.
  *

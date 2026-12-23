@@ -120,8 +120,11 @@ ID按32位精确匹配，不从低位推测CS；ID和CS各自唯一。BSP仍须�
 controller/clock/pin资源并确认接线，设备表不能替代DTB资源或外设授权。
 请求须匹配配置mode、8位、非零且不超过设备限制的频率；最多16个非空
 片段、总计65535字节。每个deselect=true结束一个连续CS组，最后一段必须
-显式deselect，不跨API调用保持CS。非零延时/控制器delay参数、hwfeat以及
-cmd=true拒绝；cmd=false仅用于普通SPI数据，不操作额外command/data GPIO。
+显式deselect，不跨API调用保持CS。组末片段可设置`spi_trans_s.delay`，在
+该CS组成功结束后使用同一个绝对期限和单调时钟有界等待；等待期间时钟
+冻结、倒退或剩余期限不足均失败，不追加CS边沿或重放数据。组内delay、
+控制器delay参数、hwfeat以及cmd=true拒绝；cmd=false仅用于普通SPI数据，
+不操作额外command/data GPIO。
 SPI_DRIVER、通用外设类驱动和非8位/其他时序仍未由本模块实现。
 
 所有描述符、模式/速率、分组、地址溢出及接收目标别名在MMIO和申请内存前
@@ -484,7 +487,8 @@ mutex锁定或解锁结果不确定时锁存FAULT并隔离后续操作；VFS返�
 ioctl在进入mutex和下层前校验完整描述符结构：1..16段、每段非零、
 累计1..65535字节、nbits=8、mode0..3、非零频率、末尾必须deselect，
 拒绝零长度、超限总量、指针回绕、TX/RX覆盖sequence或transfer描述符，
-并拒绝当前ABI下的非零delay/cmd/hwfeature/控制器delay字段。下层返回
+并拒绝当前ABI下的组内delay/cmd/hwfeature/控制器delay字段；组末delay仍由
+master接口按上述有界期限语义处理。下层返回
 负errno原样传播；违反错误返回契约的正值统一为`-EIO`。字符层不修改
 sequence、不自动拆组、不重放传输，也不提供未经验证的外设枚举。
 

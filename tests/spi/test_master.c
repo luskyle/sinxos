@@ -17,6 +17,7 @@ struct fixture_s
   unsigned int between_delay, clock_hook, positive_at;
   bool rollback_between;
   bool reenter;
+  bool rollback_in_wait, freeze_in_wait;
 };
 
 static unsigned int cases, held, scheduled, allocations, live;
@@ -124,6 +125,19 @@ static void master_relax(void *arg)
       assert(bcm2711_spi_master_uninitialize(&f->master)==-EDEADLK);
       assert(bcm2711_spi_master_recover(&f->master)==-EDEADLK);
       assert(f->model.operations==ops);
+    }
+  if (f->ended == 1u && !(f->model.registers[0] & 0x80u) &&
+      (f->rollback_in_wait || f->freeze_in_wait))
+    {
+      if (f->rollback_in_wait)
+        {
+          f->model.now -= 10u;
+        }
+      if (f->freeze_in_wait)
+        {
+          f->model.frozen = true;
+        }
+      f->rollback_in_wait = f->freeze_in_wait = false;
     }
   f->io.relax(f->io.context);
 }
@@ -277,7 +291,7 @@ static void invalid(void)
           case 11:t[1].nwords=0;break;
           case 12:t[1].nwords=65535;expected=-E2BIG;break;
           case 13:t[1].nwords=65536;expected=-E2BIG;break;
-          case 14:t[1].delay=1;expected=-ENOTSUP;break;
+          case 14:t[0].deselect=false;t[0].delay=1;expected=-ENOTSUP;break;
           case 15:t[1].deselect=false;expected=-ENOTSUP;break;
           case 16:t[1].txbuffer=(void *)UINTPTR_MAX;expected=-EOVERFLOW;break;
           case 17:t[1].rxbuffer=(void *)UINTPTR_MAX;expected=-EOVERFLOW;break;
@@ -363,6 +377,84 @@ static unsigned int baseline(void)
   assert(!bcm2711_spi_master_transfer(&f.master,&s));
   unsigned int n=f.model.operations-before;finish(&f);return n;
 }
+
+static void delays(void)
+{
+  struct fixture_s f;
+  uint8_t data = 0xa5;
+
+  fixture(&f);
+  initialize(&f);
+  f.lengths[0] = 1u;
+  struct spi_trans_s t =
+    {.nwords = 1u, .rxbuffer = &data, .deselect = true, .delay = 250u};
+  struct spi_sequence_s s = sequence(&t, 1u);
+  uint64_t before = f.model.now;
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == 0);
+  assert(f.model.now - before >= 250u);
+  assert(f.master.last.completed_groups == 1u &&
+         f.master.last.completed_transfers == 1u);
+  finish(&f);
+  cases++;
+
+  fixture(&f);
+  initialize(&f);
+  f.lengths[0] = 1u;
+  struct spi_trans_s group[] =
+    {{.nwords = 1u, .deselect = false, .delay = 1u},
+     {.nwords = 1u, .deselect = true}};
+  struct spi_sequence_s grouped = sequence(group, 2u);
+  assert(bcm2711_spi_master_transfer(&f.master, &grouped) == -ENOTSUP);
+  assert(!f.model.writes && !f.model.starts);
+  finish(&f);
+  cases++;
+
+  fixture(&f);
+  initialize(&f);
+  f.lengths[0] = 1u;
+  f.rollback_in_wait = true;
+  t.delay = 5u;
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == -EIO);
+  assert(f.master.clock_fault && f.model.starts == 1u);
+  finish(&f);
+  cases++;
+
+  fixture(&f);
+  f.config.timeout_us = 200u;
+  initialize(&f);
+  f.lengths[0] = 1u;
+  f.freeze_in_wait = true;
+  t.delay = 5u;
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == -ETIMEDOUT);
+  assert(f.model.frozen && f.master.last.completed_groups == 1u);
+  f.model.frozen = false;
+  finish(&f);
+  cases++;
+
+  fixture(&f);
+  f.config.timeout_us = 200u;
+  initialize(&f);
+  f.lengths[0] = 1u;
+  f.model.pace = 1000000u;
+  before = f.model.now;
+  t.delay = 5u;
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == -ETIMEDOUT);
+  assert(f.model.now - before >= 1u && f.model.starts == 1u);
+  assert(f.master.last.completed_groups == 0u);
+  finish(&f);
+  cases++;
+
+  fixture(&f);
+  f.config.timeout_us = 10u;
+  initialize(&f);
+  f.lengths[0] = 1u;
+  t.delay = 11u;
+  assert(bcm2711_spi_master_transfer(&f.master, &s) == -ETIMEDOUT);
+  assert(!f.model.writes && !f.model.starts && !allocations && !live);
+  finish(&f);
+  cases++;
+}
+
 static void faults(void)
 {
   unsigned int count=baseline();
@@ -534,7 +626,7 @@ int main(void)
   for (unsigned int clock = 0; clock < 2; clock++)
     {
       ceiling_mode = clock != 0; unsigned int before = cases;
-      groups();aliases();limits();invalid();resource_errors();faults();cross_group();lifetime();
+      groups();aliases();limits();invalid();resource_errors();delays();faults();cross_group();lifetime();
       printf("SPI task %s-clock suite passed: %u cases.\n",
              ceiling_mode ? "ceiling" : "fixed", cases - before);
     }

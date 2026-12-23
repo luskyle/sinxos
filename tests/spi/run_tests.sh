@@ -51,6 +51,96 @@ for optional in 0 1; do
   "${master_binary}"
 done
 
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source_path = root / 'drivers/spi/bcm2711_spi_master.c'
+source = source_path.read_text()
+compiler = [
+    'gcc', '-std=c11', '-D_DEFAULT_SOURCE', '-DCONFIG_SPI_EXCHANGE',
+    '-Wall', '-Wextra', '-Werror', '-g',
+    '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+    '-I', str(root / 'tests/spi/include'),
+    '-I', str(root / 'tests/i2c/include'),
+    '-I', str(root / 'tests/genet/include'), '-I', str(root),
+    '-I', str(root / 'drivers/spi'),
+]
+mutations = {
+    'allow-group-internal-delay': (
+        '      if (t->delay && !t->deselect) { return -ENOTSUP; }',
+        '      if (false) { return -ENOTSUP; }',
+    ),
+    'skip-final-delay-wait': (
+        '          ret = wait_after(m, began, p[end].transfer.delay);',
+        '          (void)wait_after(m, began, 0u);',
+    ),
+    'ignore-wait-clock-rollback': (
+        '      if (m->clock_fault || now < began)\n'
+        '        {\n'
+        '          return -EIO;\n'
+        '        }\n'
+        '      if (now - began >= m->timeout_us)',
+        '      if (false)\n'
+        '        {\n'
+        '          return -EIO;\n'
+        '        }\n'
+        '      if (now - began >= m->timeout_us)',
+    ),
+    'treat-frozen-budget-exhaustion-as-success': (
+        '      if (++polls > m->timeout_us)\n'
+        '        {\n'
+        '          return -ETIMEDOUT;\n'
+        '        }',
+        '      if (++polls > m->timeout_us)\n'
+        '        {\n'
+        '          return 0;\n'
+        '        }',
+    ),
+    'skip-total-delay-preflight': (
+        '          if (t->delay > m->timeout_us ||\n'
+        '              delays > m->timeout_us - t->delay)\n'
+        '            {\n'
+        '              return -ETIMEDOUT;\n'
+        '            }',
+        '          if (false)\n'
+        '            {\n'
+        '              return -ETIMEDOUT;\n'
+        '            }',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-spi-delay-mutation-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing SPI delay mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            compiler + [
+                str(root / 'tests/spi/test_master.c'), str(changed),
+                str(root / 'drivers/spi/bcm2711_spi.c'), '-o', str(binary),
+            ],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'SPI delay mutation compile failed: {name}')
+        try:
+            result = subprocess.run(
+                [str(binary)], stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f'SPI delay mutation timed out: {name}')
+        if result.returncode == 0:
+            raise SystemExit(f'SPI delay mutation not rejected: {name}')
+print(f'SPI delay reverse controls rejected: {len(mutations)}')
+PY
+
 for optional in 0 1; do
   options=()
   if [[ "${optional}" == 1 ]]; then
