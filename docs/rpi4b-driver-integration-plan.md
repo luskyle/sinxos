@@ -3715,3 +3715,10 @@ ARM64 845步及强制3 API ELF通过；证据位于
 强制9 API ELF通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-observe-20261223-arm64`。
 尚无DVP复位/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 HDMI安全停流：核心与`RASPI4B_HDMI_OBSERVE`新增受控reset，
+清`HDMI_DVP_CTL`并置位`HDMI_CLOCK_STOP.PIXEL`，两次写均barrier/回读。失败保留
+clock13及FAULT，recover先完成幂等停流再恢复时钟。7份核心和7份会话反向控制
+全部拒绝，完整video回归、Clean ARM64 857步及强制12 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-dvp-stop-20261223-arm64`。
+尚无外部reset provider/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。

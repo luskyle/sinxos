@@ -11116,3 +11116,13 @@ clock13状态会话，独立快照/开启/恢复原状态；只有时钟已开�
 Clean `--hdmi-observe` ARM64 857步及强制9 API ELF零未解析通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-observe-20261223-arm64`。
 尚无DVP reset/clock14/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。
+
+2026-12-23 BCM2711 HDMI安全停流：`BCM2711_HDMI`与`RASPI4B_HDMI_OBSERVE`新增
+reset，按v6.6顺序清`HD`窗口`HDMI_DVP_CTL`并置`DVP`窗口
+`HDMI_CLOCK_STOP.PIXEL`。每次持久写执行barrier和读回；核心失败锁存FAULT，板级
+保留clock13所有权，recover先幂等完成安全停流再恢复原时钟状态。只读核心缺少写
+回调时reset返回ENOTSUP而不锁存。7份核心与7份板级反向控制全部拒绝，完整video
+回归、Clean ARM64 857步及强制12 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-dvp-stop-20261223-arm64`。
+尚无外部reset provider、clock14/27所有权、PHY、L2 IRQ、DDC、音频或真机显示，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

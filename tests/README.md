@@ -4432,3 +4432,9 @@ Pi 4B HDMI显式时钟观察回归（2026-12-23）：`test_raspi4b_hdmi.c`验证
 零频率不触MMIO、原启停状态恢复、读写/时钟失败及恢复重试；6份反向控制全部
 拒绝。完整video回归、Clean `--hdmi-observe` ARM64 857步及强制9 API ELF通过；
 尚无真机HDMI读取或显示输出，`hardware_verified=false`。
+
+HDMI安全停流回归（2026-12-23）：`test_hdmi_core.c`与`test_raspi4b_hdmi.c`
+新增HD DVP_CTL清零/DVP clock-stop置位写序、回读腐蚀、逐写失败和幂等恢复，
+以及板级clock13所有权在core failure到recover期间的保留。核心与会话各7份
+反向控制全部拒绝；完整video回归、Clean ARM64 857步及强制12 API ELF通过。
+尚无PHY/外部reset登记/clock14/DDC或真机输出，`hardware_verified=false`。

@@ -571,3 +571,8 @@ HDMI显式时钟观察补充（2026-12-23）：`RASPI4B_HDMI_OBSERVE`以独占cl
 保护两偏移只读，零频率不触MMIO并可恢复；6份反向控制、完整video回归、Clean
 ARM64 857步及强制9 API ELF通过。尚无DVP/PHY/IRQ/DDC或真机验收，全部20类
 硬件保持`hardware_verified=false`。
+
+HDMI安全停流补充（2026-12-23）：新增HD DVP_CTL清零与DVP clock-stop写/回读、
+clock13保护及恢复顺序；7+7份反向控制、完整video回归、Clean ARM64 857步和
+强制12 API ELF通过。尚无PHY/IRQ/DDC或真机输出，全部20类硬件保持
+`hardware_verified=false`。

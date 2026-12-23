@@ -682,3 +682,9 @@ HDMI显式观察阶段（2026-12-23）：新增`RASPI4B_HDMI_OBSERVE`，只允�
 再读修订/HPD，随后恢复原状态；失败不会留下静默栈会话，恢复失败可显式重试。
 6份反向控制、完整video回归、Clean ARM64 857步及强制9 API ELF通过。尚无
 DVP reset/PHY/L2 IRQ/DDC或真机读取，`hardware_verified=false`。
+
+HDMI安全停流阶段（2026-12-23）：`RASPI4B_HDMI_OBSERVE`新增reset，只允许HD
+窗口0x000和DVP窗口0x0bc读写。核心依次清HDMI_DVP_CTL、读并置位
+HDMI_CLOCK_STOP.PIXEL，逐写回读；失败保留clock13并锁存FAULT，recover先完成
+安全停流再归还时钟。7+7份反向控制、完整video回归、Clean ARM64 857步及
+强制12 API ELF通过；尚无PHY/clock14/L2 IRQ/DDC或真机验收，`hardware_verified=false`。
