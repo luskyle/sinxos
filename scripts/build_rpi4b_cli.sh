@@ -986,7 +986,8 @@ fi
 if [[ "${HDMI_OBSERVE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-observe"
   CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_OBSERVE=y"
-                 "CONFIG_BCM2711_HDMI_TIMING=y")
+                 "CONFIG_BCM2711_HDMI_TIMING=y"
+                 "CONFIG_BCM2711_HDMI_PHY=y")
   if [[ "${DSI}" -eq 0 ]]; then
     CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
                    "CONFIG_BCM2835_MAILBOX=y"
@@ -1011,6 +1012,7 @@ if [[ "${HDMI_HPD}" -eq 1 ]]; then
   CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_RESOURCES=y"
                  "CONFIG_BCM2711_HDMI=y"
                  "CONFIG_BCM2711_HDMI_TIMING=y"
+                 "CONFIG_BCM2711_HDMI_PHY=y"
                  "CONFIG_RASPI4B_HDMI_OBSERVE=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"

@@ -8,6 +8,7 @@
 #include "drivers/clock/firmware_clock.h"
 #include "drivers/gpu/bcm2711_hdmi.h"
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
+#include "drivers/gpu/bcm2711_hdmi_phy.h"
 
 #include "raspi4b_hdmi_resources.h"
 
@@ -16,6 +17,7 @@ struct raspi4b_hdmi_s
   struct raspi4b_hdmi_s *identity;
   struct bcm2711_hdmi_s controller;
   struct bcm2711_hdmi_timing_session_s timing;
+  struct bcm2711_hdmi_phy_session_s phy;
   struct firmware_clock_state_session_s clock_session;
   struct firmware_clock_s firmware_clock;
   uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
@@ -56,3 +58,10 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_apply_timing(struct raspi4b_hdmi_s *session,
                               const struct bcm2711_hdmi_timing_s *timing);
 int raspi4b_hdmi_restore_timing(struct raspi4b_hdmi_s *session);
+
+/* Apply or restore VC5 PHY configuration under exclusive clock13 ownership.
+ * No scheduler activation, controller enable or clock-rate programming is
+ * performed by this session. */
+int raspi4b_hdmi_apply_phy(struct raspi4b_hdmi_s *session,
+                           uint32_t tmds_hz);
+int raspi4b_hdmi_restore_phy(struct raspi4b_hdmi_s *session);

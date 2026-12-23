@@ -48,3 +48,74 @@ struct bcm2711_hdmi_phy_plan_s
  * vc5_hdmi_phy_init and the bcm2711_hdmi0/1 variants. */
 int bcm2711_hdmi_phy_plan(unsigned int port, uint32_t tmds_hz,
                           struct bcm2711_hdmi_phy_plan_s *plan);
+
+enum bcm2711_hdmi_phy_window_e
+{
+  BCM2711_HDMI_PHY_WINDOW_PHY = 0,
+  BCM2711_HDMI_PHY_WINDOW_RM
+};
+
+enum bcm2711_hdmi_phy_register_e
+{
+  BCM2711_HDMI_PHY_REG_RESET = 0,
+  BCM2711_HDMI_PHY_REG_POWERDOWN,
+  BCM2711_HDMI_PHY_REG_CTL_0,
+  BCM2711_HDMI_PHY_REG_CTL_1,
+  BCM2711_HDMI_PHY_REG_CTL_2,
+  BCM2711_HDMI_PHY_REG_CTL_3,
+  BCM2711_HDMI_PHY_REG_PLL_CTL_0,
+  BCM2711_HDMI_PHY_REG_PLL_CTL_1,
+  BCM2711_HDMI_PHY_REG_CLK_DIV,
+  BCM2711_HDMI_PHY_REG_PLL_CFG,
+  BCM2711_HDMI_PHY_REG_WORD_SEL,
+  BCM2711_HDMI_PHY_REG_CHANNEL_SWAP,
+  BCM2711_HDMI_PHY_REG_CAL_1,
+  BCM2711_HDMI_PHY_REG_CAL_2,
+  BCM2711_HDMI_PHY_REG_CAL_4,
+  BCM2711_HDMI_PHY_REG_RM_CONTROL,
+  BCM2711_HDMI_PHY_REG_RM_OFFSET,
+  BCM2711_HDMI_PHY_REG_RM_FORMAT,
+  BCM2711_HDMI_PHY_REG_COUNT
+};
+
+struct bcm2711_hdmi_phy_ops_s
+{
+  int (*read32)(void *context, unsigned int window, uint32_t offset,
+                uint32_t *value);
+  int (*write32)(void *context, unsigned int window, uint32_t offset,
+                 uint32_t value);
+  void (*barrier)(void *context);
+  void *context;
+};
+
+struct bcm2711_hdmi_phy_session_s
+{
+  struct bcm2711_hdmi_phy_session_s *identity;
+  struct bcm2711_hdmi_phy_ops_s ops;
+  uint32_t saved[BCM2711_HDMI_PHY_REG_COUNT];
+  unsigned int port;
+  int last_error;
+  bool ready;
+  bool snapshot_valid;
+  bool applied;
+  bool fault;
+};
+
+/* No MMIO is performed during initialization. */
+int bcm2711_hdmi_phy_session_initialize(
+  struct bcm2711_hdmi_phy_session_s *session,
+  const struct bcm2711_hdmi_phy_ops_s *ops, unsigned int port);
+
+/* Snapshot the complete VC5 PHY/RM register set, program the upstream
+ * vc5_hdmi_phy_init sequence for the requested TMDS rate and verify every
+ * persistent write by readback. Failure retains FAULT for recovery_close. */
+int bcm2711_hdmi_phy_session_apply(
+  struct bcm2711_hdmi_phy_session_s *session, uint32_t tmds_hz);
+
+/* Quarantine TX/PLL, restore the exact snapshot and verify every write. */
+int bcm2711_hdmi_phy_session_stop(
+  struct bcm2711_hdmi_phy_session_s *session);
+int bcm2711_hdmi_phy_session_recover_close(
+  struct bcm2711_hdmi_phy_session_s *session);
+int bcm2711_hdmi_phy_session_uninitialize(
+  struct bcm2711_hdmi_phy_session_s *session);

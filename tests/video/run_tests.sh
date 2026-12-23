@@ -415,7 +415,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_raspi4b_hdmi.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" \
-  "${root}/drivers/gpu/bcm2711_hdmi_timing.c" -o "${raspi4b_hdmi_binary}"
+  "${root}/drivers/gpu/bcm2711_hdmi_timing.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_phy.c" -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
@@ -2248,6 +2249,7 @@ for name, (old, new) in raspi4b_hdmi_mutations.items():
             str(root / 'tests/video/test_raspi4b_hdmi.c'), str(mutated),
             str(root / 'drivers/gpu/bcm2711_hdmi.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_timing.c'),
+            str(root / 'drivers/gpu/bcm2711_hdmi_phy.c'),
             '-o', str(binary),
         ],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -2864,6 +2866,79 @@ for name, (old, new) in hdmi_phy_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI PHY mutation was not rejected: {name}')
 print(f'HDMI PHY reverse controls rejected: {len(hdmi_phy_mutations)}')
+
+
+hdmi_phy_session_mutations = {
+    'skip-hdmi-phy-snapshot': (
+        '  session->snapshot_valid = true;',
+        '  session->snapshot_valid = false;',
+    ),
+    'skip-hdmi-phy-write-readback': (
+        '      ret = phy_register_read(session, index, &actual);',
+        '      actual = value;',
+    ),
+    'skip-hdmi-phy-reset-sequence': (
+        '  ret = phy_register_write(session, BCM2711_HDMI_PHY_REG_RESET,\n'
+        '                           PHY_RESET_TX_ALL);',
+        '  ret = 0;',
+    ),
+    'skip-hdmi-phy-lane-map': (
+        '      ret = phy_register_write(session, BCM2711_HDMI_PHY_REG_CHANNEL_SWAP,\n'
+        '                               value);',
+        '      ret = 0;',
+    ),
+    'skip-hdmi-phy-restore-reset': (
+        '  return phy_register_write_verify(session, BCM2711_HDMI_PHY_REG_RESET,\n'
+        '                                   session->saved[BCM2711_HDMI_PHY_REG_RESET]);',
+        '  return 0;',
+    ),
+    'ignore-hdmi-phy-interrupt-context': (
+        '  if (up_interrupt_context())\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }\n'
+        '  if (session->fault || session->applied)\n'
+        '    {\n'
+        '      return session->fault ? -EUCLEAN : -EBUSY;\n'
+        '    }\n'
+        '  ret = bcm2711_hdmi_phy_plan(session->port, tmds_hz, &plan);',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }\n'
+        '  if (session->fault || session->applied)\n'
+        '    {\n'
+        '      return session->fault ? -EUCLEAN : -EBUSY;\n'
+        '    }\n'
+        '  ret = bcm2711_hdmi_phy_plan(session->port, tmds_hz, &plan);',
+    ),
+}
+for name, (old, new) in hdmi_phy_session_mutations.items():
+    if hdmi_phy_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI PHY session mutation anchor: {name}')
+    mutated = out / f'hdmi-phy-session-{name}.c'
+    binary = out / f'hdmi-phy-session-{name}'
+    mutated.write_text(hdmi_phy_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_phy.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI PHY session mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI PHY session mutation was not rejected: {name}')
+print(f'HDMI PHY session reverse controls rejected: {len(hdmi_phy_session_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

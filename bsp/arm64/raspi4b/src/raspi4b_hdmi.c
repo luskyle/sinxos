@@ -28,6 +28,37 @@ static bool hdmi_session_valid(const struct raspi4b_hdmi_s *session)
          session->controller.ready;
 }
 
+static bool hdmi_phy_offset_allowed(uint32_t offset)
+{
+  switch (offset)
+    {
+      case 0x000u:
+      case 0x004u:
+      case 0x008u:
+      case 0x00cu:
+      case 0x010u:
+      case 0x014u:
+      case 0x01cu:
+      case 0x020u:
+      case 0x028u:
+      case 0x034u:
+      case 0x044u:
+      case 0x04cu:
+      case 0x050u:
+      case 0x054u:
+      case 0x05cu:
+        return true;
+
+      default:
+        return false;
+    }
+}
+
+static bool hdmi_rm_offset_allowed(uint32_t offset)
+{
+  return offset == 0x000u || offset == 0x018u || offset == 0x01cu;
+}
+
 static int hdmi_native_read32(void *context, unsigned int window,
                               uintptr_t base, uint32_t offset, uint32_t *value)
 {
@@ -40,6 +71,8 @@ static int hdmi_native_read32(void *context, unsigned int window,
   allowed = allowed ||
     (window == BCM2711_HDMI_WINDOW_HD && offset == HDMI_DVP_CTL) ||
     (window == BCM2711_HDMI_WINDOW_DVP && offset == HDMI_CLOCK_STOP) ||
+    (window == BCM2711_HDMI_WINDOW_PHY && hdmi_phy_offset_allowed(offset)) ||
+    (window == BCM2711_HDMI_WINDOW_RM && hdmi_rm_offset_allowed(offset)) ||
     (window == BCM2711_HDMI_WINDOW_HD &&
      (offset == BCM2711_HDMI_TIMING_SCHEDULER ||
       offset == BCM2711_HDMI_TIMING_HORZA ||
@@ -68,7 +101,11 @@ static int hdmi_native_write32(void *context, unsigned int window,
                                uint32_t value)
 {
   struct raspi4b_hdmi_s *session = context;
-  bool allowed = (window == BCM2711_HDMI_WINDOW_HD &&
+  bool allowed = (window == BCM2711_HDMI_WINDOW_PHY &&
+                  hdmi_phy_offset_allowed(offset)) ||
+                 (window == BCM2711_HDMI_WINDOW_RM &&
+                  hdmi_rm_offset_allowed(offset)) ||
+                 (window == BCM2711_HDMI_WINDOW_HD &&
                   (offset == HDMI_DVP_CTL ||
                    offset == BCM2711_HDMI_TIMING_SCHEDULER ||
                    offset == BCM2711_HDMI_TIMING_HORZA ||
@@ -123,6 +160,35 @@ static int hdmi_timing_write(void *context, uint32_t offset, uint32_t value)
 }
 
 static void hdmi_timing_barrier(void *context)
+{
+  hdmi_native_barrier(context);
+}
+
+static int hdmi_phy_read(void *context, unsigned int window,
+                         uint32_t offset, uint32_t *value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  unsigned int legacy = window == BCM2711_HDMI_PHY_WINDOW_PHY ?
+                        BCM2711_HDMI_WINDOW_PHY :
+                        BCM2711_HDMI_WINDOW_RM;
+
+  return hdmi_native_read32(session, legacy, session->base[legacy], offset,
+                            value);
+}
+
+static int hdmi_phy_write(void *context, unsigned int window,
+                          uint32_t offset, uint32_t value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  unsigned int legacy = window == BCM2711_HDMI_PHY_WINDOW_PHY ?
+                        BCM2711_HDMI_WINDOW_PHY :
+                        BCM2711_HDMI_WINDOW_RM;
+
+  return hdmi_native_write32(session, legacy, session->base[legacy], offset,
+                             value);
+}
+
+static void hdmi_phy_barrier(void *context)
 {
   hdmi_native_barrier(context);
 }
@@ -190,6 +256,16 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
     ret = bcm2711_hdmi_timing_session_initialize(&session->timing,
                                                  &timing_ops, port);
   }
+  if (ret == 0)
+    {
+      struct bcm2711_hdmi_phy_ops_s phy_ops =
+      {
+        hdmi_phy_read, hdmi_phy_write, hdmi_phy_barrier, session
+      };
+
+      ret = bcm2711_hdmi_phy_session_initialize(&session->phy, &phy_ops,
+                                                port);
+    }
     }
   if (ret < 0)
     {
@@ -449,6 +525,10 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
     {
       ret = bcm2711_hdmi_timing_session_recover_close(&session->timing);
     }
+  if (ret == 0 && session->phy.fault)
+    {
+      ret = bcm2711_hdmi_phy_session_recover_close(&session->phy);
+    }
   if (ret == 0)
     {
       ret = hdmi_clock_close(session);
@@ -551,6 +631,79 @@ int raspi4b_hdmi_restore_timing(struct raspi4b_hdmi_s *session)
   if (restore_error == 0)
     {
       restore_error = bcm2711_hdmi_timing_session_stop(&session->timing);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (restore_error < 0)
+    {
+      return hdmi_fault(session, restore_error);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_apply_phy(struct raspi4b_hdmi_s *session,
+                           uint32_t tmds_hz)
+{
+  int apply_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  apply_error = hdmi_clock_open(session);
+  if (apply_error == 0)
+    {
+      apply_error = bcm2711_hdmi_phy_session_apply(&session->phy, tmds_hz);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (apply_error < 0)
+    {
+      return hdmi_fault(session, apply_error);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_restore_phy(struct raspi4b_hdmi_s *session)
+{
+  int restore_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  restore_error = hdmi_clock_open(session);
+  if (restore_error == 0)
+    {
+      restore_error = bcm2711_hdmi_phy_session_stop(&session->phy);
     }
   cleanup = hdmi_clock_close(session);
   if (cleanup < 0)

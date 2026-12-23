@@ -21,6 +21,9 @@ static uint32_t g_clock_maximum;
 static uint32_t g_hd_control;
 static uint32_t g_clock_stop;
 static uint32_t g_timing_regs[8];
+static uint32_t g_phy_regs[15];
+static uint32_t g_rm_regs[3];
+static unsigned int g_phy_writes;
 static bool g_fail_timing_read;
 static bool g_enabled;
 static bool g_interrupt;
@@ -69,7 +72,25 @@ uint32_t getreg32(unsigned long address)
          address == hd + 0xe0u || address == hd + 0xe4u ||
          address == hd + 0xe8u || address == hd + 0xecu ||
          address == hd + 0xf0u || address == hd + 0xf4u ||
-         address == hd + 0xf8u || address == hd + 0x100u);
+         address == hd + 0xf8u || address == hd + 0x100u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x4u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x8u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0xcu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x10u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x14u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x1cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x20u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x28u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x34u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x44u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x4cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x50u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x54u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x5cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu);
   g_reads++;
   if (g_fail_read)
     {
@@ -100,6 +121,43 @@ uint32_t getreg32(unsigned long address)
     {
       return g_timing_regs[7];
     }
+  if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base &&
+      address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x60u)
+    {
+      uint32_t off = address -
+        g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base;
+      switch (off)
+        {
+          case 0x00u: return g_phy_regs[0];
+          case 0x04u: return g_phy_regs[1];
+          case 0x08u: return g_phy_regs[2];
+          case 0x0cu: return g_phy_regs[3];
+          case 0x10u: return g_phy_regs[4];
+          case 0x14u: return g_phy_regs[5];
+          case 0x1cu: return g_phy_regs[6];
+          case 0x20u: return g_phy_regs[7];
+          case 0x28u: return g_phy_regs[8];
+          case 0x34u: return g_phy_regs[9];
+          case 0x44u: return g_phy_regs[10];
+          case 0x4cu: return g_phy_regs[11];
+          case 0x50u: return g_phy_regs[12];
+          case 0x54u: return g_phy_regs[13];
+          case 0x5cu: return g_phy_regs[14];
+          default: break;
+        }
+    }
+  if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base)
+    {
+      return g_rm_regs[0];
+    }
+  if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u)
+    {
+      return g_rm_regs[1];
+    }
+  if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu)
+    {
+      return g_rm_regs[2];
+    }
   event(EV_READ_HPD);
   return g_hotplug;
 }
@@ -113,7 +171,25 @@ void putreg32(uint32_t value, unsigned long address)
          address == hd + 0xe0u || address == hd + 0xe4u ||
          address == hd + 0xe8u || address == hd + 0xecu ||
          address == hd + 0xf0u || address == hd + 0xf4u ||
-         address == hd + 0xf8u || address == hd + 0x100u);
+         address == hd + 0xf8u || address == hd + 0x100u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x4u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x8u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0xcu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x10u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x14u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x1cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x20u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x28u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x34u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x44u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x4cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x50u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x54u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x5cu ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu);
   g_writes++;
   if (g_fail_put_at != 0u && g_writes == g_fail_put_at)
     {
@@ -130,6 +206,44 @@ void putreg32(uint32_t value, unsigned long address)
   else if (address == hd + 0x100u)
     {
       g_timing_regs[7] = value;
+    }
+  else if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base &&
+           address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x60u)
+    {
+      uint32_t off = address -
+        g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base;
+      g_phy_writes++;
+      switch (off)
+        {
+          case 0x00u: g_phy_regs[0] = value; break;
+          case 0x04u: g_phy_regs[1] = value; break;
+          case 0x08u: g_phy_regs[2] = value; break;
+          case 0x0cu: g_phy_regs[3] = value; break;
+          case 0x10u: g_phy_regs[4] = value; break;
+          case 0x14u: g_phy_regs[5] = value; break;
+          case 0x1cu: g_phy_regs[6] = value; break;
+          case 0x20u: g_phy_regs[7] = value; break;
+          case 0x28u: g_phy_regs[8] = value; break;
+          case 0x34u: g_phy_regs[9] = value; break;
+          case 0x44u: g_phy_regs[10] = value; break;
+          case 0x4cu: g_phy_regs[11] = value; break;
+          case 0x50u: g_phy_regs[12] = value; break;
+          case 0x54u: g_phy_regs[13] = value; break;
+          case 0x5cu: g_phy_regs[14] = value; break;
+          default: break;
+        }
+    }
+  else if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base)
+    {
+      g_rm_regs[0] = value;
+    }
+  else if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u)
+    {
+      g_rm_regs[1] = value;
+    }
+  else if (address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu)
+    {
+      g_rm_regs[2] = value;
     }
   else
     {
@@ -293,6 +407,9 @@ static void reset_model(void)
   g_hd_control = UINT32_C(0xdeadbeef);
   g_clock_stop = 4u;
   memset(g_timing_regs, 0, sizeof(g_timing_regs));
+  memset(g_phy_regs, 0, sizeof(g_phy_regs));
+  memset(g_rm_regs, 0, sizeof(g_rm_regs));
+  g_phy_writes = 0u;
   g_enabled = false;
   g_interrupt = false;
   g_fail_init = false;
@@ -539,6 +656,32 @@ static void test_timing_apply_and_restore(void)
   assert(raspi4b_hdmi_close(&session) == 0);
 }
 
+static void test_phy_apply_and_restore(void)
+{
+  struct raspi4b_hdmi_s session;
+  uint32_t phy = g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base;
+  uint32_t rm = g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base;
+
+  reset_model();
+  bind_ok(&session);
+  g_phy_regs[0] = 0x10u;
+  g_phy_regs[14] = 0x100u;
+  g_rm_regs[0] = 0x200u;
+  (void)phy;
+  (void)rm;
+  assert(raspi4b_hdmi_apply_phy(&session, 25000000u) == 0);
+  assert(g_events[g_event_count - 1u] == EV_CLOCK_RESTORE);
+  assert(g_phy_writes > 0u);
+  assert(g_phy_regs[0] == 0x30u);
+  assert(g_rm_regs[2] == (session.phy.saved[BCM2711_HDMI_PHY_REG_RM_FORMAT] |
+                          (UINT32_C(2) << 24)));
+  assert(!session.clock_acquired && !session.fault);
+  assert(raspi4b_hdmi_restore_phy(&session) == 0);
+  assert(g_phy_regs[0] == 0x10u && g_phy_regs[14] == 0x100u &&
+         g_rm_regs[0] == 0x200u);
+  assert(raspi4b_hdmi_close(&session) == 0);
+}
+
 static void test_clock_plan_preflight(void)
 {
   struct bcm2711_hdmi_clock_plan_s plan;
@@ -571,6 +714,7 @@ int main(void)
   test_interrupt_rejection();
   test_reset_and_recovery();
   test_timing_apply_and_restore();
+  test_phy_apply_and_restore();
   test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;
