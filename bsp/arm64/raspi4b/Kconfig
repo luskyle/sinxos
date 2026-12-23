@@ -1328,6 +1328,19 @@ config RASPI4B_I2S_AUDIO_BOOT
 	  retains state for reboot recovery; registration is not hardware audio
 	  acceptance.
 
+config RASPI4B_I2S_CLI
+	bool "Expose an explicit Raspberry Pi 4B I2S FIFO shell command"
+	depends on RASPI4B_I2S_AUDIO_DEV
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'i2s status|open|format|restore|write|read|close|recover'.
+	  open selects the explicit oscillator source and opens /dev/i2s0 without
+	  configuring PCM. format validates 8..384 kHz, 16/24/32 bits, TX/RX and
+	  a bounded timeout; raw data transfers require 4-byte FIFO-word
+	  multiples up to 256 bytes. No data is replayed and no boot stream access
+	  is performed.
+
 config RASPI4B_BT_RESOURCES
 	bool "Validate Raspberry Pi 4B Bluetooth AUX UART DTB resources"
 	depends on DEVICE_TREE && LIBC_FDT

@@ -94,6 +94,13 @@ configured/fault。它不注册板级节点、不实现ALSA/mixing/DMA/异步缓
 也不证明实际音频设备。12份反向控制、主机fops模型及ARM64真实库/普通镜像/
 强制二API ELF通过；证据`/tmp/sinxos-i2s-dev-manifest-20261221.json`。
 
+`RASPI4B_I2S_CLI`默认关闭，注册`i2s
+status|open|format|restore|write|read|close|recover`。`open`只选择source
+1/6并打开`/dev/i2s0`；`format`显式设置8..384kHz、16/24/32位、TX/RX和
+1..1000000us超时。原始读写必须为4字节FIFO字对齐且不超过256字节，每次只发起
+一次传输；失败不重放，只允许通过`restore`或`recover`恢复。启动时不配置或
+访问流。
+
 板级默认关闭的`RASPI4B_I2S_AUDIO_DEV`把唯一发现的I²S device注册为
 `/dev/i2s0`字符流。configure/write/read/restore转发真实设备；字符层fault的
 recover先执行设备recover_close，再从保存的source重新initialize_board，只有
@@ -115,3 +122,5 @@ frame-packed FIFO字写入4800帧方波（100帧半周期）、restore并close�
 成功打印`I2STEST DONE frames=4800 writes=150 restored=1 visual=unverified`；
 任一步失败尝试recover_close，保留静态设备并打印FAIL/reboot-required。它实际
 启用PCM时钟和I²S输出，必须经过接线/电气审核，且没有接收器验证。
+
+I²S显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_I2S_CLI`与`--i2s-cli`专用构建。`i2s status|open|format|restore|write|read|close|recover`显式选择xosc/DSI时钟源并打开`/dev/i2s0`，`format`校验采样率8000..384000Hz、16/24/32位、TX/RX方向及1..1000000us超时；读写各执行一次4字节FIFO字对齐、最多256字节的原始传输，失败不重放并通过`restore`/`recover`显式恢复，启动不配置或访问流。完整I²S回归（新增shell单元及7项反向控制，原有核心、时钟适配、资源、总线、字符层、音频包装及tone测试）、配置隔离、清洁`--i2s-cli`866步和默认844步ARM64构建、启用镜像含i2s命令与音频入口、默认镜像无相关符号且不启用启动注册通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2s-cli-20261224-arm64`。尚无真实BCM/I²S排针电平、PCM时钟精度、FIFO欠载/溢出、DMA音频、外接编解码器/接收端、热插拔或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

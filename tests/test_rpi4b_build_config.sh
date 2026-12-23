@@ -1795,6 +1795,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_CAMERA_CAPTURE_SERVICE=y' \
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --i2s-cli \
+  >"${TMP_DIR}/i2s-cli.log" 2>&1
+i2s_cli_config="${TEST_ROOT}/_build/raspi4b-cli-i2s-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_DEV=y' "${i2s_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_I2S_CLI=y' "${i2s_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_BOOT=y' "${i2s_cli_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --i2s-cli \
+     >"${TMP_DIR}/i2s-cli-qemu.log" 2>&1; then
+  printf 'I2S CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --spi-cli \
   >"${TMP_DIR}/spi-cli.log" 2>&1
 spi_cli_config="${TEST_ROOT}/_build/raspi4b-cli-spi-cli/seen.config"
