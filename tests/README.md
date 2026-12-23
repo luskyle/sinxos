@@ -4426,3 +4426,9 @@ BCM2711 HDMI观察核心回归（2026-12-23）：`test_hdmi_core.c`验证十窗�
 错误原子失败，以及重复初始化与注销；4份源码反向控制全部拒绝。完整video
 回归、Clean `--hdmi-core` ARM64 845步、强制3 API ELF零未解析和默认镜像隔离
 通过；尚无真机HPD/修订读取或HDMI输出，`hardware_verified=false`。
+
+Pi 4B HDMI显式时钟观察回归（2026-12-23）：`test_raspi4b_hdmi.c`验证十窗口
+绑定、原生两偏移白名单、clock13 init/acquire/enable/get-rate/MMIO/restore顺序、
+零频率不触MMIO、原启停状态恢复、读写/时钟失败及恢复重试；6份反向控制全部
+拒绝。完整video回归、Clean `--hdmi-observe` ARM64 857步及强制9 API ELF通过；
+尚无真机HDMI读取或显示输出，`hardware_verified=false`。

@@ -676,3 +676,9 @@ HDMI观察核心阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI`，�
 发布状态，connected仅取上游bit0。4份反向控制、完整video回归、Clean ARM64
 845步、强制3 API ELF和默认镜像隔离通过。尚无DVP reset/时钟所有权、PHY、
 L2 IRQ、HPD/DDC或真机读取，`hardware_verified=false`。
+
+HDMI显式观察阶段（2026-12-23）：新增`RASPI4B_HDMI_OBSERVE`，只允许HDMI
+窗口0x000/0x1a8两个读偏移。observe持有clock13状态会话，先开启并确认频率非零
+再读修订/HPD，随后恢复原状态；失败不会留下静默栈会话，恢复失败可显式重试。
+6份反向控制、完整video回归、Clean ARM64 857步及强制9 API ELF通过。尚无
+DVP reset/PHY/L2 IRQ/DDC或真机读取，`hardware_verified=false`。

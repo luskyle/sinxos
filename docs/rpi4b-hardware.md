@@ -11107,3 +11107,12 @@ PHY初始化、中断、DDC、EDID或音频。4份反向控制、完整video回�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
 尚无真机HDMI读取、显示时序或物理像素，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+2026-12-23 Pi 4B HDMI显式观察会话：新增`RASPI4B_HDMI_OBSERVE`，只开放
+HDMI_CORE_REV(+0x000)和HDMI_HOTPLUG(+0x1a8)读取。observe使用firmware
+clock13状态会话，独立快照/开启/恢复原状态；只有时钟已开启且配置频率非零
+才允许MMIO。任一时钟或读取失败都会恢复时钟，不把未完成所有权留在栈上；
+恢复失败进入FAULT并由recover_close重试。6份源码反向控制、完整video回归、
+Clean `--hdmi-observe` ARM64 857步及强制9 API ELF零未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-observe-20261223-arm64`。
+尚无DVP reset/clock14/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。

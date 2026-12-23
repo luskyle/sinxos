@@ -918,3 +918,4 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 | PIPE-005 | A/H | VEC管线接入PV3 VFP_START和独占GIC IRQ138：链路完全活动后才能arm，pending阻止disarm，stop先关GIC/恢复INTEN/detach，故障先解除VSync再按VEC→PV3→HVS资源清理。18份组合反向控制、完整video回归、Clean ARM64 875步及强制28API ELF通过；尚无真实GIC/波形、page flip或真机验收，`hardware_verified=false`。 |
 | HDMI-001 | A/H | 新增RASPI4B_HDMI_RESOURCES只读校验HDMI0/HDMI1各十个窗口、DVP时钟/reset、firmware clocks13/14、27MHz、L2六中断、DDC及音频DMA；24场景含真实disabled DTB，6份反向控制、完整video回归、Clean ARM64 845步通过；尚无HDMI控制器或真机输出验收，`hardware_verified=false`。 |
 | HDMI-002 | A/H | 新增BCM2711_HDMI只读观察核心：绑定HDMI0/1十窗口，读取CORE_REV与HOTPLUG，拒绝全1/正负错误并原子发布修订/原始hotplug/bit0连接；4份反向控制、完整video回归、Clean ARM64 845步和强制3API ELF通过；尚无DVP/时钟/PHY/IRQ或真机读取，`hardware_verified=false`。 |
+| HDMI-003 | A/H | 新增RASPI4B_HDMI_OBSERVE：十窗口绑定、两偏移MMIO白名单、clock13独占开启/非零频率门禁/读数/原状态恢复，故障保留时钟所有权并支持recover重试；6份反向控制、完整video回归、Clean ARM64 857步及强制9API ELF通过；尚无DVP/PHY/IRQ/DDC或真机读取，`hardware_verified=false`。 |

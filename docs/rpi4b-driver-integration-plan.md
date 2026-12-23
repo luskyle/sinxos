@@ -3707,3 +3707,11 @@ HDMI0/1窗口并只读`HDMI_CORE_REV`/`HDMI_HOTPLUG`；拒绝全1或错误读且
 ARM64 845步及强制3 API ELF通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
 尚无时钟/复位/PHY/L2 IRQ/HPD/DDC/音频或真机验收，`hardware_verified=false`。
+
+2026-12-23 Pi 4B HDMI显式观察：新增`RASPI4B_HDMI_OBSERVE`，把HDMI0/1
+十窗口与firmware HSM clock13状态会话结合；开启clock13并确认配置频率非零后才
+读取CORE_REV/HOTPLUG，完成后恢复原时钟状态。恢复失败保留所有权供下一调用
+重试。6份反向控制、完整video回归、Clean `--hdmi-observe` ARM64 857步及
+强制9 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-observe-20261223-arm64`。
+尚无DVP复位/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。

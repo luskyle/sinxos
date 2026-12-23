@@ -566,3 +566,8 @@ L2中断、时钟/reset、DDC和音频DMA；24场景、6反向控制、Clean ARM
 HDMI观察核心补充（2026-12-23）：新增`BCM2711_HDMI`只读修订/HPD核心，4份
 反向控制、完整video回归、Clean ARM64 845步及强制3 API ELF通过。尚无
 DVP/时钟/复位/PHY/L2 IRQ或真机HPD读取，全部20类硬件保持`hardware_verified=false`。
+
+HDMI显式时钟观察补充（2026-12-23）：`RASPI4B_HDMI_OBSERVE`以独占clock13
+保护两偏移只读，零频率不触MMIO并可恢复；6份反向控制、完整video回归、Clean
+ARM64 857步及强制9 API ELF通过。尚无DVP/PHY/IRQ/DDC或真机验收，全部20类
+硬件保持`hardware_verified=false`。

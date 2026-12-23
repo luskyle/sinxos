@@ -574,3 +574,14 @@ MMIO写入。observe读取HDMI窗口`HDMI_CORE_REV`(+0x000)和`HDMI_HOTPLUG`(+0x
 默认镜像隔离通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
 尚无真机HPD/修订读取，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## Pi 4B HDMI 显式时钟观察
+
+默认关闭的`RASPI4B_HDMI_OBSERVE`把十窗口资源与`BCM2711_HDMI`绑定到firmware
+HSM clock13显式会话。每次observe先申请并开启clock13、读取配置频率并要求非零，
+随后只读CORE_REV/HOTPLUG，最后恢复并释放原时钟状态；零频率不会触碰MMIO。时钟
+恢复失败保留所有权进入FAULT，recover_close只恢复原状态。6份板级源码反向控制
+全部拒绝，完整video回归、Clean `--hdmi-observe` ARM64 857步及强制9 API ELF
+零未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-observe-20261223-arm64`。
+尚无DVP reset、clock14/27MHz、PHY、L2 IRQ、DDC或真机读取，`hardware_verified=false`。
