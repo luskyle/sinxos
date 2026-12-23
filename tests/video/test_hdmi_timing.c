@@ -110,12 +110,166 @@ static void field_limits_and_rejection(void)
   assert(bcm2711_hdmi_timing_plan(0u, &timing, &plan) == -ERANGE);
 }
 
+
+static const uint32_t timing_offsets[8] =
+{
+  BCM2711_HDMI_TIMING_SCHEDULER, BCM2711_HDMI_TIMING_HORZA,
+  BCM2711_HDMI_TIMING_HORZB, BCM2711_HDMI_TIMING_VERTA0,
+  BCM2711_HDMI_TIMING_VERTB0, BCM2711_HDMI_TIMING_VERTA1,
+  BCM2711_HDMI_TIMING_VERTB1, BCM2711_HDMI_TIMING_MISC
+};
+
+struct timing_model_s
+{
+  uint32_t regs[8];
+  unsigned int reads;
+  unsigned int writes;
+  bool fail_write;
+  bool fail_read;
+  bool corrupt_readback;
+};
+
+static struct timing_model_s g_timing;
+
+static int timing_read_mock(void *context, uint32_t offset, uint32_t *value)
+{
+  unsigned int index;
+
+  assert(context == &g_timing);
+  for (index = 0; index < 8u; index++)
+    {
+      if (offset == timing_offsets[index])
+        {
+          break;
+        }
+    }
+  assert(index < 8u);
+  g_timing.reads++;
+  if (g_timing.fail_read)
+    {
+      return -EIO;
+    }
+  *value = g_timing.regs[index];
+  return 0;
+}
+
+static int timing_write_mock(void *context, uint32_t offset, uint32_t value)
+{
+  unsigned int index;
+
+  assert(context == &g_timing);
+  for (index = 0; index < 8u; index++)
+    {
+      if (offset == timing_offsets[index])
+        {
+          break;
+        }
+    }
+  assert(index < 8u);
+  g_timing.writes++;
+  if (g_timing.fail_write)
+    {
+      return -EIO;
+    }
+  g_timing.regs[index] = g_timing.corrupt_readback ?
+                         value ^ 1u : value;
+  return 0;
+}
+
+static void timing_barrier_mock(void *context)
+{
+  assert(context == &g_timing);
+}
+
+static const struct bcm2711_hdmi_timing_ops_s g_timing_ops =
+{
+  timing_read_mock, timing_write_mock, timing_barrier_mock, &g_timing
+};
+
+static void timing_session_normal(void)
+{
+  struct bcm2711_hdmi_timing_session_s session;
+  struct bcm2711_hdmi_timing_s timing =
+  {
+    640u, 656u, 752u, 800u,
+    480u, 490u, 492u, 525u,
+    false, false, false, false
+  };
+  unsigned int index;
+  unsigned int base;
+
+  memset(&g_timing, 0, sizeof(g_timing));
+  for (index = 0; index < 8u; index++)
+    {
+      base = index == 0u ? 0x10u : index == 7u ? 0xa5u : index * 0x1111u;
+      g_timing.regs[index] = base;
+    }
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_hdmi_timing_session_initialize(&session, &g_timing_ops,
+                                                0u) == 0);
+  assert(bcm2711_hdmi_timing_session_apply(&session, &timing) == 0);
+  assert(g_timing.regs[0] == (0x10u | 0x8021u));
+  assert(g_timing.regs[7] == 0xa0u);
+  assert(g_timing.regs[1] == UINT32_C(0x00100280));
+  assert(g_timing.regs[2] == UINT32_C(0x00300060));
+  assert(g_timing.regs[3] == UINT32_C(0x020a01e0));
+  assert(g_timing.regs[4] == UINT32_C(0x01900021));
+  assert(g_timing.regs[5] == UINT32_C(0x020a01e0));
+  assert(g_timing.regs[6] == UINT32_C(0x01900021));
+  assert(g_timing.regs[7] == 0xa0u);
+  assert(bcm2711_hdmi_timing_session_stop(&session) == 0);
+  for (index = 0; index < 8u; index++)
+    {
+      base = index == 0u ? 0x10u : index == 7u ? 0xa5u : index * 0x1111u;
+      assert(g_timing.regs[index] == base);
+    }
+  assert(bcm2711_hdmi_timing_session_uninitialize(&session) == 0);
+}
+
+static void timing_session_failure(void)
+{
+  struct bcm2711_hdmi_timing_session_s session;
+  struct bcm2711_hdmi_timing_s timing =
+  {
+    640u, 656u, 752u, 800u,
+    480u, 490u, 492u, 525u,
+    false, false, false, false
+  };
+
+  memset(&g_timing, 0, sizeof(g_timing));
+  g_timing.regs[0] = 0x10u;
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_hdmi_timing_session_initialize(&session, &g_timing_ops,
+                                                0u) == 0);
+  g_timing.fail_read = true;
+  assert(bcm2711_hdmi_timing_session_apply(&session, &timing) == -EIO);
+  assert(session.fault && !session.snapshot_valid);
+  g_timing.fail_read = false;
+  unsigned int writes_before = g_timing.writes;
+  assert(bcm2711_hdmi_timing_session_recover_close(&session) == 0);
+  assert(g_timing.writes == writes_before && !session.fault);
+  assert(bcm2711_hdmi_timing_session_uninitialize(&session) == 0);
+
+  memset(&g_timing, 0, sizeof(g_timing));
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_hdmi_timing_session_initialize(&session, &g_timing_ops,
+                                                0u) == 0);
+  g_timing.fail_write = true;
+  assert(bcm2711_hdmi_timing_session_apply(&session, &timing) == -EIO);
+  g_timing.fail_write = false;
+  assert(session.fault && session.snapshot_valid);
+  assert(bcm2711_hdmi_timing_session_recover_close(&session) == 0);
+  assert(bcm2711_hdmi_timing_session_uninitialize(&session) == 0);
+}
+
 int main(void)
 {
   standard_640x480();
   polarity_double_and_interlace();
   interlaced_odd_back_porch();
   field_limits_and_rejection();
+  timing_session_normal();
+  timing_session_failure();
   puts("BCM2711 HDMI timing plan tests passed.");
   return 0;
 }

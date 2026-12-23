@@ -4504,3 +4504,14 @@ VERTA0/1、VERTB0/1、MISC_CONTROL、VID_CTL和调度器位。规划器严格校
 证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-20261223-arm64`。
 尚无HDMI寄存器写入、PHY、调度器激活、PixelValve/HVS组合、DDC/EDID模式选择、
 音频、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI时序写入会话阶段（2026-12-23）：`BCM2711_HDMI_TIMING`新增寄存器会话，在
+clock13所有权下快照HD窗口的scheduler/HORZ/VERT/MISC八个寄存器，按VC5规划
+写入并在每次持久写后barrier/回读。stop恢复全部快照；快照不完整时recover只
+清理会话，不重放不可靠寄存器值。板级`raspi4b_hdmi_apply_timing`和
+`raspi4b_hdmi_restore_timing`复用clock13及DVP安全停流。4份会话反向控制、完整
+video回归、Clean `--hdmi-observe` ARM64 858步、强制7符号ELF零未解析及默认镜像
+隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-session-20261223-arm64`。
+尚无调度器激活、PHY、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机
+显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

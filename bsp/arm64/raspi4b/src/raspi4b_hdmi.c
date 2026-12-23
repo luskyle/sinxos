@@ -10,6 +10,8 @@
 #include "sinxos/libs/fdt.h"
 #include "sinxos/string.h"
 
+#include "drivers/gpu/bcm2711_hdmi_timing.h"
+
 #include "raspi4b_clock.h"
 #include "raspi4b_hdmi.h"
 
@@ -37,7 +39,16 @@ static int hdmi_native_read32(void *context, unsigned int window,
 
   allowed = allowed ||
     (window == BCM2711_HDMI_WINDOW_HD && offset == HDMI_DVP_CTL) ||
-    (window == BCM2711_HDMI_WINDOW_DVP && offset == HDMI_CLOCK_STOP);
+    (window == BCM2711_HDMI_WINDOW_DVP && offset == HDMI_CLOCK_STOP) ||
+    (window == BCM2711_HDMI_WINDOW_HD &&
+     (offset == BCM2711_HDMI_TIMING_SCHEDULER ||
+      offset == BCM2711_HDMI_TIMING_HORZA ||
+      offset == BCM2711_HDMI_TIMING_HORZB ||
+      offset == BCM2711_HDMI_TIMING_VERTA0 ||
+      offset == BCM2711_HDMI_TIMING_VERTB0 ||
+      offset == BCM2711_HDMI_TIMING_VERTA1 ||
+      offset == BCM2711_HDMI_TIMING_VERTB1 ||
+      offset == BCM2711_HDMI_TIMING_MISC));
   if (!hdmi_session_valid(session) || !allowed ||
       base != session->base[window] || value == NULL)
     {
@@ -58,7 +69,15 @@ static int hdmi_native_write32(void *context, unsigned int window,
 {
   struct raspi4b_hdmi_s *session = context;
   bool allowed = (window == BCM2711_HDMI_WINDOW_HD &&
-                  offset == HDMI_DVP_CTL) ||
+                  (offset == HDMI_DVP_CTL ||
+                   offset == BCM2711_HDMI_TIMING_SCHEDULER ||
+                   offset == BCM2711_HDMI_TIMING_HORZA ||
+                   offset == BCM2711_HDMI_TIMING_HORZB ||
+                   offset == BCM2711_HDMI_TIMING_VERTA0 ||
+                   offset == BCM2711_HDMI_TIMING_VERTB0 ||
+                   offset == BCM2711_HDMI_TIMING_VERTA1 ||
+                   offset == BCM2711_HDMI_TIMING_VERTB1 ||
+                   offset == BCM2711_HDMI_TIMING_MISC)) ||
                  (window == BCM2711_HDMI_WINDOW_DVP &&
                   offset == HDMI_CLOCK_STOP);
 
@@ -84,6 +103,29 @@ static const struct bcm2711_hdmi_ops_s g_hdmi_native_ops =
   .barrier = hdmi_native_barrier,
   .context = NULL
 };
+
+static int hdmi_timing_read(void *context, uint32_t offset, uint32_t *value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  uintptr_t base = session->base[BCM2711_HDMI_WINDOW_HD];
+
+  return hdmi_native_read32(session, BCM2711_HDMI_WINDOW_HD, base, offset,
+                            value);
+}
+
+static int hdmi_timing_write(void *context, uint32_t offset, uint32_t value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  uintptr_t base = session->base[BCM2711_HDMI_WINDOW_HD];
+
+  return hdmi_native_write32(session, BCM2711_HDMI_WINDOW_HD, base, offset,
+                             value);
+}
+
+static void hdmi_timing_barrier(void *context)
+{
+  hdmi_native_barrier(context);
+}
 
 static int hdmi_fault(struct raspi4b_hdmi_s *session, int error)
 {
@@ -137,6 +179,18 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
   ops.context = session;
   ret = bcm2711_hdmi_initialize(&session->controller, &ops, port,
                                 session->base, session->size);
+  if (ret == 0)
+    {
+      {
+    struct bcm2711_hdmi_timing_ops_s timing_ops =
+    {
+      hdmi_timing_read, hdmi_timing_write, hdmi_timing_barrier, session
+    };
+
+    ret = bcm2711_hdmi_timing_session_initialize(&session->timing,
+                                                 &timing_ops, port);
+  }
+    }
   if (ret < 0)
     {
       memset(session, 0, sizeof(*session));
@@ -391,6 +445,10 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
     {
       ret = bcm2711_hdmi_recover_close(&session->controller);
     }
+  if (ret == 0 && session->timing.fault)
+    {
+      ret = bcm2711_hdmi_timing_session_recover_close(&session->timing);
+    }
   if (ret == 0)
     {
       ret = hdmi_clock_close(session);
@@ -430,5 +488,79 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
       return ret;
     }
   memset(session, 0, sizeof(*session));
+  return 0;
+}
+
+int raspi4b_hdmi_apply_timing(struct raspi4b_hdmi_s *session,
+                              const struct bcm2711_hdmi_timing_s *timing)
+{
+  int apply_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session) || timing == NULL)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  apply_error = hdmi_clock_open(session);
+  if (apply_error == 0)
+    {
+      apply_error = bcm2711_hdmi_timing_session_apply(&session->timing,
+                                                      timing);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (apply_error < 0)
+    {
+      return hdmi_fault(session, apply_error);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_restore_timing(struct raspi4b_hdmi_s *session)
+{
+  int restore_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  restore_error = hdmi_clock_open(session);
+  if (restore_error == 0)
+    {
+      restore_error = bcm2711_hdmi_timing_session_stop(&session->timing);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (restore_error < 0)
+    {
+      return hdmi_fault(session, restore_error);
+    }
+  session->last_error = 0;
   return 0;
 }

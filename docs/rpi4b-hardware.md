@@ -11191,3 +11191,12 @@ MISC_CONTROL、VID_CTL和调度器位。校验覆盖时序顺序、每个VC5字�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-20261223-arm64`。
 尚无HDMI寄存器写入、PHY、调度器激活、PixelValve/HVS组合、DDC/EDID模式选择、
 音频、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI时序写入会话：`BCM2711_HDMI_TIMING`新增快照/写入/恢复会话，
+在clock13所有权下操作HD窗口scheduler/HORZ/VERT/MISC八个寄存器；每次持久写做
+barrier和回读，stop恢复快照，快照不完整的recover只清理状态而不重放坏值。板级
+`raspi4b_hdmi_apply_timing`与`raspi4b_hdmi_restore_timing`复用clock13与DVP
+安全停流。4份会话反向控制、完整video回归、Clean `--hdmi-observe` ARM64 858步、
+强制7符号ELF零未解析和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-session-20261223-arm64`。
+尚无调度器激活、PHY、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机
+显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

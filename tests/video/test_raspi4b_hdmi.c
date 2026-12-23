@@ -20,6 +20,8 @@ static uint32_t g_rate;
 static uint32_t g_clock_maximum;
 static uint32_t g_hd_control;
 static uint32_t g_clock_stop;
+static uint32_t g_timing_regs[8];
+static bool g_fail_timing_read;
 static bool g_enabled;
 static bool g_interrupt;
 static bool g_fail_init;
@@ -63,7 +65,11 @@ uint32_t getreg32(unsigned long address)
   uintptr_t dvp = g_resources.port[0].window[BCM2711_HDMI_WINDOW_DVP].base;
 
   assert(address == hdmi || address == hdmi + 0x1a8u || address == hd ||
-         address == dvp + 0xbcu);
+         address == dvp + 0xbcu ||
+         address == hd + 0xe0u || address == hd + 0xe4u ||
+         address == hd + 0xe8u || address == hd + 0xecu ||
+         address == hd + 0xf0u || address == hd + 0xf4u ||
+         address == hd + 0xf8u || address == hd + 0x100u);
   g_reads++;
   if (g_fail_read)
     {
@@ -82,6 +88,18 @@ uint32_t getreg32(unsigned long address)
     {
       return g_clock_stop;
     }
+  if (address >= hd + 0xe0u && address <= hd + 0xf8u)
+    {
+      if (g_fail_timing_read)
+        {
+          return UINT32_MAX;
+        }
+      return g_timing_regs[(address - (hd + 0xe0u)) / 4u];
+    }
+  if (address == hd + 0x100u)
+    {
+      return g_timing_regs[7];
+    }
   event(EV_READ_HPD);
   return g_hotplug;
 }
@@ -91,7 +109,11 @@ void putreg32(uint32_t value, unsigned long address)
   uintptr_t hd = g_resources.port[0].window[BCM2711_HDMI_WINDOW_HD].base;
   uintptr_t dvp = g_resources.port[0].window[BCM2711_HDMI_WINDOW_DVP].base;
 
-  assert(address == hd || address == dvp + 0xbcu);
+  assert(address == hd || address == dvp + 0xbcu ||
+         address == hd + 0xe0u || address == hd + 0xe4u ||
+         address == hd + 0xe8u || address == hd + 0xecu ||
+         address == hd + 0xf0u || address == hd + 0xf4u ||
+         address == hd + 0xf8u || address == hd + 0x100u);
   g_writes++;
   if (g_fail_put_at != 0u && g_writes == g_fail_put_at)
     {
@@ -100,6 +122,14 @@ void putreg32(uint32_t value, unsigned long address)
   if (address == hd)
     {
       g_hd_control = value;
+    }
+  else if (address >= hd + 0xe0u && address <= hd + 0xf8u)
+    {
+      g_timing_regs[(address - (hd + 0xe0u)) / 4u] = value;
+    }
+  else if (address == hd + 0x100u)
+    {
+      g_timing_regs[7] = value;
     }
   else
     {
@@ -262,6 +292,7 @@ static void reset_model(void)
   g_clock_maximum = UINT32_C(700000000);
   g_hd_control = UINT32_C(0xdeadbeef);
   g_clock_stop = 4u;
+  memset(g_timing_regs, 0, sizeof(g_timing_regs));
   g_enabled = false;
   g_interrupt = false;
   g_fail_init = false;
@@ -271,6 +302,7 @@ static void reset_model(void)
   g_fail_restore = false;
   g_fail_recover = false;
   g_fail_read = false;
+  g_fail_timing_read = false;
   g_event_count = 0u;
   g_reads = 0u;
   g_writes = 0u;
@@ -455,6 +487,58 @@ static void test_reset_and_recovery(void)
   assert(raspi4b_hdmi_close(&session) == 0);
 }
 
+static void test_timing_apply_and_restore(void)
+{
+  struct bcm2711_hdmi_timing_s timing =
+  {
+    640u, 656u, 752u, 800u,
+    480u, 490u, 492u, 525u,
+    false, false, false, false
+  };
+  struct raspi4b_hdmi_s session;
+
+  reset_model();
+  bind_ok(&session);
+  g_timing_regs[0] = 0x10u;
+  g_timing_regs[7] = 0xa5u;
+  assert(raspi4b_hdmi_apply_timing(&session, &timing) == 0);
+  assert(g_events[g_event_count - 1u] == EV_CLOCK_RESTORE);
+  assert(g_timing_regs[0] == (0x10u | 0x8021u));
+  assert(g_timing_regs[1] == UINT32_C(0x00100280));
+  assert(g_timing_regs[2] == UINT32_C(0x00300060));
+  assert(g_timing_regs[3] == UINT32_C(0x020a01e0));
+  assert(g_timing_regs[4] == UINT32_C(0x01900021));
+  assert(g_timing_regs[5] == UINT32_C(0x020a01e0));
+  assert(g_timing_regs[6] == UINT32_C(0x01900021));
+  assert(g_timing_regs[7] == 0xa0u);
+  assert(!session.clock_acquired && !session.fault);
+  assert(raspi4b_hdmi_restore_timing(&session) == 0);
+  assert(g_timing_regs[0] == 0x10u && g_timing_regs[7] == 0xa5u);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_timing_regs[0] = 0x10u;
+  g_fail_put_at = 1u;
+  assert(raspi4b_hdmi_apply_timing(&session, &timing) == -EUCLEAN);
+  assert(session.fault && session.timing.fault);
+  g_fail_put_at = 0u;
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(!session.fault && !session.timing.fault);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_timing_regs[0] = 0x10u;
+  g_fail_timing_read = true;
+  assert(raspi4b_hdmi_apply_timing(&session, &timing) == -EIO);
+  assert(session.fault && session.timing.fault &&
+         !session.timing.snapshot_valid);
+  g_fail_timing_read = false;
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(raspi4b_hdmi_close(&session) == 0);
+}
+
 static void test_clock_plan_preflight(void)
 {
   struct bcm2711_hdmi_clock_plan_s plan;
@@ -486,6 +570,7 @@ int main(void)
   test_clock_and_read_failures();
   test_interrupt_rejection();
   test_reset_and_recovery();
+  test_timing_apply_and_restore();
   test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;
