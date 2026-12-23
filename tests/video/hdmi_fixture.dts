@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: Apache-2.0
+
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "raspberrypi,4-model-b";
+	model = "SinxOS Pi 4B HDMI resource test";
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller@40041000 {
+		compatible = "arm,gic-400";
+		reg = <0x40041000 0x1000>;
+		interrupt-controller;
+		#interrupt-cells = <3>;
+	};
+
+	clk27: clk-27M {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-output-names = "27MHz-clock";
+		clock-frequency = <27000000>;
+	};
+
+	clk108: clk-108M {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-output-names = "108MHz-clock";
+		clock-frequency = <108000000>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7e000000 0x0 0xfe000000 0x01800000>;
+
+		firmware {
+			clocks: clocks {
+				compatible = "raspberrypi,firmware-clocks";
+				#clock-cells = <1>;
+			};
+		};
+
+		dma: dma-controller@7e007000 {
+			compatible = "brcm,bcm2835-dma";
+			reg = <0x7e007000 0xb00>;
+			#dma-cells = <1>;
+		};
+
+		dvp: clock@7ef00000 {
+			compatible = "brcm,brcm2711-dvp";
+			reg = <0x7ef00000 0x10>;
+			clocks = <&clk108>;
+			#clock-cells = <1>;
+			#reset-cells = <1>;
+		};
+
+		aon: interrupt-controller@7ef00100 {
+			compatible = "brcm,bcm2711-l2-intc\0brcm,l2-intc";
+			reg = <0x7ef00100 0x30>;
+			interrupts = <0 96 1>;
+			interrupt-controller;
+			#interrupt-cells = <1>;
+		};
+
+		hdmi0: hdmi@7ef00700 {
+			compatible = "brcm,bcm2711-hdmi0";
+			reg = <0x7ef00700 0x300>, <0x7ef00300 0x200>,
+			      <0x7ef00f00 0x80>, <0x7ef00f80 0x80>,
+			      <0x7ef01b00 0x200>, <0x7ef01f00 0x400>,
+			      <0x7ef00200 0x80>, <0x7ef04300 0x100>,
+			      <0x7ef20000 0x100>, <0x7ef00100 0x30>;
+			reg-names = "hdmi", "dvp", "phy", "rm", "packet",
+			            "metadata", "csc", "cec", "hd", "intr2";
+			clock-names = "hdmi", "bvb", "audio", "cec";
+			clocks = <&clocks 13>, <&clocks 14>, <&dvp 0>, <&clk27>;
+			resets = <&dvp 0>;
+			interrupt-parent = <&aon>;
+			interrupts = <0>, <1>, <2>, <3>, <4>, <5>;
+			interrupt-names = "cec-tx", "cec-rx", "cec-low",
+			                  "wakeup", "hpd-connected", "hpd-removed";
+			ddc = <&ddc0>;
+			dmas = <&dma 0x41fa000a>;
+			dma-names = "audio-rx";
+			wifi-2.4ghz-coexistence;
+			status = "okay";
+		};
+
+		ddc0: i2c@7ef04500 {
+			compatible = "brcm,bcm2711-hdmi-i2c";
+			reg = <0x7ef04500 0x100>, <0x7ef00b00 0x300>;
+			reg-names = "bsc", "auto-i2c";
+			clock-frequency = <97500>;
+		};
+
+		hdmi1: hdmi@7ef05700 {
+			compatible = "brcm,bcm2711-hdmi1";
+			reg = <0x7ef05700 0x300>, <0x7ef05300 0x200>,
+			      <0x7ef05f00 0x80>, <0x7ef05f80 0x80>,
+			      <0x7ef06b00 0x200>, <0x7ef06f00 0x400>,
+			      <0x7ef00280 0x80>, <0x7ef09300 0x100>,
+			      <0x7ef20000 0x100>, <0x7ef00100 0x30>;
+			reg-names = "hdmi", "dvp", "phy", "rm", "packet",
+			            "metadata", "csc", "cec", "hd", "intr2";
+			clock-names = "hdmi", "bvb", "audio", "cec";
+			clocks = <&clocks 13>, <&clocks 14>, <&dvp 1>, <&clk27>;
+			resets = <&dvp 1>;
+			interrupt-parent = <&aon>;
+			interrupts = <8>, <7>, <6>, <9>, <10>, <11>;
+			interrupt-names = "cec-tx", "cec-rx", "cec-low",
+			                  "wakeup", "hpd-connected", "hpd-removed";
+			ddc = <&ddc1>;
+			dmas = <&dma 0x41fa0011>;
+			dma-names = "audio-rx";
+			status = "okay";
+		};
+
+		ddc1: i2c@7ef09500 {
+			compatible = "brcm,bcm2711-hdmi-i2c";
+			reg = <0x7ef09500 0x100>, <0x7ef05b00 0x300>;
+			reg-names = "bsc", "auto-i2c";
+			clock-frequency = <97500>;
+		};
+	};
+
+};

@@ -258,6 +258,18 @@ config RASPI4B_VEC_RESOURCES
 	  nodes are reported without validation or modification. No MMIO, clock,
 	  power, IRQ or boot action is performed and output is published atomically.
 
+config RASPI4B_HDMI_RESOURCES
+	bool "Validate Raspberry Pi 4B HDMI0/HDMI1 runtime DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Validate both stock Pi 4B HDMI nodes: ten exact translated windows per
+	  controller, six L2 interrupt lines, L2/GIC parent, DVP reset/clock,
+	  firmware clocks 13/14, 27 MHz clock, exact DDC windows and audio DMA
+	  descriptor. Disabled nodes remain present/inactive without validation.
+	  No MMIO, clock, reset, DMA, IRQ or boot action is performed.
+
 config RASPI4B_HVS
 	bool "Own Pi 4B HVS clock and direct MMIO scanout session"
 	depends on RASPI4B_HVS_RESOURCES && BCM2711_HVS && RASPI4B_FIRMWARE && FIRMWARE_CLOCK

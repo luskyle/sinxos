@@ -637,6 +637,13 @@ if(CONFIG_RASPI4B_VEC_RESOURCES)
   target_sources(board PRIVATE src/raspi4b_vec_resources.c)
 endif()
 
+if(CONFIG_RASPI4B_HDMI_RESOURCES)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "Pi 4B HDMI resources require DTB, libfdt and ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi_resources.c)
+endif()
+
 if(CONFIG_RASPI4B_PIXELVALVE_RESOURCES)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "Pi 4B PixelValve resources require DTB, libfdt and ARM64")

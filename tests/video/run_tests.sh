@@ -14,6 +14,7 @@ vec_binary="$(mktemp)"
 vec_resource_binary="$(mktemp)"
 vec_session_binary="$(mktemp)"
 vec_pipeline_binary="$(mktemp)"
+hdmi_resource_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -40,6 +41,7 @@ fixture="$(mktemp)"
 panel_fixture="$(mktemp)"
 hvs_fixture="$(mktemp)"
 vec_fixture="$(mktemp)"
+hdmi_fixture="$(mktemp)"
 pixelvalve_fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
@@ -50,6 +52,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${vec_resource_binary}" \
   "${vec_session_binary}" \
   "${vec_pipeline_binary}" \
+  "${hdmi_resource_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -70,7 +73,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_display_binary}" \
   "${dsi_panel_backlight_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}" "${panel_fixture}" "${hvs_fixture}" "${vec_fixture}" \
+  "${fixture}" "${panel_fixture}" "${hvs_fixture}" "${vec_fixture}" "${hdmi_fixture}" \
   "${pixelvalve_fixture}"; \
   rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -134,6 +137,8 @@ dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${hvs_fixture}" "${root}/tests/video/hvs_fixture.dts"
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${vec_fixture}" "${root}/tests/video/vec_fixture.dts"
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${hdmi_fixture}" "${root}/tests/video/hdmi_fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -166,6 +171,22 @@ if [[ -f "${base_dtb}" ]]; then
   "${vec_resource_binary}" "${vec_fixture}" "${base_dtb}"
 else
   "${vec_resource_binary}" "${vec_fixture}"
+fi
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/video/test_raspi4b_hdmi_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${hdmi_resource_binary}"
+if [[ -f "${base_dtb}" ]]; then
+  "${hdmi_resource_binary}" "${hdmi_fixture}" "${base_dtb}"
+else
+  "${hdmi_resource_binary}" "${hdmi_fixture}"
 fi
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
@@ -420,7 +441,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${raspi4b_dsi_panel_binary}"
 "${raspi4b_dsi_panel_binary}"
 python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" \
-  "${hvs_fixture}" "${pixelvalve_fixture}" "${vec_fixture}" <<'PY'
+  "${hvs_fixture}" "${pixelvalve_fixture}" "${vec_fixture}" \
+  "${hdmi_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -1068,6 +1090,7 @@ panel_fixture = Path(sys.argv[4])
 hvs_fixture = Path(sys.argv[5])
 pixelvalve_fixture = Path(sys.argv[6])
 vec_fixture = Path(sys.argv[7])
+hdmi_fixture = Path(sys.argv[8])
 resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c'
 ).read_text()
@@ -1905,6 +1928,75 @@ for name, (old, new) in vec_pipeline_mutations.items():
 print(
     f'VEC pipeline reverse controls rejected: '
     f'{len(vec_pipeline_mutations)}'
+)
+
+hdmi_resource_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_resources.c'
+).read_text()
+hdmi_resource_mutations = {
+    'accept-wrong-hdmi-clock-id': (
+        'hdmi_be32(property + 4u) != RASPI4B_HDMI_CLOCK_ID ||',
+        'false ||',
+    ),
+    'accept-wrong-hdmi-fixed-clock': (
+        'return ret < 0 ? ret : value == frequency ? 0 : -EINVAL;',
+        'return ret < 0 ? ret : frequency == 0u ? -EINVAL : 0;',
+    ),
+    'accept-wrong-hdmi-l2-irq': (
+        'if (ret < 0 || irq != RASPI4B_HDMI_L2_IRQ ||',
+        'if (ret < 0 || false ||',
+    ),
+    'accept-wrong-hdmi-ddc-frequency': (
+        'if (ret < 0 || frequency != 97500u)',
+        'if (ret < 0)',
+    ),
+    'accept-wrong-hdmi-dma-channel': (
+        'if (result->audio_dma != binding->audio_dma)',
+        'if (false && result->audio_dma != binding->audio_dma)',
+    ),
+    'ignore-hdmi-window-translation': (
+        'if (ret < 0 || address != binding->window[index].base ||',
+        'if (ret < 0 || false ||',
+    ),
+}
+for name, (old, new) in hdmi_resource_mutations.items():
+    if hdmi_resource_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI resource mutation anchor: {name}')
+    mutated = out / f'hdmi-resource-{name}.c'
+    binary = out / f'hdmi-resource-{name}'
+    mutated.write_text(hdmi_resource_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall', '-Wextra',
+            '-Werror', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(libfdt),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_resources.c'),
+            str(mutated), str(root / 'libs/libc/fdt/dt_access.c'),
+            str(libfdt / 'fdt.c'), str(libfdt / 'fdt_ro.c'),
+            str(libfdt / 'fdt_wip.c'), str(libfdt / 'fdt_sw.c'),
+            str(libfdt / 'fdt_rw.c'), str(libfdt / 'fdt_strerror.c'),
+            str(libfdt / 'fdt_empty_tree.c'), str(libfdt / 'fdt_addresses.c'),
+            str(libfdt / 'fdt_overlay.c'), str(libfdt / 'fdt_check.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI resource mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary), str(hdmi_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'HDMI resource mutation was not rejected: {name}'
+        )
+print(
+    f'HDMI resource reverse controls rejected: '
+    f'{len(hdmi_resource_mutations)}'
 )
 
 hvs_resource_source = (
