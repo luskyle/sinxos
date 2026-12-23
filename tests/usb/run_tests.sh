@@ -11,6 +11,7 @@ board_binary="$(mktemp)"
 port_binary="$(mktemp)"
 child_binary="$(mktemp)"
 reset_binary="$(mktemp)"
+close_binary="$(mktemp)"
 interrupt_binary="$(mktemp)"
 interrupt_cancel_binary="$(mktemp)"
 interrupt_stall_binary="$(mktemp)"
@@ -24,7 +25,7 @@ bot_binary="$(mktemp)"
 msc_binary="$(mktemp)"
 block_binary="$(mktemp)"
 owner_binary="$(mktemp)"
-trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${interrupt_stall_binary}" "${config_binary}" "${config_xhci_binary}" "${hid_config_binary}" "${hid_boot_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
+trap 'rm -f -- "${binary}" "${hub_binary}" "${board_binary}" "${port_binary}" "${child_binary}" "${reset_binary}" "${close_binary}" "${interrupt_binary}" "${interrupt_cancel_binary}" "${interrupt_stall_binary}" "${config_binary}" "${config_xhci_binary}" "${hid_config_binary}" "${hid_boot_binary}" "${ep0_binary}" "${quiesce_binary}" "${bot_binary}" "${msc_binary}" "${block_binary}" "${owner_binary}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -66,6 +67,90 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/usb/test_xhci_bulk_reset.c" \
   "${root}/drivers/usb/xhci.c" -o "${reset_binary}"
 "${reset_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_xhci_bulk_close.c" \
+  "${root}/drivers/usb/xhci.c" -o "${close_binary}"
+"${close_binary}"
+
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+test = root / 'tests/usb/test_xhci_bulk_close.c'
+source_path = root / 'drivers/usb/xhci.c'
+source = source_path.read_text()
+close_begin = source.index('int xhci_bulk_close(')
+close_end = source.index('\nstatic int xhci_ep0_expect_stopped', close_begin)
+close_source = source[close_begin:close_end]
+compiler = [
+    'gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+    '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+    '-I', str(root / 'tests/genet/include'), '-I', str(root),
+    '-I', str(root / 'drivers/usb'),
+]
+mutations = {
+    'skip-endpoint-ownership-check': (
+        '  if (device == NULL || !xhci_device_owned(device) ||\n'
+        '      endpoint->id < 2u || endpoint->id >= 32u ||\n'
+        '      device->bulk[endpoint->id] != endpoint)\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }',
+        '  if (device == NULL || !xhci_device_owned(device) ||\n'
+        '      false)\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }',
+    ),
+    'skip-stopped-verification': (
+        '      if (ret == 0)\n        {\n          ret = xhci_bulk_expect_state(endpoint, 3u);\n        }',
+        '      if (ret == 0)\n        {\n          ret = 0;\n        }',
+    ),
+    'accept-disabled-before-drop': (
+        '      ret = xhci_bulk_expect_state(endpoint, 0u);',
+        '      ret = 0;',
+    ),
+    'retain-removed-endpoint': (
+        '      device->bulk[endpoint->id] = NULL;\n      memset(endpoint, 0, sizeof(*endpoint));',
+        '      memset(endpoint, 0, sizeof(*endpoint));',
+    ),
+    'clear-data-before-drop': (
+        '  if (ret == 0)\n    {\n      ret = xhci_bulk_configure(endpoint, false);\n    }',
+        '  if (ret == 0)\n    {\n      memset(&endpoint->retained_data, 0, sizeof(endpoint->retained_data));\n      ret = xhci_bulk_configure(endpoint, false);\n    }',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-xhci-close-mutation-') as work:
+    for name, (old, new) in mutations.items():
+        if close_source.count(old) != 1:
+            raise SystemExit(f'missing xHCI close mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(
+            source[:close_begin]
+            + close_source.replace(old, new, 1)
+            + source[close_end:]
+        )
+        build = subprocess.run(
+            compiler + [str(test), str(changed), '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'xHCI close mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'xHCI close mutation not rejected: {name}')
+print(f'xHCI bulk close reverse controls rejected: {len(mutations)}')
+PY
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

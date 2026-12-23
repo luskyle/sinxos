@@ -355,6 +355,12 @@ int xhci_bulk_quiesce(struct xhci_bulk_endpoint_s *endpoint);
  */
 int xhci_bulk_reset(struct xhci_bulk_endpoint_s *endpoint,
                      const struct xhci_dma_buffer_s *scratch);
+/* Explicitly retire one bulk endpoint without re-adding it or issuing USB
+ * control requests. Running is stopped, Halted is reset, and Stopped proceeds
+ * directly; verify Stopped before Drop-only Configure Endpoint and verify
+ * Disabled before clearing the endpoint. Failure retains the object, ring and
+ * data and quarantines the device until successful slot close or Halted. */
+int xhci_bulk_close(struct xhci_bulk_endpoint_s *endpoint);
 
 /* Prepare an explicitly selected USB2 LS/FS/HS interrupt IN or OUT endpoint
  * before SET_CONFIGURATION. wmax_packet is the full descriptor field,

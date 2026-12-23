@@ -682,8 +682,11 @@ static void consume_command(void)
                   fake.devices[slot].bulk[id].ring = NULL;
                   fake.devices[slot].bulk[id].pending = NULL;
                   fake.devices[slot].bulk[id].pending_remaining = 0;
-                  fake.devices[slot].output[id * 8u] =
-                    forced && fake.recovery_fail_mode == 4u ? 3u : 0;
+                  if (!(forced && fake.recovery_fail_mode == 5u))
+                    {
+                      fake.devices[slot].output[id * 8u] =
+                        forced && fake.recovery_fail_mode == 4u ? 3u : 0;
+                    }
                 }
               for (unsigned int i = 0; i < 8u; i++) { assert(ep[i] == 0); }
             }

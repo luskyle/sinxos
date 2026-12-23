@@ -62,13 +62,23 @@ const struct sinxos_shell_command_s g_raspi4b_hid_command=
   {"usbhid","runtime","usbhid status","explicit",dispatch};
 int sinxos_shell_run(const struct sinxos_shell_io_s *io)
 {
+  bool found = false;
   shells++;
-  assert(io->read_char && io->write && io->reboot && io->command_count==1 &&
-         io->commands==&g_raspi4b_hid_command && !strcmp(io->prompt,"sinxos-rpi4b> "));
+  assert(io->read_char && io->write && io->reboot && io->command_count > 0u &&
+         !strcmp(io->prompt,"sinxos-rpi4b> "));
+  for (size_t i = 0; i < io->command_count; i++)
+    {
+      if (io->commands[i].handler == g_raspi4b_hid_command.handler)
+        {
+          found = true;
+        }
+    }
+  assert(found);
   assert(!strstr(output,"PCIEBRINGUP BEGIN") && !strstr(output,"PCIEXHCI BEGIN") &&
          !strstr(output,"XHCITEST BEGIN") && !strstr(output,"USBHIDTEST"));
   char ch;assert(!io->read_char(io->arg,&ch) && ch=='x');
-  char *args[]={"usbhid","status"};assert(io->commands[0].handler(io,2,args)==-ENODEV);
+  char *args[]={"usbhid","status"};
+  assert(g_raspi4b_hid_command.handler(io,2,args)==-ENODEV);
   return shell_error;
 }
 int main(void)

@@ -99,7 +99,10 @@ flush 后才交给 xHC，配置命令失败也保留对象/ring。
 SET_CONFIGURATION(nonzero) → `xhci_bulk_transfer`。未配置禁止数据
 传输；现有 bulk endpoint 禁止再次改配置/alternate 或独立 clear halt。
 有已绑定子设备的 Hub 也禁止改配置/alternate。设备关闭或 Halted 后
-才能整体归还这些 endpoint；尚无独立 endpoint close 或并发调度。
+可以整体归还这些 endpoint；新增的 `xhci_bulk_close` 可单独退役一个
+已停止 bulk endpoint：先确认或 Stop/Reset 到 Stopped，再 Drop-only
+Configure Endpoint 确认 Disabled 后清空对象，不重加端点、不发 USB
+控制请求；失败保留对象/ring/数据并隔离设备直至 slot/Halt。并发调度仍未实现。
 端点恢复必须使用下面的配对接口，不能只发 CLEAR_FEATURE。
 
 每次 bulk 使用一个 Normal TRB，长度 0..65536 且不跨 64 KiB bus

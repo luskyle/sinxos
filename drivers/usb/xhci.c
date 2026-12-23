@@ -2694,6 +2694,90 @@ out:
   return ret;
 }
 
+int xhci_bulk_close(struct xhci_bulk_endpoint_s *endpoint)
+{
+  struct xhci_device_s *device;
+  struct xhci_s *xhci;
+  struct xhci_event_s event;
+  unsigned int state;
+  int ret = 0;
+
+  if (endpoint == NULL || endpoint->interrupt != NULL)
+    {
+      return -EINVAL;
+    }
+  device = endpoint->device;
+  if (device == NULL || !xhci_device_owned(device) ||
+      endpoint->id < 2u || endpoint->id >= 32u ||
+      device->bulk[endpoint->id] != endpoint)
+    {
+      return -ENODEV;
+    }
+  xhci = device->controller;
+  if (xhci->command_fault)
+    {
+      return -EIO;
+    }
+  if (endpoint->recovering)
+    {
+      return -EBUSY;
+    }
+  if (endpoint->recovery_failed || device->bulk_recovery_failed)
+    {
+      return -EUCLEAN;
+    }
+  if (!xhci->running || !xhci_device_path_ready(device) ||
+      device->configuration == 0)
+    {
+      return -ENODEV;
+    }
+  state = xhci_bulk_state(endpoint);
+  endpoint->running = false;
+  if (state != 1u && state != 2u && state != 3u)
+    {
+      endpoint->recovery_failed = true;
+      device->bulk_recovery_failed = true;
+      return state == 0 ? -ENODEV : -ENOTSUP;
+    }
+  endpoint->recovering = true;
+  endpoint->recovery_failed = true;
+  if (state != 3u)
+    {
+      ret = xhci_command_target(
+        xhci, 0,
+        state == 1u ? XHCI_TRB_STOP_ENDPOINT : XHCI_TRB_RESET_ENDPOINT,
+        device->slot_id, endpoint->id, false, &event);
+      if (ret == 0)
+        {
+          ret = xhci_bulk_expect_state(endpoint, 3u);
+        }
+    }
+  if (ret == 0)
+    {
+      ret = xhci_bulk_configure(endpoint, false);
+    }
+  if (ret == 0)
+    {
+      ret = xhci_bulk_expect_state(endpoint, 0u);
+    }
+  if (ret == 0)
+    {
+      if (endpoint->retained_data.size != 0 &&
+          (endpoint->address & 128u) != 0)
+        {
+          xhci_invalidate(xhci, endpoint->retained_data.cpu,
+                          endpoint->retained_data.size);
+        }
+      device->bulk[endpoint->id] = NULL;
+      memset(endpoint, 0, sizeof(*endpoint));
+      return 0;
+    }
+  endpoint->recovering = false;
+  endpoint->recovery_failed = true;
+  device->bulk_recovery_failed = true;
+  return ret;
+}
+
 static int xhci_ep0_expect_stopped(struct xhci_device_s *device,
                                     bool check_dequeue)
 {
