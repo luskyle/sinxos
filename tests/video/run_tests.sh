@@ -24,6 +24,7 @@ hdmi_l2_bsp_binary="$(mktemp)"
 hdmi_hpd_binary="$(mktemp)"
 hdmi_hpd_bsp_binary="$(mktemp)"
 hdmi_timing_binary="$(mktemp)"
+hdmi_phy_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -71,6 +72,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_hpd_binary}" \
   "${hdmi_hpd_bsp_binary}" \
   "${hdmi_timing_binary}" \
+  "${hdmi_phy_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -461,6 +463,12 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/drivers/gpu" \
   "${root}/tests/video/test_hdmi_timing.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_timing.c" -o "${hdmi_timing_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_phy.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_phy.c" -o "${hdmi_phy_binary}"
+"${hdmi_phy_binary}"
 "${hdmi_timing_binary}"
 "${hdmi_hpd_bsp_binary}"
 "${hdmi_l2_bsp_binary}"
@@ -2799,6 +2807,63 @@ for name, (old, new) in hdmi_timing_session_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI timing session mutation was not rejected: {name}')
 print(f'HDMI timing session reverse controls rejected: {len(hdmi_timing_session_mutations)}')
+
+
+hdmi_phy_source = (root / 'drivers/gpu/bcm2711_hdmi_phy.c').read_text()
+hdmi_phy_mutations = {
+    'accept-hdmi1-over-340mhz': (
+        '(port == 1u && tmds_hz > UINT32_C(340000000))',
+        'false',
+    ),
+    'use-vc4-hdmi0-lane-map': (
+        '{ BCM2711_HDMI_PHY_LANE_0, BCM2711_HDMI_PHY_LANE_1,\n'
+        '      BCM2711_HDMI_PHY_LANE_2, BCM2711_HDMI_PHY_LANE_CK },',
+        '{ BCM2711_HDMI_PHY_LANE_1, BCM2711_HDMI_PHY_LANE_0,\n'
+        '      BCM2711_HDMI_PHY_LANE_CK, BCM2711_HDMI_PHY_LANE_2 },',
+    ),
+    'skip-hdmi-phy-rate-band': (
+        '      if (rate >= g_bands[index].minimum && rate <= g_bands[index].maximum)',
+        '      if (rate >= g_bands[index].minimum)',
+    ),
+    'ignore-hdmi-phy-word-sel': (
+        'result.word_sel = tmds_hz >= UINT32_C(340000000) ? 3u : 0u;',
+        'result.word_sel = 0u;',
+    ),
+    'ignore-hdmi-phy-cp-current': (
+        'return vco < UINT64_C(3700000000) ? 0x1c : 0x18;',
+        'return vco < UINT64_C(3700000000) ? 0x1c : 0x1c;',
+    ),
+    'skip-hdmi-phy-vco-selector': (
+        'return vco > UINT64_C(4500000000) ? 1u : 0u;',
+        'return vco > UINT64_C(4500000000) ? 0u : 0u;',
+    ),
+}
+for name, (old, new) in hdmi_phy_mutations.items():
+    if hdmi_phy_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI PHY mutation anchor: {name}')
+    mutated = out / f'hdmi-phy-{name}.c'
+    binary = out / f'hdmi-phy-{name}'
+    mutated.write_text(hdmi_phy_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_phy.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI PHY mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI PHY mutation was not rejected: {name}')
+print(f'HDMI PHY reverse controls rejected: {len(hdmi_phy_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

@@ -11200,3 +11200,11 @@ barrier和回读，stop恢复快照，快照不完整的recover只清理状态�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-timing-session-20261223-arm64`。
 尚无调度器激活、PHY、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机
 显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI PHY规划：新增默认关闭的`BCM2711_HDMI_PHY`，按Linux v6.6 VC5
+频段表计算VCO/分频、RM offset、word select、VCO增益/电流和四路lane振幅参数；
+HDMI0/HDMI1分别采用原厂lane映射，并拒绝端口频率超过上限。6份反向控制、完整
+video回归、Clean `--hdmi-phy` ARM64 845步、强制1 API ELF零未解析和默认镜像
+隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-phy-plan-20261223-arm64`。
+尚无PHY寄存器写入、复位序列、调度器激活、DDC/EDID、音频、KMS或真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

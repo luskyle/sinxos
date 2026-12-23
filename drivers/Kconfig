@@ -229,6 +229,15 @@ config BCM2711_VEC
 	  retain ownership for forward-only recovery. No clock, power, interrupt or
 	  boot call is supplied.
 
+config BCM2711_HDMI_PHY
+	bool "BCM2711 HDMI VMIX5 PHY configuration planner"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Derive the BCM2711 VC5 HDMI PHY VCO/divider/RM offset, clock word
+	  selector, VCO gain/current and lane amplitude plans for HDMI0/HDMI1.
+	  No MMIO, reset, PLL or boot action is supplied.
+
 config BCM2711_HDMI_TIMING
 	bool "BCM2711 HDMI VC5 timing planner"
 	depends on ARCH_ARM64
