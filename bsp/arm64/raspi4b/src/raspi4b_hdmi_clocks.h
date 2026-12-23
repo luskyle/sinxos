@@ -35,6 +35,10 @@ int raspi4b_hdmi_clocks_initialize(
   const struct firmware_clock_s *firmware_clock);
 int raspi4b_hdmi_clocks_start(struct raspi4b_hdmi_clocks_s *clocks,
                               uint32_t pixel_hz);
+/* True only while both clock13/14 rate sessions and HSM clock state ownership
+ * are held by this session. */
+bool raspi4b_hdmi_clocks_owned(
+  const struct raspi4b_hdmi_clocks_s *clocks);
 int raspi4b_hdmi_clocks_stop(struct raspi4b_hdmi_clocks_s *clocks);
 int raspi4b_hdmi_clocks_recover_close(
   struct raspi4b_hdmi_clocks_s *clocks);

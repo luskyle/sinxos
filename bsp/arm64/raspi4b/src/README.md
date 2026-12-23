@@ -797,3 +797,13 @@ stop撤模式、等待HDMI_ACTIVE清零并恢复快照，recover按下游到时�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 尚无PixelValve/HVS像素通路、DDC/EDID、音频、KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI输出组合阶段（2026-12-23）：`RASPI4B_HDMI_PIPELINE`以HDMI0绑定HVS
+output4/PV2，以HDMI1绑定HVS output5/PV4，并在同一session中协调HVS、
+clock13/14、timing、PHY、PixelValve和scheduler。start要求framebuffer与timing
+尺寸一致并按依赖顺序启动；stop/recover_close逆序清理由每个组件自己的故障
+状态控制。完整video回归、11份pipeline反向控制、Clean `--hdmi-pipeline`
+ARM64 869步、强制6 API ELF零未解析和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+尚无DDC/EDID、音频、KMS或真机显示验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

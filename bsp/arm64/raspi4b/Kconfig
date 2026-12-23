@@ -540,6 +540,22 @@ config RASPI4B_DSI_PIPELINE
 	  limits and actual DMA memory. No allocator, KMS, IRQ/vsync/page flip or
 	  boot call is supplied.
 
+config RASPI4B_HDMI_PIPELINE
+	bool "Compose Pi 4B HVS5, PV2/PV4, HDMI clocks, timing, PHY and scheduler"
+	depends on RASPI4B_HVS && RASPI4B_PIXELVALVE && RASPI4B_HDMI_OBSERVE
+	depends on RASPI4B_HDMI_CLOCKS && BCM2711_HDMI_TIMING && BCM2711_HDMI_PHY
+	depends on BCM2835_FRAMEBUFFER
+	depends on BCM2835_FRAMEBUFFER_SURFACE
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose fixed HVS output4/5, PV2/PV4, HDMI clock ownership, VC5 timing,
+	  PHY and scheduler activation for HDMI0/HDMI1. Start follows the hardware
+	  dependency order and retains the clock lease across register sessions;
+	  stop and recovery reverse the chain. No DDC, EDID, audio, KMS or boot
+	  policy is supplied.
+
 config RASPI4B_DSI_PANEL_BACKLIGHT
 	bool "Bind Pi 4B DSI pwm-backlight to an explicit PWM session"
 	depends on RASPI4B_DSI_PANEL_RESOURCES && RASPI4B_PWM_SESSION

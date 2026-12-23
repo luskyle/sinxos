@@ -680,3 +680,13 @@ Clean `--hdmi-observe` ARM64 859步、强制2 API ELF零未解析及默认镜像
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 还需PixelValve/HVS像素源、DDC/EDID、音频、KMS和真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI输出组合阶段（2026-12-23）：新增HVS output4/5、PV2/PV4及
+clock/timing/PHY/scheduler统一pipeline，支持完整framebuffer与映射surface；
+启动、停止、故障恢复均按依赖顺序执行，活动时拒绝重复启动，非法配置在
+MMIO前拒绝。完整video回归、11份pipeline反向控制、Clean
+`--hdmi-pipeline` ARM64 869步、强制6 API ELF零未解析及默认镜像隔离通过；
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+仍需DDC/EDID模式选择、音频、KMS、板级boot集成和真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -4546,3 +4546,13 @@ Clean `--hdmi-observe` ARM64 859步、强制2 API ELF零未解析及默认镜像
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 尚无PixelValve/HVS组合、DDC/EDID、音频、KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI输出组合测试阶段（2026-12-23）：新增`test_raspi4b_hdmi_pipeline`，覆盖
+HDMI0/HDMI1到HVS output4/5、PV2/PV4的映射，启动/停止依赖顺序，stage失败
+恢复后重新启动，surface尺寸/色彩/Gamma拒绝、中断上下文和重复调用。完整
+video套件在ASan/UBSan下通过，11份HDMI pipeline反向控制全部被拒绝；
+Clean `--hdmi-pipeline` ARM64 869步、强制6 API ELF零未解析及默认镜像符号
+隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+尚无DDC/EDID、音频、KMS或真机显示验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

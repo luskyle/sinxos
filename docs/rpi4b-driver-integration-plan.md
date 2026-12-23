@@ -3831,3 +3831,13 @@ timing与PHY已经应用。活动期间拒绝下游恢复和close，故障由rec
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 下一步接入PixelValve/HVS像素源、DDC/EDID、音频、KMS和真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI输出组合集成阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_PIPELINE`，
+将HDMI0/HDMI1分别接到HVS output4/5与PV2/PV4，并由pipeline统一管理
+clock13/14、timing、PHY、PV和scheduler的生命周期。任一启动或停止阶段失败
+后保留明确阶段状态，通过逆序recover_close收敛；surface适配先刷完整DMA范围。
+完整video回归、11份pipeline反向控制、Clean `--hdmi-pipeline` ARM64 869步、
+强制6 API ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+下一步是DDC/EDID模式选择、音频、KMS、boot接入和真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

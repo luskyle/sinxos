@@ -14,6 +14,7 @@
 
 #include "raspi4b_clock.h"
 #include "raspi4b_hdmi.h"
+#include "raspi4b_hdmi_clocks.h"
 
 #define HDMI_CORE_REV 0x000u
 #define HDMI_HOTPLUG  0x1a8u
@@ -839,4 +840,210 @@ int raspi4b_hdmi_stop_scheduler(struct raspi4b_hdmi_s *session)
     }
   session->last_error = 0;
   return 0;
+}
+
+static bool hdmi_owned_clock_held(
+  const struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  return clocks != NULL && clocks->identity == clocks &&
+         clocks->ready && clocks->port == session->port &&
+         clocks->rate_acquired[0] && clocks->rate_acquired[1];
+}
+
+int raspi4b_hdmi_apply_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2711_hdmi_timing_s *timing,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session) || timing == NULL)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_timing_session_apply(&session->timing, timing);
+}
+
+int raspi4b_hdmi_apply_phy_owned(struct raspi4b_hdmi_s *session,
+                                 uint32_t tmds_hz,
+                                 const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_phy_session_apply(&session->phy, tmds_hz);
+}
+
+int raspi4b_hdmi_start_scheduler_owned(
+  struct raspi4b_hdmi_s *session, bool hsync_positive,
+  bool vsync_positive, const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || !session->timing.applied ||
+      !session->phy.applied || session->scheduler.enabled)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_scheduler_start(&session->scheduler,
+                                      hsync_positive, vsync_positive);
+}
+
+int raspi4b_hdmi_stop_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || session->scheduler.enabled ||
+      !session->timing.applied)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_timing_session_stop(&session->timing);
+}
+
+int raspi4b_hdmi_stop_phy_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || session->scheduler.enabled ||
+      !session->phy.applied)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_phy_session_stop(&session->phy);
+}
+
+int raspi4b_hdmi_stop_scheduler_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || !session->scheduler.enabled)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_scheduler_stop(&session->scheduler);
+}
+
+int raspi4b_hdmi_recover_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->controller.fault)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_timing_session_recover_close(&session->timing);
+}
+
+int raspi4b_hdmi_recover_phy_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->controller.fault)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_phy_session_recover_close(&session->phy);
+}
+
+int raspi4b_hdmi_recover_scheduler_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hdmi_owned_clock_held(session, clocks) ||
+      session->controller.fault)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_scheduler_recover_close(&session->scheduler);
 }

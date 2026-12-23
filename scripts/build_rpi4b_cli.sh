@@ -89,6 +89,7 @@ usage() {
   printf 'Use --hdmi-hpd to build explicit HPD event ownership sessions without boot access.\n'
   printf 'Use --hdmi-timing to link the BCM2711 HDMI VC5 timing planner without boot access.\n'
   printf 'Use --hdmi-phy to link the BCM2711 HDMI PHY planner without boot access.\n'
+  printf 'Use --hdmi-pipeline to link the explicit HVS/PV/HDMI output composition without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -185,6 +186,7 @@ HDMI_DVP=0
 HDMI_L2=0
 HDMI_HPD=0
 HDMI_TIMING=0
+HDMI_PIPELINE=0
 HDMI_PHY=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
@@ -356,6 +358,7 @@ while [[ $# -gt 0 ]]; do
     --hdmi-hpd) HDMI_HPD=1; shift ;;
     --hdmi-timing) HDMI_TIMING=1; shift ;;
     --hdmi-phy) HDMI_PHY=1; shift ;;
+    --hdmi-pipeline) HDMI_PIPELINE=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -1050,6 +1053,32 @@ if [[ "${HDMI_CLOCKS}" -eq 1 ]]; then
                    "CONFIG_FIRMWARE_RESET=y"
                    "CONFIG_BCM2711_CPRMAN=y")
   fi
+fi
+if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"
+  CONFIG_LINES+=("CONFIG_RASPI4B_HVS=y"
+                 "CONFIG_RASPI4B_PIXELVALVE=y"
+                 "CONFIG_RASPI4B_HDMI_PIPELINE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER_SURFACE=y"
+                 "CONFIG_RASPI4B_HVS_RESOURCES=y"
+                 "CONFIG_RASPI4B_PIXELVALVE_RESOURCES=y"
+                 "CONFIG_RASPI4B_HDMI_RESOURCES=y"
+                 "CONFIG_BCM2711_HVS=y"
+                 "CONFIG_BCM2711_PIXELVALVE=y"
+                 "CONFIG_BCM2711_HDMI=y"
+                 "CONFIG_BCM2711_HDMI_TIMING=y"
+                 "CONFIG_BCM2711_HDMI_PHY=y"
+                 "CONFIG_RASPI4B_HDMI_OBSERVE=y"
+                 "CONFIG_RASPI4B_HDMI_CLOCKS=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

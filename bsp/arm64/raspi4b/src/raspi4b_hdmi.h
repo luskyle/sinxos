@@ -31,6 +31,8 @@ struct raspi4b_hdmi_s
   bool fault;
 };
 
+struct raspi4b_hdmi_clocks_s;
+
 int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
                       const struct raspi4b_hdmi_resources_s *resources,
                       unsigned int port,
@@ -73,3 +75,34 @@ int raspi4b_hdmi_start_scheduler(struct raspi4b_hdmi_s *session,
                                  bool hsync_positive,
                                  bool vsync_positive);
 int raspi4b_hdmi_stop_scheduler(struct raspi4b_hdmi_s *session);
+
+/* Pipeline-facing register operations require the caller to hold the HDMI
+ * clock ownership lease. They do not reopen clock13/14. */
+int raspi4b_hdmi_apply_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2711_hdmi_timing_s *timing,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_apply_phy_owned(
+  struct raspi4b_hdmi_s *session, uint32_t tmds_hz,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_stop_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_stop_phy_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_start_scheduler_owned(
+  struct raspi4b_hdmi_s *session, bool hsync_positive,
+  bool vsync_positive, const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_stop_scheduler_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_recover_timing_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_recover_phy_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);
+int raspi4b_hdmi_recover_scheduler_owned(
+  struct raspi4b_hdmi_s *session,
+  const struct raspi4b_hdmi_clocks_s *clocks);

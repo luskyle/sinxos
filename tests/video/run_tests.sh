@@ -17,6 +17,7 @@ vec_pipeline_binary="$(mktemp)"
 hdmi_resource_binary="$(mktemp)"
 hdmi_core_binary="$(mktemp)"
 raspi4b_hdmi_binary="$(mktemp)"
+raspi4b_hdmi_pipeline_binary="$(mktemp)"
 hdmi_clocks_binary="$(mktemp)"
 hdmi_dvp_binary="$(mktemp)"
 hdmi_l2_binary="$(mktemp)"
@@ -65,6 +66,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_resource_binary}" \
   "${hdmi_core_binary}" \
   "${raspi4b_hdmi_binary}" \
+  "${raspi4b_hdmi_pipeline_binary}" \
   "${hdmi_clocks_binary}" \
   "${hdmi_dvp_binary}" \
   "${hdmi_l2_binary}" \
@@ -416,8 +418,17 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_timing.c" \
-  "${root}/drivers/gpu/bcm2711_hdmi_phy.c" -o "${raspi4b_hdmi_binary}"
+  "${root}/drivers/gpu/bcm2711_hdmi_phy.c" \
+  -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/drivers/video" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_pipeline.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_pipeline.c" \
+  -o "${raspi4b_hdmi_pipeline_binary}"
+"${raspi4b_hdmi_pipeline_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -2031,6 +2042,90 @@ print(
     f'VEC pipeline reverse controls rejected: '
     f'{len(vec_pipeline_mutations)}'
 )
+
+hdmi_pipeline_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_pipeline.c'
+).read_text()
+hdmi_pipeline_mutations = {
+    'skip-hdmi-pipeline-hvs-start': (
+        'ret = raspi4b_hvs_start(&pipeline->hvs, framebuffer);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-clock-start': (
+        'ret = raspi4b_hdmi_clocks_start(&pipeline->clocks, pixel_hz);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-timing': (
+        'ret = raspi4b_hdmi_apply_timing_owned(\n'
+        '    &pipeline->hdmi, timing, &pipeline->clocks);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-phy': (
+        'ret = raspi4b_hdmi_apply_phy_owned(\n'
+        '    &pipeline->hdmi, pixel_hz, &pipeline->clocks);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-pv-start': (
+        'ret = raspi4b_pixelvalve_start(&pipeline->pixelvalve, &pv_timing);',
+        'ret = pv_timing.htotal == 0u ? 0 : 0;',
+    ),
+    'skip-hdmi-pipeline-scheduler': (
+        'ret = raspi4b_hdmi_start_scheduler_owned(\n'
+        '    &pipeline->hdmi, timing->hsync_positive, timing->vsync_positive,\n'
+        '    &pipeline->clocks);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-pv-stop': (
+        'ret = raspi4b_pixelvalve_stop(&pipeline->pixelvalve);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-clock-stop': (
+        'ret = raspi4b_hdmi_clocks_stop(&pipeline->clocks);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-clock-recovery': (
+        'ret = raspi4b_hdmi_clocks_recover_close(&pipeline->clocks);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-pipeline-hvs-recovery': (
+        'ret = raspi4b_hvs_recover_close(&pipeline->hvs);',
+        'ret = 0;',
+    ),
+    'accept-rgb-hdmi-surface': (
+        'if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
+        'if (false)',
+    ),
+}
+for name, (old, new) in hdmi_pipeline_mutations.items():
+    if hdmi_pipeline_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI pipeline mutation anchor: {name}')
+    mutated = out / f'hdmi-pipeline-{name}.c'
+    binary = out / f'hdmi-pipeline-{name}'
+    mutated.write_text(hdmi_pipeline_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/video'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_pipeline.c'),
+            str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI pipeline mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI pipeline mutation was not rejected: {name}')
+print(f'HDMI pipeline reverse controls rejected: {len(hdmi_pipeline_mutations)}')
 
 hdmi_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_resources.c'

@@ -20,11 +20,18 @@ static bool clocks_valid(const struct raspi4b_hdmi_clocks_s *clocks)
          clocks->port < RASPI4B_HDMI_COUNT;
 }
 
-static bool clocks_owned(const struct raspi4b_hdmi_clocks_s *clocks)
+static bool clocks_owned_internal(
+  const struct raspi4b_hdmi_clocks_s *clocks)
 {
   return clocks->rate_initialized[0] || clocks->rate_initialized[1] ||
          clocks->rate_acquired[0] || clocks->rate_acquired[1] ||
          clocks->enabled_known[0] || clocks->enabled_known[1];
+}
+
+bool raspi4b_hdmi_clocks_owned(
+  const struct raspi4b_hdmi_clocks_s *clocks)
+{
+  return clocks_valid(clocks) && clocks_owned_internal(clocks);
 }
 
 static int clocks_fault(struct raspi4b_hdmi_clocks_s *clocks, int error)
@@ -132,7 +139,7 @@ int raspi4b_hdmi_clocks_start(struct raspi4b_hdmi_clocks_s *clocks,
     {
       return -EUCLEAN;
     }
-  if (clocks_owned(clocks))
+  if (clocks_owned_internal(clocks))
     {
       return -EBUSY;
     }
@@ -344,7 +351,7 @@ int raspi4b_hdmi_clocks_stop(struct raspi4b_hdmi_clocks_s *clocks)
     {
       return -EUCLEAN;
     }
-  if (!clocks_owned(clocks))
+  if (!clocks_owned_internal(clocks))
     {
       return -EINVAL;
     }
@@ -396,7 +403,7 @@ int raspi4b_hdmi_clocks_close(struct raspi4b_hdmi_clocks_s *clocks)
     {
       return -EPERM;
     }
-  if (clocks->fault || clocks_owned(clocks))
+  if (clocks->fault || clocks_owned_internal(clocks))
     {
       return clocks->fault ? -EUCLEAN : -EBUSY;
     }

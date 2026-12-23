@@ -11226,3 +11226,11 @@ close。完整video回归、5份调度器反向控制、11份板级反向控制�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 尚无PixelValve/HVS像素通路、DDC/EDID、音频、KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI输出组合阶段：新增HVS output4/5、PV2/PV4与HDMI
+clock/timing/PHY/scheduler的板级pipeline，按HDMI0/HVS0/PV2与HDMI1/HVS1/PV4
+映射；完整framebuffer和映射surface入口、顺序启动/停止及失败恢复均已覆盖。
+完整video回归、11份pipeline反向控制、Clean `--hdmi-pipeline` ARM64 869步、
+强制6 API ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+尚无DDC/EDID、音频、KMS、boot集成或真机显示验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

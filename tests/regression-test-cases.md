@@ -1028,3 +1028,11 @@ HDMI调度器回归阶段（2026-12-23）：`test_hdmi_timing`覆盖VID_CTL0/1�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
 尚无PixelValve/HVS、DDC/EDID、音频、KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI输出组合回归阶段（2026-12-23）：新增pipeline启动/停止顺序、端口/routing、
+阶段故障恢复后重启、surface限制、重复关闭和中断拒绝测试。完整video套件
+通过，11份HDMI pipeline反向控制被测试杀死；Clean `--hdmi-pipeline`
+ARM64 869步、强制6 API ELF零未解析和默认镜像符号隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
+尚无DDC/EDID、音频、KMS或真机显示验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。
