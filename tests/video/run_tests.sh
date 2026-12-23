@@ -66,6 +66,7 @@ dsi_panel_backlight_binary="$(mktemp)"
 board_dev_binary="$(mktemp)"
 edid_binary="$(mktemp)"
 edid_shell_binary="$(mktemp)"
+fb_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
 panel_fixture="$(mktemp)"
 hvs_fixture="$(mktemp)"
@@ -131,6 +132,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_display_binary}" \
   "${dsi_panel_backlight_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
+  "${fb_shell_binary}" \
   "${fixture}" "${panel_fixture}" "${hvs_fixture}" "${vec_fixture}" "${hdmi_fixture}" \
   "${pixelvalve_fixture}"; \
   rm -rf -- "${mutation_dir}"' EXIT
@@ -5336,6 +5338,88 @@ print(
     f'framebuffer device reverse controls rejected: '
     f'{len(board_dev_mutations)}'
 )
+
+fb_shell_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_fb_shell.c'
+).read_text()
+fb_shell_mutations = {
+    'accept-fill-while-closed': (
+        '  if (argc != 3 || !g_opened)\n'
+        '    {\n'
+        '      return reply(io, "fill", !g_opened ? -EBUSY : -EINVAL);\n'
+        '    }',
+        '  if (argc != 3)\n'
+        '    {\n'
+        '      return reply(io, "fill", -EINVAL);\n'
+        '    }',
+    ),
+    'accept-invalid-blank-mode': (
+        '  if (ret < 0 || mode > FB_BLANK_POWERDOWN)\n',
+        '  if (ret < 0)\n',
+    ),
+    'remove-fill-chunk-bound': (
+        '      if (chunk > sizeof(bytes))\n'
+        '        {\n'
+        '          chunk = sizeof(bytes);\n'
+        '        }',
+        '      if (false)\n'
+        '        {\n'
+        '          chunk = sizeof(bytes);\n'
+        '        }',
+    ),
+    'accept-oversized-framebuffer': (
+        '  if (g_plane.fblen > (size_t)UINT32_MAX)\n'
+        '    {\n'
+        '      return reply(io, "fill", -EOVERFLOW);\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return reply(io, "fill", -EOVERFLOW);\n'
+        '    }',
+    ),
+    'overwrite-geometry-error': (
+        '      (void)file_close(&g_file);\n'
+        '      return reply(io, "open", g_last_error);',
+        '      g_last_error = -EIO;\n'
+        '      (void)file_close(&g_file);\n'
+        '      return reply(io, "open", -EIO);',
+    ),
+    'skip-geometry-failure-close': (
+        '      (void)file_close(&g_file);\n'
+        '      return reply(io, "open", g_last_error);',
+        '      return reply(io, "open", g_last_error);',
+    ),
+}
+for name, (old, new) in fb_shell_mutations.items():
+    if fb_shell_source.count(old) != 1:
+        raise SystemExit(f'missing framebuffer shell mutation anchor: {name}')
+    mutated = out / f'fb-shell-{name}.c'
+    binary = out / f'fb-shell-{name}'
+    mutated.write_text(fb_shell_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/fb_shell_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_fb_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'framebuffer shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'framebuffer shell mutation was not rejected: {name}')
+print(
+    f'framebuffer shell reverse controls rejected: '
+    f'{len(fb_shell_mutations)}'
+)
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
@@ -5347,3 +5431,11 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${board_dev_binary}"
 "${board_dev_binary}"
 echo "BCM2835 firmware framebuffer tests passed."
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/fb_shell_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_fb_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_fb_shell.c" \
+  -o "${fb_shell_binary}"
+"${fb_shell_binary}"

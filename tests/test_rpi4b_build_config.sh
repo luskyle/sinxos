@@ -2045,6 +2045,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_DEV=y' "${framebuffer_dev_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --framebuffer-cli \
+  >"${TMP_DIR}/framebuffer-cli.log" 2>&1
+framebuffer_cli_config="${TEST_ROOT}/_build/raspi4b-cli-framebuffer-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_DEV=y' "${framebuffer_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_CLI=y' "${framebuffer_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_CLI=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --framebuffer-cli \
+     >"${TMP_DIR}/framebuffer-cli-qemu.log" 2>&1; then
+  printf 'Framebuffer CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --gpio-cli \
   >"${TMP_DIR}/gpio-cli.log" 2>&1
 gpio_cli_config="${TEST_ROOT}/_build/raspi4b-cli-gpio-cli/seen.config"

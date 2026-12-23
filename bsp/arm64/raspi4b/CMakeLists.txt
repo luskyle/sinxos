@@ -370,6 +370,12 @@ endif()
 if(CONFIG_RASPI4B_HDMI_DISPLAY AND NOT CONFIG_RASPI4B_FRAMEBUFFER_DEV)
   target_sources(board PRIVATE src/raspi4b_framebuffer_dev.c)
 endif()
+if(CONFIG_RASPI4B_FRAMEBUFFER_CLI)
+  if(NOT CONFIG_RASPI4B_FRAMEBUFFER_DEV AND NOT CONFIG_RASPI4B_HDMI_DISPLAY)
+    message(FATAL_ERROR "Framebuffer shell requires framebuffer or HDMI display support")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_fb_shell.c)
+endif()
 if(CONFIG_RASPI4B_FRAMEBUFFER_SELFTEST)
   if(NOT CONFIG_RASPI4B_FRAMEBUFFER_EARLY OR
      NOT CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM OR

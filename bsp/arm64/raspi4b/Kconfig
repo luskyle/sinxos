@@ -1628,6 +1628,18 @@ config RASPI4B_FRAMEBUFFER_DEV
 	  remains owned until an explicit unregister. Mode changes, mmap, pan,
 	  blank, vsync, overlay and physical display acceptance are not implied.
 
+config RASPI4B_FRAMEBUFFER_CLI
+	bool "Expose an explicit Raspberry Pi 4B framebuffer shell command"
+	depends on RASPI4B_FRAMEBUFFER_DEV || RASPI4B_HDMI_DISPLAY
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'fb status|open|fill|blank|close'. open selects /dev/fb0 and
+	  reads geometry without changing the display. fill writes one native
+	  RGB32 value across the full buffer in bounded chunks through the
+	  framebuffer device write path. No boot access, mode change, pan, vsync
+	  or colour conversion is provided.
+
 config RASPI4B_PINCTRL
 	bool "Read Raspberry Pi 4B header mux and pull configuration"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT

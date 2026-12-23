@@ -93,6 +93,7 @@ usage() {
   printf 'Use --hdmi-display to compose HDMI HPD, EDID and display pipeline lifecycle without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
+  printf 'Use --framebuffer-cli for a hardware image exposing explicit framebuffer status/fill commands.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
   printf 'Use --gpio-cli for a hardware image exposing explicit GPIO2..27 input/output and edge IRQ sessions.\n'
   printf 'Use --i2c-cli for a hardware image exposing explicit registered I2C bus read/write shell commands.\n'
@@ -246,6 +247,7 @@ UART_CLI=0
 PWM_CLI=0
 EDID_CLI=0
 FRAMEBUFFER_DEV=0
+FRAMEBUFFER_CLI=0
 GPIO_CLI=0
 LED_CLI=0
 OTP_CLI=0
@@ -316,6 +318,7 @@ while [[ $# -gt 0 ]]; do
     --pwm-cli) PWM_CLI=1; shift ;;
     --edid-cli) EDID_CLI=1; shift ;;
     --framebuffer-dev) FRAMEBUFFER_DEV=1; shift ;;
+    --framebuffer-cli) FRAMEBUFFER_DEV=1; FRAMEBUFFER_CLI=1; shift ;;
     --gpio-cli) GPIO_CLI=1; shift ;;
     --led-cli) LED_CLI=1; shift ;;
     --otp-cli) OTP_CLI=1; shift ;;
@@ -1730,7 +1733,11 @@ if [[ "${EDID_CLI}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_EDID_CLI=y")
 fi
 if [[ "${FRAMEBUFFER_DEV}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-framebuffer-dev"
+  if [[ "${FRAMEBUFFER_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-framebuffer-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-framebuffer-dev"
+  fi
   CONFIG_LINES+=("CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_BCM2835_FRAMEBUFFER=y"
                  "CONFIG_BCM2835_FRAMEBUFFER_SURFACE=y"
@@ -1739,6 +1746,9 @@ if [[ "${FRAMEBUFFER_DEV}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM=y"
                  "CONFIG_RASPI4B_FRAMEBUFFER_EARLY=y"
                  "CONFIG_RASPI4B_FRAMEBUFFER_DEV=y")
+  if [[ "${FRAMEBUFFER_CLI}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_FRAMEBUFFER_CLI=y")
+  fi
 fi
 if [[ "${GPIO_CLI}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-gpio-cli"

@@ -369,3 +369,5 @@ have to issue an explicit reverse transition. Tests cover exact echo,
 incorrect/missing responses, all five levels, backend error propagation and
 incomplete callback rejection. Physical display timing/HPD/page flip/vsync and
 DSI/KMS remain unimplemented (`hardware_verified=false`).
+
+Framebuffer显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_FRAMEBUFFER_CLI`与`--framebuffer-cli`专用构建。`fb status|open|fill|blank|close`只打开已注册的`/dev/fb0`，通过真实framebuffer ioctl读取宽高、pitch、bpp和长度；`fill RGB32HEX`以1024字节分块沿真实write路径填满帧缓冲，由设备层逐次flush；`blank`只调用设备公开的`FBIOSET_BLANK`路径，不猜颜色偏移、不修改显示模式。完整video回归（新增framebuffer shell单元、6项shell反向控制和既有HVS/HDMI/DSI/frame设备测试）、配置隔离、清洁`--framebuffer-cli`857步和默认844步ARM64构建、启用镜像含fb命令与framebuffer入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-fb-cli-20261224-arm64`。尚无真实HDMI/DSI显示、HPD/DDC、物理像素、颜色布局、刷新/VSync或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
