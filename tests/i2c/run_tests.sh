@@ -11,8 +11,9 @@ bsp_binary="$(mktemp)"
 vpu_clock_binary="$(mktemp)"
 bsp_board_binary="$(mktemp)"
 bsp_boot_binary="$(mktemp)"
+i2c_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${bsp_boot_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${master_binary}" "${board_binary}" "${bus_binary}" "${dev_binary}" "${bsp_binary}" "${vpu_clock_binary}" "${bsp_board_binary}" "${bsp_boot_binary}" "${i2c_shell_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/i2c/include" \
@@ -71,6 +72,75 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_boot.c" \
   -o "${bsp_boot_binary}"
 "${bsp_boot_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/i2c/shell_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/i2c/test_i2c_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_i2c_shell.c" \
+  -o "${i2c_shell_binary}"
+"${i2c_shell_binary}"
+
+python3 - "${root}" "${i2c_shell_binary}.mutations" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+source = (root / 'bsp/arm64/raspi4b/src/raspi4b_i2c_shell.c').read_text()
+mutations = {
+    'accept-i2c-address-above-7-bit': (
+        '  if (g_open || bus > 6u || address > 0x7fu ||',
+        '  if (g_open || bus > 6u || false ||',
+    ),
+    'accept-i2c-frame-above-32': (
+        '  if (ret < 0 || count == 0u || count > I2C_SHELL_MAX_FRAME)',
+        '  if (ret < 0 || count == 0u)',
+    ),
+    'accept-i2c-frequency-above-400k': (
+        '      frequency < 100000u || frequency > 400000u)',
+        '      frequency < 100000u)',
+    ),
+    'write-i2c-read-without-read-flag': (
+        '  message.flags = read ? I2C_M_READ : 0u;',
+        '  message.flags = read ? 0u : 0u;',
+    ),
+    'skip-i2c-close-file': (
+        '  ret = file_close(&g_file);',
+        '  ret = 0;',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing I2C shell mutation anchor: {name}')
+    mutated = out / f'{name}.c'
+    binary = out / name
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/i2c/shell_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/i2c/test_i2c_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'I2C shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'I2C shell mutation was not rejected: {name}')
+print(f'I2C shell reverse controls rejected: {len(mutations)}')
+PY
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

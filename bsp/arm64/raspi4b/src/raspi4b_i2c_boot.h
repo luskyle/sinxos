@@ -6,6 +6,7 @@
 #pragma once
 
 #include "raspi4b_i2c_node.h"
+#include "raspi4b_i2c_boot_status.h"
 
 #define RASPI4B_I2C_BOOT_COUNT 7u
 #define RASPI4B_I2C_BOOT_PARENT_MIN_HZ 250000000u
@@ -16,14 +17,6 @@ struct raspi4b_i2c_boot_s
   struct raspi4b_i2c_boot_s *identity;
   struct raspi4b_i2c_node_s nodes[RASPI4B_I2C_BOOT_COUNT];
   unsigned int mask;
-  int last_error;
-  bool ready;
-  bool fault;
-};
-
-struct raspi4b_i2c_boot_status_s
-{
-  unsigned int buses;
   int last_error;
   bool ready;
   bool fault;

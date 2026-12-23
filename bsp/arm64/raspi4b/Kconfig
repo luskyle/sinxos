@@ -1750,6 +1750,18 @@ config RASPI4B_I2C_BOOT
 	  skipped and partial failures roll back. No transfer, reset or scan is
 	  performed and physical wiring is not claimed.
 
+config RASPI4B_I2C_CLI
+	bool "Register the explicit Raspberry Pi 4B I2C shell command"
+	depends on RASPI4B_I2C_BOOT
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'i2c status|open|read|write|close'. open selects one
+	  already-registered /dev/i2c0..6 node with an explicit 7-bit address and
+	  100..400 kHz frequency. read/write each issue one bounded 1..32 byte
+	  I2CIOC_TRANSFER after final validation. No scan, reset, retry or boot
+	  operation is performed.
+
 config RASPI4B_SPI_BUS
 	bool "Build the Raspberry Pi 4B normal SPI resource lifecycle adapter"
 	depends on RASPI4B_SPI_RESOURCES && BCM2711_SPI_MASTER && RASPI4B_PINCTRL
