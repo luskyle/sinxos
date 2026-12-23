@@ -576,3 +576,10 @@ HDMI安全停流补充（2026-12-23）：新增HD DVP_CTL清零与DVP clock-stop
 clock13保护及恢复顺序；7+7份反向控制、完整video回归、Clean ARM64 857步和
 强制12 API ELF通过。尚无PHY/IRQ/DDC或真机输出，全部20类硬件保持
 `hardware_verified=false`。
+
+HDMI HSM/BVB时钟补充（2026-12-23）：新增`RASPI4B_HDMI_CLOCKS`及上游阈值时钟
+规划，双firmware session有界设置HSM/BVB并保存原频率/启停状态；失败保留所有权，
+stop按BVB→HSM恢复并release，recover可重试。6份反向控制、完整video回归、
+Clean `--hdmi-clocks` ARM64 856步、强制11 API ELF和默认镜像隔离通过。尚无
+DVP共享clock gate/reset、PHY、L2 IRQ、HPD/DDC/音频或真机验收，全部20类硬件
+保持`hardware_verified=false`。

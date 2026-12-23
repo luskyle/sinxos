@@ -320,6 +320,55 @@ int raspi4b_hdmi_reset(struct raspi4b_hdmi_s *session)
   return 0;
 }
 
+int raspi4b_hdmi_plan_clocks(struct raspi4b_hdmi_s *session,
+                             uint32_t pixel_hz,
+                             struct bcm2711_hdmi_clock_plan_s *plan)
+{
+  struct bcm2711_hdmi_clock_plan_s local;
+  struct firmware_clock_limits_s limits;
+  int ret;
+
+  if (!hdmi_session_valid(session) || plan == NULL)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  ret = bcm2711_hdmi_clock_plan(session->port, pixel_hz, &local);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = firmware_clock_get_limits(&session->firmware_clock,
+                                  RASPI4B_HDMI_CLOCK_ID, &limits);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (limits.maximum_hz < local.hsm_hz)
+    {
+      return -ERANGE;
+    }
+  ret = firmware_clock_get_limits(&session->firmware_clock,
+                                  RASPI4B_HDMI_BVB_CLOCK_ID, &limits);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (limits.maximum_hz < local.bvb_hz)
+    {
+      return -ERANGE;
+    }
+  *plan = local;
+  return 0;
+}
+
 int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
 {
   int ret;

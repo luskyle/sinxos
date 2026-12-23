@@ -285,6 +285,18 @@ config RASPI4B_HDMI_OBSERVE
 	  retain clock ownership for recover_close. No clock14, external reset,
 	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
 
+config RASPI4B_HDMI_CLOCKS
+	bool "Own Pi 4B HDMI HSM and BVB firmware clocks"
+	depends on RASPI4B_FIRMWARE && FIRMWARE_CLOCK && BCM2711_HDMI
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Explicitly own firmware clocks 13 (HSM) and 14 (BVB), derive upstream
+	  minimums from pixel rate, set exact targets, enable both, and restore
+	  original rates/states on stop or recover_close. No HDMI MMIO, PHY, DDC,
+	  interrupt, audio or boot call is supplied.
+
 config RASPI4B_HVS
 	bool "Own Pi 4B HVS clock and direct MMIO scanout session"
 	depends on RASPI4B_HVS_RESOURCES && BCM2711_HVS && RASPI4B_FIRMWARE && FIRMWARE_CLOCK

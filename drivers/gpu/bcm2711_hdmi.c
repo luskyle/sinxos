@@ -14,6 +14,9 @@
 #define HDMI_DVP_CTL 0x000u
 #define HDMI_CLOCK_STOP 0x0bcu
 #define HDMI_CLOCK_STOP_PIXEL (UINT32_C(1) << 1)
+#define HDMI0_MAX_CLOCK_HZ UINT32_C(600000000)
+#define HDMI1_MAX_CLOCK_HZ UINT32_C(340000000)
+#define HDMI_HSM_MIN_HZ UINT32_C(120000000)
 
 static bool hdmi_linked(const struct bcm2711_hdmi_s *hdmi)
 {
@@ -223,6 +226,34 @@ int bcm2711_hdmi_recover_close(struct bcm2711_hdmi_s *hdmi)
   hdmi->reset_applied = true;
   hdmi->fault = false;
   hdmi->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hdmi_clock_plan(unsigned int port, uint32_t pixel_hz,
+                            struct bcm2711_hdmi_clock_plan_s *plan)
+{
+  uint32_t maximum;
+  uint32_t hsm;
+
+  if (port >= 2u || plan == NULL || pixel_hz == 0u)
+    {
+      return -EINVAL;
+    }
+  maximum = port == 0u ? HDMI0_MAX_CLOCK_HZ : HDMI1_MAX_CLOCK_HZ;
+  if (pixel_hz > maximum)
+    {
+      return -ERANGE;
+    }
+  hsm = (pixel_hz / 100u) * 101u;
+  if (hsm < HDMI_HSM_MIN_HZ)
+    {
+      hsm = HDMI_HSM_MIN_HZ;
+    }
+  plan->pixel_hz = pixel_hz;
+  plan->hsm_hz = hsm;
+  plan->bvb_hz = pixel_hz > UINT32_C(297000000) ? UINT32_C(300000000) :
+                 pixel_hz > UINT32_C(148500000) ? UINT32_C(150000000) :
+                 UINT32_C(75000000);
   return 0;
 }
 

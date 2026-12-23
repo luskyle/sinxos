@@ -17,6 +17,7 @@ vec_pipeline_binary="$(mktemp)"
 hdmi_resource_binary="$(mktemp)"
 hdmi_core_binary="$(mktemp)"
 raspi4b_hdmi_binary="$(mktemp)"
+hdmi_clocks_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -57,6 +58,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_resource_binary}" \
   "${hdmi_core_binary}" \
   "${raspi4b_hdmi_binary}" \
+  "${hdmi_clocks_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -400,6 +402,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_clocks.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_clocks.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${hdmi_clocks_binary}"
+"${hdmi_clocks_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -2021,8 +2032,8 @@ print(
 hdmi_core_source = (root / 'drivers/gpu/bcm2711_hdmi.c').read_text()
 hdmi_core_mutations = {
     'accept-invalid-hdmi-port': (
-        'port >= 2u ||',
-        'false ||',
+        '      (ops->write32 == NULL) != (ops->barrier == NULL) || port >= 2u ||',
+        '      (ops->write32 == NULL) != (ops->barrier == NULL) || false ||',
     ),
     'accept-all-ones-hdmi-register': (
         'if (ret == 0 && observed == UINT32_MAX)',
@@ -2051,6 +2062,22 @@ hdmi_core_mutations = {
     'ignore-hdmi-writeback-mismatch': (
         'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
         'return ret < 0 ? ret : 0;',
+    ),
+    'omit-hdmi-hsm-minimum': (
+        'if (hsm < HDMI_HSM_MIN_HZ)',
+        'if (false && hsm < HDMI_HSM_MIN_HZ)',
+    ),
+    'use-wrong-hdmi-hsm-margin': (
+        'hsm = (pixel_hz / 100u) * 101u;',
+        'hsm = (pixel_hz / 100u) * 100u;',
+    ),
+    'use-wrong-hdmi-bvb-threshold': (
+        'pixel_hz > UINT32_C(297000000) ? UINT32_C(300000000) :',
+        'pixel_hz >= UINT32_C(297000000) ? UINT32_C(300000000) :',
+    ),
+    'allow-hdmi1-clock-above-340mhz': (
+        '#define HDMI1_MAX_CLOCK_HZ UINT32_C(340000000)',
+        '#define HDMI1_MAX_CLOCK_HZ UINT32_C(600000000)',
     ),
 }
 for name, (old, new) in hdmi_core_mutations.items():
@@ -2117,6 +2144,20 @@ raspi4b_hdmi_mutations = {
         'reset_error = bcm2711_hdmi_reset(&session->controller);',
         'reset_error = 0;',
     ),
+    'ignore-hsm-advertised-maximum': (
+        '  if (limits.maximum_hz < local.hsm_hz)\n'
+        '    {\n'
+        '      return -ERANGE;\n'
+        '    }\n'
+        '  ret = firmware_clock_get_limits(&session->firmware_clock,\n'
+        '                                  RASPI4B_HDMI_BVB_CLOCK_ID, &limits);',
+        '  if (false && limits.maximum_hz < local.hsm_hz)\n'
+        '    {\n'
+        '      return -ERANGE;\n'
+        '    }\n'
+        '  ret = firmware_clock_get_limits(&session->firmware_clock,\n'
+        '                                  RASPI4B_HDMI_BVB_CLOCK_ID, &limits);',
+    ),
 }
 for name, (old, new) in raspi4b_hdmi_mutations.items():
     if raspi4b_hdmi_source.count(old) != 1:
@@ -2151,6 +2192,66 @@ print(
     f'Pi 4B HDMI reverse controls rejected: '
     f'{len(raspi4b_hdmi_mutations)}'
 )
+
+hdmi_clocks_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_clocks.c'
+).read_text()
+hdmi_clocks_mutations = {
+    'accept-zero-configured-hdmi-clock': (
+        'if (limits.configured_hz == 0u ||',
+        'if (false ||',
+    ),
+    'ignore-hdmi-clock-advertised-maximum': (
+        'limits.maximum_hz < target)',
+        'false)',
+    ),
+    'accept-clamped-hdmi-clock-rate': (
+        'if (actual != clocks->target_hz[index])',
+        'if (false && actual != clocks->target_hz[index])',
+    ),
+    'skip-hdmi-original-rate-restore': (
+        'if (clocks->rate[slot].current_hz != clocks->original_hz[slot])',
+        'if (false && clocks->rate[slot].current_hz != clocks->original_hz[slot])',
+    ),
+    'skip-hdmi-original-state-restore': (
+        'if (clocks->current_enabled[slot] != clocks->original_enabled[slot])',
+        'if (false && clocks->current_enabled[slot] != clocks->original_enabled[slot])',
+    ),
+    'skip-hdmi-rate-session-release': (
+        'ret = firmware_clock_session_release(&clocks->rate[slot]);',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in hdmi_clocks_mutations.items():
+    if hdmi_clocks_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI clocks mutation anchor: {name}')
+    mutated = out / f'hdmi-clocks-{name}.c'
+    binary = out / f'hdmi-clocks-{name}'
+    mutated.write_text(hdmi_clocks_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_clocks.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_hdmi.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI clocks mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI clocks mutation was not rejected: {name}')
+print(f'HDMI clocks reverse controls rejected: {len(hdmi_clocks_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

@@ -17,6 +17,7 @@ static struct firmware_clock_s g_clock;
 static uint32_t g_rev;
 static uint32_t g_hotplug;
 static uint32_t g_rate;
+static uint32_t g_clock_maximum;
 static uint32_t g_hd_control;
 static uint32_t g_clock_stop;
 static bool g_enabled;
@@ -186,6 +187,19 @@ int firmware_clock_get_rate(struct firmware_clock_s *clock,
   return 0;
 }
 
+int firmware_clock_get_limits(struct firmware_clock_s *clock,
+                              unsigned int clock_id,
+                              struct firmware_clock_limits_s *limits)
+{
+  assert(clock != NULL && limits != NULL);
+  assert(clock_id == RASPI4B_HDMI_CLOCK_ID ||
+         clock_id == RASPI4B_HDMI_BVB_CLOCK_ID);
+  limits->minimum_hz = UINT32_C(1000000);
+  limits->configured_hz = g_rate;
+  limits->maximum_hz = g_clock_maximum;
+  return 0;
+}
+
 int firmware_clock_state_session_restore(
   struct firmware_clock_state_session_s *session)
 {
@@ -245,6 +259,7 @@ static void reset_model(void)
   g_rev = UINT32_C(0x27110001);
   g_hotplug = 1u;
   g_rate = UINT32_C(27000000);
+  g_clock_maximum = UINT32_C(700000000);
   g_hd_control = UINT32_C(0xdeadbeef);
   g_clock_stop = 4u;
   g_enabled = false;
@@ -440,6 +455,29 @@ static void test_reset_and_recovery(void)
   assert(raspi4b_hdmi_close(&session) == 0);
 }
 
+static void test_clock_plan_preflight(void)
+{
+  struct bcm2711_hdmi_clock_plan_s plan;
+  struct raspi4b_hdmi_s session;
+
+  reset_model();
+  bind_ok(&session);
+  assert(raspi4b_hdmi_plan_clocks(&session, UINT32_C(148500000),
+                                  &plan) == 0);
+  assert(plan.hsm_hz == UINT32_C(149985000) &&
+         plan.bvb_hz == UINT32_C(75000000) && g_event_count == 0u);
+  g_clock_maximum = UINT32_C(500000000);
+  assert(raspi4b_hdmi_plan_clocks(&session, UINT32_C(600000000),
+                                  &plan) == -ERANGE);
+  assert(g_event_count == 0u);
+  g_clock_maximum = UINT32_C(700000000);
+  g_interrupt = true;
+  assert(raspi4b_hdmi_plan_clocks(&session, UINT32_C(25000000),
+                                  &plan) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_hdmi_close(&session) == 0);
+}
+
 int main(void)
 {
   reset_model();
@@ -448,6 +486,7 @@ int main(void)
   test_clock_and_read_failures();
   test_interrupt_rejection();
   test_reset_and_recovery();
+  test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;
 }

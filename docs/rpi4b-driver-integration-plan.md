@@ -3722,3 +3722,15 @@ clock13及FAULT，recover先完成幂等停流再恢复时钟。7份核心和7�
 全部拒绝，完整video回归、Clean ARM64 857步及强制12 API ELF通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-dvp-stop-20261223-arm64`。
 尚无外部reset provider/PHY/L2 IRQ/DDC/音频或真机验收，`hardware_verified=false`。
+
+2026-12-23 HDMI HSM/BVB时钟规划与会话：新增`BCM2711_HDMI`的
+`bcm2711_hdmi_clock_plan`和默认关闭的`RASPI4B_HDMI_CLOCKS`。规划按HDMI0/1
+600/340MHz上限、120MHz HSM下限及148.5/297MHz BVB阈值生成目标；双会话确认
+firmware clock 13/14声明上限，以原频率和目标建立范围，设置精确频率并开启。
+stop按BVB→HSM校验漂移、关闭、恢复原频率/状态及release；失败保留所有权，
+recover_close忽略漂移并可重试。6份反向控制、完整video回归、Clean
+`--hdmi-clocks` ARM64 856步、强制11 API ELF零未解析及默认镜像隔离通过；证据
+位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-clocks-20261223-arm64`。
+尚无DVP共享clock gate/reset、clock27、PHY、L2 IRQ、HPD/DDC/EDID、音频、
+PixelValve/HVS组合、KMS或真机验收，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

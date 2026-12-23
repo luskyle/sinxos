@@ -11126,3 +11126,14 @@ reset，按v6.6顺序清`HD`窗口`HDMI_DVP_CTL`并置`DVP`窗口
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-dvp-stop-20261223-arm64`。
 尚无外部reset provider、clock14/27所有权、PHY、L2 IRQ、DDC、音频或真机显示，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI HSM/BVB时钟规划与会话：新增`bcm2711_hdmi_clock_plan`，按
+HDMI0/1的600/340MHz上限、120MHz HSM下限和148.5/297MHz BVB阈值计算目标；
+新增默认关闭的`RASPI4B_HDMI_CLOCKS`，在固件时钟13/14已声明上限内取得双
+session，保存原启停状态和频率，设置精确目标后开启。stop校验外部漂移并按
+BVB→HSM逆序关闭、恢复原频率/状态与release；失败保留所有权，recover_close
+忽略漂移并支持清理重试。6份源码反向控制、完整video回归、Clean
+`--hdmi-clocks` ARM64 856步、强制11 API ELF零未解析及默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-clocks-20261223-arm64`。
+尚无DVP shared clock gate/reset所有权、clock27、PHY、L2 IRQ、HPD/DDC/EDID、
+音频、PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部
+20类硬件目标仍未完成。

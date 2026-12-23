@@ -45,6 +45,13 @@ struct bcm2711_hdmi_status_s
   int last_error;
 };
 
+struct bcm2711_hdmi_clock_plan_s
+{
+  uint32_t pixel_hz;
+  uint32_t hsm_hz;
+  uint32_t bvb_hz;
+};
+
 struct bcm2711_hdmi_s
 {
   struct bcm2711_hdmi_s *identity;
@@ -75,5 +82,10 @@ int bcm2711_hdmi_observe(struct bcm2711_hdmi_s *hdmi,
  * FAULT and recover_close repeats only this idempotent reset sequence. */
 int bcm2711_hdmi_reset(struct bcm2711_hdmi_s *hdmi);
 int bcm2711_hdmi_recover_close(struct bcm2711_hdmi_s *hdmi);
+
+/* Derive the upstream BCM2711 HSM/BVB clock floors from a requested TMDS
+ * character/pixel rate. HDMI0 accepts up to 600 MHz and HDMI1 up to 340 MHz. */
+int bcm2711_hdmi_clock_plan(unsigned int port, uint32_t pixel_hz,
+                            struct bcm2711_hdmi_clock_plan_s *plan);
 
 int bcm2711_hdmi_uninitialize(struct bcm2711_hdmi_s *hdmi);

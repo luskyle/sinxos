@@ -40,5 +40,10 @@ int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
                          struct bcm2711_hdmi_status_s *status);
 /* Execute the safe DVP stop/reset sequence under exclusive clock13 ownership. */
 int raspi4b_hdmi_reset(struct raspi4b_hdmi_s *session);
+/* Derive HSM/BVB targets and verify firmware clock13/14 advertised maximums
+ * without writing clock state. */
+int raspi4b_hdmi_plan_clocks(struct raspi4b_hdmi_s *session,
+                             uint32_t pixel_hz,
+                             struct bcm2711_hdmi_clock_plan_s *plan);
 int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session);

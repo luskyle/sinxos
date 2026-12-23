@@ -291,12 +291,48 @@ static void test_reset_and_recovery(void)
   assert(g_hd_control == 0u && g_clock_stop == 6u);
 }
 
+static void test_clock_plan(void)
+{
+  struct bcm2711_hdmi_clock_plan_s plan;
+
+  memset(&plan, 0x5a, sizeof(plan));
+  assert(bcm2711_hdmi_clock_plan(2u, UINT32_C(25000000), &plan) ==
+         -EINVAL);
+  assert(bcm2711_hdmi_clock_plan(0u, 0u, &plan) == -EINVAL);
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(25000000), NULL) ==
+         -EINVAL);
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(25000000), &plan) == 0);
+  assert(plan.pixel_hz == UINT32_C(25000000) &&
+         plan.hsm_hz == UINT32_C(120000000) &&
+         plan.bvb_hz == UINT32_C(75000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(120000000), &plan) == 0);
+  assert(plan.hsm_hz == UINT32_C(121200000) &&
+         plan.bvb_hz == UINT32_C(75000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(148500000), &plan) == 0);
+  assert(plan.hsm_hz == UINT32_C(149985000) &&
+         plan.bvb_hz == UINT32_C(75000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(148500001), &plan) == 0);
+  assert(plan.bvb_hz == UINT32_C(150000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(297000000), &plan) == 0);
+  assert(plan.bvb_hz == UINT32_C(150000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(297000001), &plan) == 0);
+  assert(plan.bvb_hz == UINT32_C(300000000));
+  assert(bcm2711_hdmi_clock_plan(1u, UINT32_C(340000000), &plan) == 0);
+  assert(bcm2711_hdmi_clock_plan(1u, UINT32_C(340000001), &plan) ==
+         -ERANGE);
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(600000000), &plan) == 0);
+  assert(plan.hsm_hz == UINT32_C(606000000));
+  assert(bcm2711_hdmi_clock_plan(0u, UINT32_C(600000001), &plan) ==
+         -ERANGE);
+}
+
 int main(void)
 {
   reset_model();
   test_initialization();
   test_observe();
   test_reset_and_recovery();
+  test_clock_plan();
   puts("BCM2711 HDMI observation core tests passed.");
   return 0;
 }

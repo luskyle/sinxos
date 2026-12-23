@@ -4438,3 +4438,15 @@ HDMI安全停流回归（2026-12-23）：`test_hdmi_core.c`与`test_raspi4b_hdmi
 以及板级clock13所有权在core failure到recover期间的保留。核心与会话各7份
 反向控制全部拒绝；完整video回归、Clean ARM64 857步及强制12 API ELF通过。
 尚无PHY/外部reset登记/clock14/DDC或真机输出，`hardware_verified=false`。
+
+HDMI HSM/BVB时钟阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_CLOCKS`及
+`BCM2711_HDMI`时钟规划。规划按HDMI0/1最大像素时钟、120MHz HSM下限和
+148.5/297MHz BVB阈值生成目标；双时钟会话先校验firmware clock 13/14上限，
+以原配置频率和精确目标建立范围、取得并设置两个session，再开启时钟。stop与
+recover_close按BVB、HSM逆序校验或忽略外部漂移、停止、恢复原频率和原启停状态
+并release；任一失败保留所有权供恢复重试。6份源码反向控制、完整video回归、
+Clean `--hdmi-clocks` ARM64 856步、强制11 API ELF零未解析和默认镜像隔离通过；
+证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-clocks-20261223-arm64`。
+尚无DVP shared clock gate/reset所有权、clock27、PHY、L2 IRQ、HPD/DDC/EDID、
+音频、PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部
+20类硬件目标仍未完成。
