@@ -246,6 +246,40 @@ static void test_transmit_result_and_busy(void)
   assert(bcm2711_hdmi_cec_session_uninitialize(&session) == 0);
 }
 
+static void test_transmit_start(void)
+{
+  struct bcm2711_hdmi_cec_session_s session;
+  struct bcm2711_hdmi_cec_ops_s op = ops();
+  uint8_t message[5] = { 0x10u, 0x11u, 0x12u, 0x13u, 0x14u };
+
+  reset();
+  memset(&session, 0, sizeof(session));
+  assert(bcm2711_hdmi_cec_session_initialize(&session, &op, 0u) == 0);
+  assert(bcm2711_hdmi_cec_session_transmit_start(&session, message,
+                                                  sizeof(message)) ==
+         -EBUSY);
+  assert(bcm2711_hdmi_cec_session_enable(&session,
+                                         BCM2711_HDMI_CEC_CLOCK_HZ) == 0);
+  assert(bcm2711_hdmi_cec_session_transmit_start(&session, message,
+                                                  sizeof(message)) == 0);
+  assert(g_tx_start == sizeof(message));
+  assert((g_cec[CEC_CNTRL_1 / 4u] & CEC_START) != 0u);
+  assert(g_cec[CEC_TX_DATA / 4u] == UINT32_C(0x13121110));
+  assert((g_cec[(CEC_TX_DATA + 4u) / 4u] & UINT32_C(0x000000ff)) == 0x14u);
+  assert(bcm2711_hdmi_cec_session_transmit_start(&session, message,
+                                                  sizeof(message)) ==
+         -EBUSY);
+  assert(bcm2711_hdmi_cec_session_transmit_start(&session, message,
+                                                  0u) == -EINVAL);
+  assert(bcm2711_hdmi_cec_session_transmit_start(&session, message,
+                                                  17u) == -EINVAL);
+  g_cec[CEC_CNTRL_1 / 4u] |= CEC_TX_EOM | CEC_TX_GOOD;
+  assert(bcm2711_hdmi_cec_session_recover_close(&session) == -EBUSY);
+  g_cec[CEC_CNTRL_1 / 4u] &= ~CEC_START;
+  assert(bcm2711_hdmi_cec_session_stop(&session) == 0);
+  assert(bcm2711_hdmi_cec_session_uninitialize(&session) == 0);
+}
+
 static void test_faults(void)
 {
   struct bcm2711_hdmi_cec_session_s session;
@@ -317,6 +351,7 @@ int main(void)
 {
   test_lifecycle();
   test_transmit_result_and_busy();
+  test_transmit_start();
   test_faults();
   puts("BCM2711 HDMI CEC session tests passed.");
   return 0;

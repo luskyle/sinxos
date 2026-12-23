@@ -314,6 +314,18 @@ config RASPI4B_HDMI_CEC_IRQ
 	  and after stop. No GIC parent attach, protocol state machine, adapter
 	  or OS node is supplied.
 
+config RASPI4B_HDMI_CEC_PROTOCOL
+	bool "Own Pi 4B HDMI CEC transmit queue and receive handoff"
+	depends on RASPI4B_HDMI_CEC_IRQ && BCM2711_HDMI_CEC_PROTOCOL
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind asynchronous CEC TX start to the register session and route
+	  external TX/RX events through the event core into a four-entry protocol
+	  queue. Stop/recover preserves the hardware ownership order. No boot
+	  activation, GIC parent, adapter or OS node is supplied.
+
 config RASPI4B_HDMI_HPD
 	bool "Own Pi 4B HDMI HPD event sources"
 	depends on RASPI4B_HDMI_L2 && RASPI4B_HDMI_OBSERVE

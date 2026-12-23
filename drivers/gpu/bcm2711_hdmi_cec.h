@@ -44,6 +44,10 @@ int bcm2711_hdmi_cec_session_set_logical_address(
 int bcm2711_hdmi_cec_session_transmit(
   struct bcm2711_hdmi_cec_session_s *session, const uint8_t *message,
   size_t length, unsigned int poll_limit);
+/* Load TX data and set START without waiting for cec-tx completion. */
+int bcm2711_hdmi_cec_session_transmit_start(
+  struct bcm2711_hdmi_cec_session_s *session, const uint8_t *message,
+  size_t length);
 /* Read one received CEC message and acknowledge/clear the receive latch.
  * Returns -ENOENT when no complete message is available. */
 int bcm2711_hdmi_cec_session_receive(

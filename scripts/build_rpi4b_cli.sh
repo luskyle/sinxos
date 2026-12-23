@@ -1101,6 +1101,8 @@ if [[ "${HDMI_CEC}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_HDMI_CEC=y"
                  "CONFIG_BCM2711_HDMI_CEC_IRQ=y"
                  "CONFIG_RASPI4B_HDMI_CEC_IRQ=y"
+                 "CONFIG_BCM2711_HDMI_CEC_PROTOCOL=y"
+                 "CONFIG_RASPI4B_HDMI_CEC_PROTOCOL=y"
                  "CONFIG_BCM2711_HDMI_L2=y"
                  "CONFIG_RASPI4B_HDMI_L2=y"
                  "CONFIG_RASPI4B_HDMI_OBSERVE=y"

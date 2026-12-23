@@ -11323,3 +11323,17 @@ video回归、CEC/CEC IRQ反向控制、配置隔离、清洁`--hdmi-cec` ARM64 
 尚无CEC协议状态机、L2/GIC父级自动启用、CEC适配器、OS节点、物理总线电气、
 电源序列、显示器握手或源/接收端真机验收，`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+HDMI CEC协议阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_CEC_PROTOCOL`与
+`RASPI4B_HDMI_CEC_PROTOCOL`，并增加不轮询的`bcm2711_hdmi_cec_session_transmit_start`
+异步启动入口。协议核心校验1..16字节CEC消息，维护4项FIFO发送队列、1..5次
+总尝试上限、NACK重试和超时故障锁存，队列和活动帧状态在短临界区内维护，硬件
+回调在临界区外执行；RX使用单槽背压，未取走接收帧时拒绝覆盖。板级所有者把
+寄存器启动、CEC事件核心、共享L2客户端和协议队列串联起来，按TX/RX事件完成
+重试与接收转交，正常停止先确认协议空闲和事件清空再屏蔽L2，故障恢复按
+协议→事件→L2→寄存器会话的顺序清理。完整video回归、协议与板级反向控制
+（共8项）、配置隔离、清洁`--hdmi-cec`和默认ARM64构建（后者866步）、强制
+协议/板级API ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-protocol-20261223-arm64`。
+尚无GIC父级自动启用、CEC适配器、OS节点、物理总线电气、电源序列、显示器
+握手或源/接收端真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

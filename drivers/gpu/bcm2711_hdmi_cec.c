@@ -256,18 +256,17 @@ int bcm2711_hdmi_cec_session_set_logical_address(
   return ret < 0 ? cec_fault(session, ret) : 0;
 }
 
-int bcm2711_hdmi_cec_session_transmit(
+static int cec_transmit_begin(
   struct bcm2711_hdmi_cec_session_s *session, const uint8_t *message,
-  size_t length, unsigned int poll_limit)
+  size_t length)
 {
   uint32_t value;
   uint32_t word;
   unsigned int i;
-  unsigned int polls;
   int ret;
 
   if (!cec_valid(session) || message == NULL || length == 0u ||
-      length > BCM2711_HDMI_CEC_MAX_MESSAGE || poll_limit == 0u)
+      length > BCM2711_HDMI_CEC_MAX_MESSAGE)
     {
       return !cec_valid(session) ? -ENODEV : -EINVAL;
     }
@@ -305,9 +304,33 @@ int bcm2711_hdmi_cec_session_transmit(
       value |= CEC_START_XMIT_BEGIN;
       ret = cec_write(session, CEC_CNTRL_1, value);
     }
+  return ret < 0 ? cec_fault(session, ret) : 0;
+}
+
+int bcm2711_hdmi_cec_session_transmit_start(
+  struct bcm2711_hdmi_cec_session_s *session, const uint8_t *message,
+  size_t length)
+{
+  return cec_transmit_begin(session, message, length);
+}
+
+int bcm2711_hdmi_cec_session_transmit(
+  struct bcm2711_hdmi_cec_session_s *session, const uint8_t *message,
+  size_t length, unsigned int poll_limit)
+{
+  uint32_t value;
+  unsigned int polls;
+  int ret;
+
+  if (!cec_valid(session) || message == NULL || length == 0u ||
+      length > BCM2711_HDMI_CEC_MAX_MESSAGE || poll_limit == 0u)
+    {
+      return !cec_valid(session) ? -ENODEV : -EINVAL;
+    }
+  ret = cec_transmit_begin(session, message, length);
   if (ret < 0)
     {
-      return cec_fault(session, ret);
+      return ret;
     }
   for (polls = 0u; polls < poll_limit; polls++)
     {

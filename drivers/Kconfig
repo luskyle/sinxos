@@ -262,11 +262,20 @@ config BCM2711_HDMI_CEC
 	depends on ARCH_ARM64
 	default n
 	help
-	  Snapshot and restore the VC5 CEC timing, control, TX/RX data and CPU
-	  interrupt mask registers through separate CEC/HDMI window callbacks.
+	  Snapshot and restore the VC5 CEC timing, control and TX/RX data
+	  registers through separate CEC/HDMI window callbacks.
 	  Support logical-address selection, 16-byte transmit/receive, bounded
 	  completion polling and readback verification. No CEC L2/GIC IRQ
 	  ownership, protocol engine, OS node or boot action is supplied.
+
+config BCM2711_HDMI_CEC_PROTOCOL
+	bool "BCM2711 HDMI CEC transmit queue and receive handoff"
+	depends on ARCH_ARM64 && BCM2711_HDMI_CEC
+	default n
+	help
+	  Queue up to four 1..16 byte CEC frames, retry NACK up to five total
+	  attempts, latch bounded TX timeouts and hand off one unread RX frame.
+	  Does not own L2 interrupts, clock13, an adapter or an OS node.
 
 config BCM2711_HDMI_CEC_IRQ
 	bool "BCM2711 HDMI CEC TX/RX event core"
