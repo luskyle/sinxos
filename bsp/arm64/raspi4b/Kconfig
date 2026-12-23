@@ -656,8 +656,9 @@ config RASPI4B_HDMI_DISPLAY
 	  and HVS/PixelValve/HDMI pipeline. Start observes the current hotplug
 	  state and starts video only when a display is connected. A later
 	  connected edge stops video and requires explicit renegotiation; a
-	  removed edge stops video and leaves HPD active. No boot call, KMS,
-	  page flip or OS display node is supplied.
+	  removed edge stops video and leaves HPD active. No boot call, KMS or
+	  OS display node is supplied; explicit page flip is exposed only
+	  through the service and CLI APIs.
 
 config RASPI4B_HDMI_DISPLAY_CLI
 	bool "Expose an explicit Pi 4B HDMI display shell command"

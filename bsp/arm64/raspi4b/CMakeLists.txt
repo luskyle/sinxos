@@ -918,7 +918,9 @@ if(CONFIG_RASPI4B_HDMI_DISPLAY)
      CONFIG_SMP)
     message(FATAL_ERROR "Pi 4B HDMI display requires pipeline, HPD, L2, surface and single-core flat ARM64 hardware")
   endif()
-  target_sources(board PRIVATE src/raspi4b_hdmi_display.c)
+  target_sources(board PRIVATE src/raspi4b_hdmi_display.c
+                                src/raspi4b_hdmi_flip.c
+                                src/raspi4b_hdmi_flip_board.c)
 endif()
 
 if(CONFIG_RASPI4B_HDMI_DISPLAY_CLI)

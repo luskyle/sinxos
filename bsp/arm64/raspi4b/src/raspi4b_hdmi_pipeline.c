@@ -190,6 +190,32 @@ static bool pipeline_flip_ready(
          !pipeline->vsync_irq.router.fault;
 }
 
+static int pipeline_surface_framebuffer(
+  struct bcm2835_framebuffer_surface_s *surface,
+  struct bcm2711_hvs_framebuffer_s *framebuffer)
+{
+  if (surface == NULL || !surface->active)
+    {
+      return -ENODEV;
+    }
+  if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)
+    {
+      return -ENOTSUP;
+    }
+  if (surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)
+    {
+      return -ENOTSUP;
+    }
+  framebuffer->dma_address = surface->bus_address;
+  framebuffer->width = surface->width;
+  framebuffer->height = surface->height;
+  framebuffer->stride = surface->pitch_bytes;
+  framebuffer->format =
+    surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_IGNORED ?
+    BCM2711_HVS_FORMAT_XRGB8888 : BCM2711_HVS_FORMAT_ARGB8888;
+  return 0;
+}
+
 static int pipeline_flip_error(
   struct raspi4b_hdmi_pipeline_s *pipeline, int error)
 {
@@ -233,6 +259,28 @@ int raspi4b_hdmi_pipeline_prepare_flip(
   ret = raspi4b_hvs_prepare_flip(&pipeline->hvs, framebuffer,
                                  dlist_dword);
   return pipeline_flip_error(pipeline, ret);
+}
+
+int raspi4b_hdmi_pipeline_prepare_flip_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  uint32_t dlist_dword)
+{
+  struct bcm2711_hvs_framebuffer_s framebuffer;
+  int ret;
+
+  ret = pipeline_surface_framebuffer(surface, &framebuffer);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2835_framebuffer_surface_flush_all(surface);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return raspi4b_hdmi_pipeline_prepare_flip(
+    pipeline, &framebuffer, dlist_dword);
 }
 
 int raspi4b_hdmi_pipeline_commit_flip(
@@ -533,30 +581,16 @@ int raspi4b_hdmi_pipeline_start_surface(
     {
       return -EINVAL;
     }
-  if (!surface->active)
-    {
-      return -ENODEV;
-    }
-  if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)
-    {
-      return -ENOTSUP;
-    }
-  if (surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)
-    {
-      return -ENOTSUP;
-    }
   if (surface->width != timing->hdisplay ||
       surface->height != timing->vdisplay)
     {
       return -EINVAL;
     }
-  framebuffer.dma_address = surface->bus_address;
-  framebuffer.width = surface->width;
-  framebuffer.height = surface->height;
-  framebuffer.stride = surface->pitch_bytes;
-  framebuffer.format = surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_IGNORED ?
-                       BCM2711_HVS_FORMAT_XRGB8888 :
-                       BCM2711_HVS_FORMAT_ARGB8888;
+  ret = pipeline_surface_framebuffer(surface, &framebuffer);
+  if (ret < 0)
+    {
+      return ret;
+    }
   ret = bcm2835_framebuffer_surface_flush_all(surface);
   if (ret < 0)
     {

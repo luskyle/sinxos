@@ -10,6 +10,8 @@
 #include "sinxos/arch/irq.h"
 #include "raspi4b_hdmi_display.h"
 
+const struct raspi4b_hdmi_flip_ops_s g_raspi4b_hdmi_flip_ops;
+
 static bool g_interrupt;
 static unsigned int g_pipeline_init;
 static unsigned int g_pipeline_start_edid;
@@ -52,6 +54,50 @@ static unsigned int g_vsync_arm;
 static unsigned int g_vsync_disarm;
 static unsigned int g_vsync_take;
 static uint32_t g_vsync_events;
+static unsigned int g_pipeline_prepare_flip;
+static unsigned int g_pipeline_commit_flip;
+static unsigned int g_pipeline_poll_flip;
+static unsigned int g_pipeline_abort_flip;
+static uint8_t g_flip_memory[4096u * 768u];
+static unsigned int g_flip_allocations;
+static unsigned int g_flip_frees;
+static uint32_t g_flip_dma = UINT32_C(0xc0400000);
+static int g_flip_allocate_result;
+static int g_flip_poll_result;
+
+static void *mock_flip_allocate(void *context, size_t alignment, size_t size)
+{
+  (void)context;
+  assert(alignment == 4096u && size == sizeof(g_flip_memory));
+  g_flip_allocations++;
+  return g_flip_allocate_result < 0 ? NULL : g_flip_memory;
+}
+
+static void mock_flip_free(void *context, void *memory)
+{
+  (void)context;
+  assert(memory == g_flip_memory);
+  g_flip_frees++;
+}
+
+static uint32_t mock_flip_dma(void *context, const void *memory, size_t size)
+{
+  (void)context;
+  assert(memory == g_flip_memory && size == sizeof(g_flip_memory));
+  return g_flip_dma;
+}
+
+static void mock_flip_flush(void *context, uintptr_t start, size_t length)
+{
+  (void)context;
+  assert(start == (uintptr_t)g_flip_memory && length == sizeof(g_flip_memory));
+}
+
+static const struct raspi4b_hdmi_flip_ops_s g_test_flip_ops =
+{
+  mock_flip_allocate, mock_flip_free, mock_flip_dma,
+  mock_flip_flush, NULL
+};
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -89,6 +135,16 @@ int raspi4b_framebuffer_session_initialize(
                                requested->virtual_width;
   session->bus.surface.height = requested == NULL ? 0u :
                                 requested->virtual_height;
+  session->bus.surface.pitch_bytes = requested == NULL ? 0u :
+                                     requested->virtual_width * 4u;
+  session->bus.surface.size_bytes = requested == NULL ? 0u :
+                                    requested->virtual_width *
+                                    requested->virtual_height * 4u;
+  session->bus.surface.memory = (uint8_t *)0x1000;
+  session->bus.surface.bus_address = UINT32_C(0xc0001000);
+  session->bus.surface.mapping_bytes = session->bus.surface.size_bytes;
+  session->bus.surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  session->bus.surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
   session->bus.surface.active = true;
   return 0;
 }
@@ -98,6 +154,19 @@ int raspi4b_framebuffer_session_get_surface(
   struct bcm2835_framebuffer_surface_s **surface)
 {
   g_framebuffer_get_surface++;
+  if (session->bus.surface.width == 0u)
+    {
+      session->bus.surface.width = 1024u;
+      session->bus.surface.height = 768u;
+      session->bus.surface.pitch_bytes = 4096u;
+      session->bus.surface.size_bytes = 4096u * 768u;
+      session->bus.surface.mapping_bytes = session->bus.surface.size_bytes;
+      session->bus.surface.memory = (uint8_t *)0x1000;
+      session->bus.surface.bus_address = UINT32_C(0xc0001000);
+      session->bus.surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+      session->bus.surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+      session->bus.surface.active = true;
+    }
   *surface = &session->bus.surface;
   return 0;
 }
@@ -206,6 +275,56 @@ uint32_t raspi4b_hdmi_pipeline_take_vsync(
   g_vsync_take++;
   (void)pipeline;
   return value;
+}
+
+int raspi4b_hdmi_pipeline_prepare_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword)
+{
+  (void)pipeline;
+  (void)framebuffer;
+  (void)dlist_dword;
+  g_pipeline_prepare_flip++;
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_prepare_flip_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  uint32_t dlist_dword)
+{
+  g_pipeline_prepare_flip++;
+  return raspi4b_hdmi_pipeline_prepare_flip(pipeline, NULL, dlist_dword) == 0 &&
+         surface != NULL ? 0 : -EINVAL;
+}
+
+int raspi4b_hdmi_pipeline_commit_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_commit_flip++;
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_poll_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_poll_flip++;
+  if (g_flip_poll_result < 0)
+    {
+      return g_flip_poll_result;
+    }
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_abort_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_abort_flip++;
+  return 0;
 }
 
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline)
@@ -394,6 +513,12 @@ static void reset(void)
   g_framebuffer_attach_result = 0;
   g_vsync_arm = g_vsync_disarm = g_vsync_take = 0u;
   g_vsync_events = 0u;
+  g_pipeline_prepare_flip = g_pipeline_commit_flip = 0u;
+  g_pipeline_poll_flip = g_pipeline_abort_flip = 0u;
+  g_flip_allocations = g_flip_frees = 0u;
+  g_flip_dma = UINT32_C(0xc0400000);
+  g_flip_allocate_result = 0;
+  g_flip_poll_result = 0;
 }
 
 static struct raspi4b_hdmi_display_config_s make_config(void)
@@ -404,6 +529,7 @@ static struct raspi4b_hdmi_display_config_s make_config(void)
   config.pipeline.port = 0u;
   config.pipeline.hvs_channel = 0u;
   config.pipeline.dlist_dword = 0u;
+  config.flip_ops = &g_test_flip_ops;
   return config;
 }
 
@@ -604,11 +730,66 @@ static void test_edid_negotiation(void)
   assert(raspi4b_hdmi_display_close(&display) == 0);
 }
 
+static void test_flip_lifecycle(void)
+{
+  struct raspi4b_hdmi_display_s display;
+  struct raspi4b_hdmi_display_config_s config = make_config();
+  bool connected;
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_connected = true;
+  assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
+  assert(raspi4b_hdmi_display_prepare_flip(&display, 64u) == -EBUSY);
+  assert(raspi4b_hdmi_display_commit_flip(&display) == -EBUSY);
+  assert(raspi4b_hdmi_display_poll_flip(&display) == -EBUSY);
+  assert(raspi4b_hdmi_display_abort_flip(&display) == -EBUSY);
+
+  display.hpd.started = true;
+  assert(raspi4b_hdmi_display_arm_vsync(&display, false) == 0);
+  assert(raspi4b_hdmi_display_prepare_flip(&display, 64u) == 0);
+  assert(display.flip_started && !display.flip_committed &&
+         g_pipeline_prepare_flip == 2u && g_flip_allocations == 1u);
+  assert(raspi4b_hdmi_display_commit_flip(&display) == 0);
+  assert(display.flip_committed && g_pipeline_commit_flip == 1u);
+  assert(raspi4b_hdmi_display_abort_flip(&display) == -EBUSY);
+  g_flip_poll_result = -EAGAIN;
+  assert(raspi4b_hdmi_display_poll_flip(&display) == -EAGAIN);
+  assert(display.flip_committed && display.flip.completions == 0u);
+  g_flip_poll_result = 0;
+  assert(raspi4b_hdmi_display_poll_flip(&display) == 0);
+  assert(!display.flip_committed && g_pipeline_poll_flip == 2u);
+  assert(display.flip_started && g_flip_frees == 0u);
+  assert(raspi4b_hdmi_display_prepare_flip(&display, 32u) == 0 &&
+         g_pipeline_prepare_flip == 4u);
+  assert(raspi4b_hdmi_display_abort_flip(&display) == 0 &&
+         display.flip_started && !display.flip_committed);
+  assert(raspi4b_hdmi_display_stop(&display) == 0);
+  assert(g_pipeline_stop >= 1u && g_flip_frees == 1u &&
+         !display.flip_started);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_connected = true;
+  assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
+  display.hpd.started = true;
+  assert(raspi4b_hdmi_display_arm_vsync(&display, false) == 0);
+  assert(raspi4b_hdmi_display_prepare_flip(&display, 64u) == 0);
+  assert(raspi4b_hdmi_display_commit_flip(&display) == 0);
+  assert(raspi4b_hdmi_display_stop(&display) == 0);
+  assert(display.identity != NULL && g_flip_frees == 1u);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+}
+
 int main(void)
 {
   test_lifecycle();
   test_failures();
   test_edid_negotiation();
+  test_flip_lifecycle();
   puts("Pi 4B HDMI HPD display service tests passed.");
   return 0;
 }

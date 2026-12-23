@@ -10,12 +10,14 @@
 
 #include "raspi4b_hdmi_hpd.h"
 #include "raspi4b_hdmi_pipeline.h"
+#include "raspi4b_hdmi_flip.h"
 #include "raspi4b_framebuffer_session.h"
 #include "raspi4b_framebuffer_dev.h"
 
 struct raspi4b_hdmi_display_config_s
 {
   struct raspi4b_hdmi_pipeline_config_s pipeline;
+  const struct raspi4b_hdmi_flip_ops_s *flip_ops;
 };
 
 struct raspi4b_hdmi_display_s
@@ -26,6 +28,8 @@ struct raspi4b_hdmi_display_s
   struct raspi4b_hdmi_l2_s l2;
   struct raspi4b_hdmi_hpd_s hpd;
   struct raspi4b_framebuffer_session_s framebuffer;
+  struct raspi4b_hdmi_flip_s flip;
+  const struct raspi4b_hdmi_flip_ops_s *flip_ops;
   struct raspi4b_framebuffer_dev_s fbdev;
   struct raspberrypi_edid_s edid;
   int last_error;
@@ -34,6 +38,8 @@ struct raspi4b_hdmi_display_s
   bool edid_valid;
   bool framebuffer_started;
   bool framebuffer_published;
+  bool flip_started;
+  bool flip_committed;
   bool connected;
   bool video_started;
   bool fault;
@@ -68,6 +74,15 @@ int raspi4b_hdmi_display_disarm_vsync(
   struct raspi4b_hdmi_display_s *display);
 uint32_t raspi4b_hdmi_display_take_vsync(
   struct raspi4b_hdmi_display_s *display, uint32_t mask);
+
+int raspi4b_hdmi_display_prepare_flip(
+  struct raspi4b_hdmi_display_s *display, uint32_t dlist_dword);
+int raspi4b_hdmi_display_commit_flip(
+  struct raspi4b_hdmi_display_s *display);
+int raspi4b_hdmi_display_poll_flip(
+  struct raspi4b_hdmi_display_s *display);
+int raspi4b_hdmi_display_abort_flip(
+  struct raspi4b_hdmi_display_s *display);
 
 /* Consume one HPD event after start. A removed or disconnected edge stops
  * video; a connected edge invalidates the previous EDID and keeps video off

@@ -425,6 +425,20 @@ reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程�
 核心另外公开只读的`bcm2711_hvs_validate_framebuffer`，使板级层能在取得
 时钟或写MMIO前完成同一套格式、范围、对齐、stride和32位地址跨度检查。
 
+## Raspberry Pi 4B HDMI 页翻转缓冲
+
+默认关闭的`RASPI4B_HDMI_DISPLAY`使用独立的换页缓冲对象管理首尾两块surface：
+前缓冲仍由firmware framebuffer session及`/dev/fb0`持有，后缓冲通过可注入的
+板级分配器申请，板级实现使用`kmm_memalign`、identity映射、`0xc0000000` DMA别名
+和`up_clean_dcache`，并校验Pi 4B RAM窗口、32位地址上限、前后区间不重叠以及
+相同尺寸、pitch、pixel order和alpha mode。准备阶段刷新整块后缓冲并让pipeline
+写入非重叠DList；提交阶段在关中断区间内写`DISPLIST`、丢弃旧`VFP_START`并记录
+服务计数；确认阶段要求新服务后`DISPLACT`等于目标槽位才交换前后缓冲所有权。
+完成后内部缓冲对保持resident，只有调用方已停止或恢复pipeline后才会释放私有
+后缓冲。`hdmi flip prepare|commit|poll`与`hdmi abort`只提供显式入口，`/dev/fb0`
+仍绑定原始front surface，后缓冲不对该节点暴露；尚无真实VSync锁相、显示节点
+双缓冲、KMS/OS接口、热插拔或物理像素验收，`hardware_verified=false`。
+
 ## BCM2711 VEC 复合视频编码核心
 
 默认关闭的`BCM2711_VEC`独立实现BCM2711复合视频编码器。寄存器、八种TV

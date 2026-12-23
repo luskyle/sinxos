@@ -89,6 +89,7 @@ static unsigned int g_hvs_complete;
 static unsigned int g_hvs_abort;
 static uint32_t g_flip_dlist;
 static uint64_t g_service_at_commit;
+static unsigned int g_surface_flushes;
 
 static void event(enum event_e value)
 {
@@ -776,6 +777,7 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
 int bcm2835_framebuffer_surface_flush_all(
   struct bcm2835_framebuffer_surface_s *surface)
 {
+  g_surface_flushes++;
   return surface->pixel_order == BCM2835_FRAMEBUFFER_BGR ? 0 : -EINVAL;
 }
 
@@ -832,6 +834,7 @@ static void reset_model(void)
   g_hvs_prepare = g_hvs_commit = g_hvs_complete = g_hvs_abort = 0u;
   g_flip_dlist = 0u;
   g_service_at_commit = 0u;
+  g_surface_flushes = 0u;
 }
 
 static void initialize_ok(struct raspi4b_hdmi_pipeline_s *pipeline,
@@ -1189,6 +1192,39 @@ static void test_flip_lifecycle(void)
   assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
 }
 
+static void test_flip_surface_flush(void)
+{
+  struct raspi4b_hdmi_pipeline_s pipeline;
+  struct bcm2711_hdmi_timing_s timing = make_timing();
+  struct bcm2711_hvs_framebuffer_s framebuffer = make_framebuffer();
+  struct bcm2835_framebuffer_surface_s surface = {0};
+
+  surface.active = true;
+  surface.bus_address = UINT32_C(0x200000);
+  surface.width = 640u;
+  surface.height = 480u;
+  surface.pitch_bytes = 2560u;
+  surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  assert(raspi4b_hdmi_pipeline_start(&pipeline, &framebuffer, &timing,
+                                     UINT32_C(25000000)) == 0);
+  assert(raspi4b_hdmi_pipeline_arm_vsync(&pipeline, false) == 0);
+  surface.pixel_order = BCM2835_FRAMEBUFFER_RGB;
+  assert(raspi4b_hdmi_pipeline_prepare_flip_surface(
+    &pipeline, &surface, 64u) == -ENOTSUP);
+  assert(g_surface_flushes == 0u && g_hvs_prepare == 0u);
+  surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  assert(raspi4b_hdmi_pipeline_prepare_flip_surface(
+    &pipeline, &surface, 64u) == 0);
+  assert(g_surface_flushes == 1u && g_hvs_prepare == 1u &&
+         g_flip_dlist == 64u);
+  assert(raspi4b_hdmi_pipeline_abort_flip(&pipeline) == 0);
+  assert(raspi4b_hdmi_pipeline_stop(&pipeline) == 0);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+}
+
 int main(void)
 {
   test_initialize();
@@ -1201,6 +1237,7 @@ int main(void)
   test_interrupt_and_close();
   test_vsync_lifecycle();
   test_flip_lifecycle();
+  test_flip_surface_flush();
   puts("Pi 4B HVS/PV/HDMI pipeline tests passed.");
   return 0;
 }

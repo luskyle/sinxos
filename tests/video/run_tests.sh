@@ -41,6 +41,7 @@ raspi4b_hdmi_cec_board_dev_binary="$(mktemp)"
 raspi4b_hdmi_cec_service_binary="$(mktemp)"
 raspi4b_hdmi_cec_shell_binary="$(mktemp)"
 raspi4b_hdmi_display_binary="$(mktemp)"
+raspi4b_hdmi_flip_binary="$(mktemp)"
 raspi4b_hdmi_display_shell_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
@@ -107,6 +108,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_cec_service_binary}" \
   "${raspi4b_hdmi_cec_shell_binary}" \
   "${raspi4b_hdmi_display_binary}" \
+  "${raspi4b_hdmi_flip_binary}" \
   "${raspi4b_hdmi_display_shell_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
@@ -644,8 +646,16 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/bsp/arm64/raspi4b/src" \
   "${root}/tests/video/test_raspi4b_hdmi_display.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_display.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_flip.c" \
   -o "${raspi4b_hdmi_display_binary}"
 "${raspi4b_hdmi_display_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_flip.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_flip.c" \
+  -o "${raspi4b_hdmi_flip_binary}"
+"${raspi4b_hdmi_flip_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/cec/shell_include" \
   -I"${root}/tests/firmware/dev_include" -I"${root}/tests/genet/include" \
@@ -2318,8 +2328,22 @@ hdmi_pipeline_mutations = {
         'ret = 0;',
     ),
     'accept-rgb-hdmi-surface': (
-        'if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
-        'if (false)',
+        '  if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
+        '  if (false)',
+    ),
+    'flush-hdmi-flip-before-stage': (
+        '  ret = bcm2835_framebuffer_surface_flush_all(surface);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }\n'
+        '  return raspi4b_hdmi_pipeline_prepare_flip(',
+        '  ret = 0;\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return ret;\n'
+        '    }\n'
+        '  return raspi4b_hdmi_pipeline_prepare_flip(',
     ),
     'arm-hdmi-vsync-before-pipeline-active': (
         '  if (pipeline->vsync_armed || !pipeline->hvs_started ||\n'
@@ -5019,6 +5043,16 @@ hdmi_display_mutations = {
         '        }\n'
         '      display->video_started = false;\n'
         '    }\n'
+        '  if (display->flip_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_flip_release_stopped(&display->flip);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->flip_started = false;\n'
+        '      display->flip_committed = false;\n'
+        '    }\n'
         '  if (display->framebuffer_published)\n'
         '    {\n'
         '      ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);\n'
@@ -5044,6 +5078,16 @@ hdmi_display_mutations = {
         '        }\n'
         '      display->video_started = false;\n'
         '    }\n'
+        '  if (display->flip_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_flip_release_stopped(&display->flip);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->flip_started = false;\n'
+        '      display->flip_committed = false;\n'
+        '    }\n'
         '  if (display->framebuffer_published)\n'
         '    {\n'
         '      ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);\n'
@@ -5056,6 +5100,46 @@ hdmi_display_mutations = {
         '  if (false)\n'
         '    {\n'
         '      ret = raspi4b_framebuffer_session_close(&display->framebuffer);',
+    ),
+    'allow-hdmi-flip-without-vsync': (
+        '  if (!display->video_started || !display->framebuffer_started ||\n'
+        '      !display->pipeline.vsync_armed || display->flip_committed)',
+        '  if (!display->video_started || !display->framebuffer_started ||\n'
+        '      display->flip_committed)',
+    ),
+    'complete-hdmi-flip-without-displact': (
+        '      ret = raspi4b_hdmi_flip_complete(&display->flip);',
+        '      ret = 0;',
+    ),
+    'release-hdmi-flip-without-pipeline-stop': (
+        'static int display_stop_video(struct raspi4b_hdmi_display_s *display)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (display->video_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->video_started = false;\n'
+        '    }\n'
+        '  if (display->flip_started)',
+        'static int display_stop_video(struct raspi4b_hdmi_display_s *display)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (display->video_started)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->video_started = false;\n'
+        '    }\n'
+        '  if (display->flip_started)',
     ),
 }
 for name, (old, new) in hdmi_display_mutations.items():
@@ -5073,7 +5157,9 @@ for name, (old, new) in hdmi_display_mutations.items():
             '-I', str(root / 'drivers/gpu'), '-I', str(root / 'drivers/video'),
             '-I', str(root / 'bsp/arm64/raspi4b/src'),
             str(root / 'tests/video/test_raspi4b_hdmi_display.c'),
-            str(mutated), '-o', str(binary),
+            str(mutated),
+            str(root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_flip.c'),
+            '-o', str(binary),
         ],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     )
@@ -5142,6 +5228,65 @@ print(
     f'HDMI display shell reverse controls rejected: '
     f'{len(hdmi_display_shell_mutations)}'
 )
+
+hdmi_flip_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_flip.c'
+).read_text()
+hdmi_flip_mutations = {
+    'allow-hdmi-flip-dma-overlap': (
+        '      ((uint64_t)dma < front_end && front->bus_address < end))',
+        '      ((uint64_t)dma < front_end && front->bus_address < end && false))',
+    ),
+    'accept-hdmi-flip-dma-below-alias': (
+        '      dma < RASPI4B_FRAMEBUFFER_DMA_BASE ||',
+        '      false ||',
+    ),
+    'allow-hdmi-flip-complete-before-commit': (
+        '  if (!flip->committed)\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }',
+    ),
+    'allow-reuse-committed-hdmi-flip': (
+        '  if (!flip_valid(flip) || flip->committed)',
+        '  if (!flip_valid(flip))',
+    ),
+    'swap-wrong-hdmi-flip-owner': (
+        '  flip->front_owner = flip->front_owner == RASPI4B_HDMI_FLIP_FRONT ?\n'
+        '                      RASPI4B_HDMI_FLIP_BACK : RASPI4B_HDMI_FLIP_FRONT;',
+        '  flip->front_owner = RASPI4B_HDMI_FLIP_FRONT;',
+    ),
+}
+for name, (old, new) in hdmi_flip_mutations.items():
+    if hdmi_flip_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI flip mutation anchor: {name}')
+    mutated = out / f'hdmi-flip-{name}.c'
+    binary = out / f'hdmi-flip-{name}'
+    mutated.write_text(hdmi_flip_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_flip.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI flip mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI flip mutation not rejected: {name}')
+print(f'HDMI flip reverse controls rejected: {len(hdmi_flip_mutations)}')
 
 board_dev_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_framebuffer_dev.c'

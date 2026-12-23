@@ -27,6 +27,10 @@ static bool g_reconnect;
 static char g_output[512];
 static size_t g_output_length;
 static uint32_t g_vsync_events;
+static unsigned int g_flip_prepare;
+static unsigned int g_flip_commit;
+static unsigned int g_flip_poll;
+static unsigned int g_flip_abort;
 
 static void reset(void)
 {
@@ -38,6 +42,7 @@ static void reset(void)
   g_connected = false;
   g_reconnect = false;
   g_vsync_events = 0u;
+  g_flip_prepare = g_flip_commit = g_flip_poll = g_flip_abort = 0u;
 }
 
 int raspi4b_hdmi_display_initialize(
@@ -120,6 +125,40 @@ uint32_t raspi4b_hdmi_display_take_vsync(
   return value;
 }
 
+int raspi4b_hdmi_display_prepare_flip(
+  struct raspi4b_hdmi_display_s *display, uint32_t dlist_dword)
+{
+  (void)dlist_dword;
+  g_flip_prepare++;
+  display->flip_started = true;
+  return 0;
+}
+
+int raspi4b_hdmi_display_commit_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  g_flip_commit++;
+  display->flip_committed = true;
+  return 0;
+}
+
+int raspi4b_hdmi_display_poll_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  g_flip_poll++;
+  display->flip_committed = false;
+  return 0;
+}
+
+int raspi4b_hdmi_display_abort_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  g_flip_abort++;
+  display->flip_started = false;
+  display->flip_committed = false;
+  return 0;
+}
+
 static void output(void *argument, const char *data, size_t length)
 {
   assert(argument == g_output);
@@ -169,6 +208,14 @@ int main(void)
   assert(run("hdmi vsync") == 0 && g_vsync_arm == 1u &&
          g_vsync_take == 1u &&
          strstr(g_output, "events=0x00000080") != NULL);
+  assert(run("hdmi flip prepare") == 0 && g_flip_prepare == 1u &&
+         g_flip_commit == 0u);
+  assert(run("hdmi flip commit") == 0 && g_flip_commit == 1u &&
+         g_flip_poll == 0u);
+  assert(run("hdmi flip poll") == 0 && g_flip_poll == 1u);
+  g_vsync_events = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(run("hdmi flip prepare") == 0 && g_flip_prepare == 2u);
+  assert(run("hdmi abort") == 0 && g_flip_abort == 1u);
   g_connected = true;
   g_reconnect = true;
   assert(run("hdmi service") == 0 && g_service == 1u);

@@ -91,6 +91,10 @@ int raspi4b_hdmi_pipeline_prepare_flip(
   struct raspi4b_hdmi_pipeline_s *pipeline,
   const struct bcm2711_hvs_framebuffer_s *framebuffer,
   uint32_t dlist_dword);
+int raspi4b_hdmi_pipeline_prepare_flip_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  uint32_t dlist_dword);
 int raspi4b_hdmi_pipeline_commit_flip(
   struct raspi4b_hdmi_pipeline_s *pipeline);
 int raspi4b_hdmi_pipeline_poll_flip(

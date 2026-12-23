@@ -155,6 +155,16 @@ static int display_stop_video(struct raspi4b_hdmi_display_s *display)
         }
       display->video_started = false;
     }
+  if (display->flip_started)
+    {
+      ret = raspi4b_hdmi_flip_release_stopped(&display->flip);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->flip_started = false;
+      display->flip_committed = false;
+    }
   if (display->framebuffer_published)
     {
       ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);
@@ -190,6 +200,8 @@ int raspi4b_hdmi_display_initialize(
       return -EINVAL;
     }
   memset(display, 0, sizeof(*display));
+  display->flip_ops = config->flip_ops != NULL ?
+                      config->flip_ops : &g_raspi4b_hdmi_flip_ops;
   pipeline = config->pipeline;
   ret = raspi4b_hdmi_pipeline_initialize(&display->pipeline, &pipeline);
   if (ret < 0)
@@ -455,6 +467,155 @@ uint32_t raspi4b_hdmi_display_take_vsync(
   return raspi4b_hdmi_pipeline_take_vsync(&display->pipeline, mask);
 }
 
+int raspi4b_hdmi_display_prepare_flip(
+  struct raspi4b_hdmi_display_s *display, uint32_t dlist_dword)
+{
+  struct bcm2835_framebuffer_surface_s *surface;
+  int ret;
+
+  if (!display_valid(display))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  if (!display->video_started || !display->framebuffer_started ||
+      !display->pipeline.vsync_armed || display->flip_committed)
+    {
+      return -EBUSY;
+    }
+  if (!display->flip_started)
+    {
+      ret = raspi4b_framebuffer_session_get_surface(
+        &display->framebuffer, &surface);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      ret = raspi4b_hdmi_flip_initialize(
+        &display->flip, surface, display->flip_ops);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->flip_started = true;
+    }
+  surface = raspi4b_hdmi_flip_next_surface(&display->flip);
+  if (surface == NULL)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hdmi_pipeline_prepare_flip_surface(
+    &display->pipeline, surface, dlist_dword);
+  if (ret < 0)
+    {
+      return display_fault(display, ret);
+    }
+  display->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_display_commit_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  int ret;
+
+  if (!display_valid(display))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  if (!display->flip_started || display->flip_committed ||
+      !display->video_started)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hdmi_flip_commit(&display->flip);
+  if (ret < 0)
+    {
+      return display_fault(display, ret);
+    }
+  display->flip_committed = true;
+  ret = raspi4b_hdmi_pipeline_commit_flip(&display->pipeline);
+  return ret < 0 ? display_fault(display, ret) : 0;
+}
+
+int raspi4b_hdmi_display_poll_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  int ret;
+
+  if (!display_valid(display))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  if (!display->flip_started || !display->flip_committed)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hdmi_pipeline_poll_flip(&display->pipeline);
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_flip_complete(&display->flip);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->flip_committed = false;
+    }
+  else if (ret != -EAGAIN)
+    {
+      return display_fault(display, ret);
+    }
+  return ret;
+}
+
+int raspi4b_hdmi_display_abort_flip(
+  struct raspi4b_hdmi_display_s *display)
+{
+  int ret;
+
+  if (!display_valid(display))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  if (!display->flip_started || display->flip_committed)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hdmi_pipeline_abort_flip(&display->pipeline);
+  return ret < 0 ? display_fault(display, ret) : 0;
+}
+
 int raspi4b_hdmi_display_service(
   struct raspi4b_hdmi_display_s *display,
   bool *connected, bool *reconnect_required)
@@ -588,6 +749,16 @@ int raspi4b_hdmi_display_recover_close(
           return display_fault(display, ret);
         }
       display->video_started = false;
+    }
+  if (display->flip_started)
+    {
+      ret = raspi4b_hdmi_flip_release_stopped(&display->flip);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->flip_started = false;
+      display->flip_committed = false;
     }
   if (display->framebuffer_started)
     {
