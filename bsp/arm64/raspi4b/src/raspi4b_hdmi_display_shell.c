@@ -67,6 +67,10 @@ static int start_command(const struct sinxos_shell_io_s *io)
     }
   ret = raspi4b_hdmi_display_start_edid(&g_display, &g_connected);
   g_last_error = ret;
+  if (ret == 0)
+    {
+      g_reconnect_required = false;
+    }
   return reply(io, "start", ret);
 }
 

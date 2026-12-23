@@ -4882,18 +4882,20 @@ hdmi_display_source = (
 ).read_text()
 hdmi_display_mutations = {
     'skip-hdmi-display-stop-before-hpd': (
-        '  /* HPD observation takes clock13 for its own read. Stop the video pipeline\n'
-        '   * first so the two firmware clock sessions cannot overlap, and so a\n'
-        '   * physical unplug is removed from scanout before the next observation. */\n'
-        '  if (display->video_started)\n'
+        '  /* Observe the hotplug edge without a video clock lease active. */\n'
+        '  ret = display_stop_video(display);\n'
+        '  if (ret < 0)\n'
         '    {\n'
-        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);',
-        '  /* HPD observation takes clock13 for its own read. Stop the video pipeline\n'
-        '   * first so the two firmware clock sessions cannot overlap, and so a\n'
-        '   * physical unplug is removed from scanout before the next observation. */\n'
-        '  if (false)\n'
+        '      return ret;\n'
+        '    }\n'
+        '  ret = raspi4b_hdmi_hpd_service',
+        '  /* Observe the hotplug edge without a video clock lease active. */\n'
+        '  ret = 0;\n'
+        '  if (ret < 0)\n'
         '    {\n'
-        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);',
+        '      return ret;\n'
+        '    }\n'
+        '  ret = raspi4b_hdmi_hpd_service',
     ),
     'skip-hdmi-display-hpd-stop-cleanup': (
         '      int cleanup = raspi4b_hdmi_hpd_stop(&display->hpd);',
@@ -4914,6 +4916,40 @@ hdmi_display_mutations = {
         '        {\n'
         '          return display_fault(display, ret);\n'
         '        }',
+    ),
+    'keep-hdmi-display-framebuffer-after-unplug': (
+        'static int display_stop_video(struct raspi4b_hdmi_display_s *display)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (display->video_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->video_started = false;\n'
+        '    }\n'
+        '  if (display->framebuffer_started)\n'
+        '    {\n'
+        '      ret = raspi4b_framebuffer_session_close(&display->framebuffer);',
+        'static int display_stop_video(struct raspi4b_hdmi_display_s *display)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (display->video_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->video_started = false;\n'
+        '    }\n'
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_framebuffer_session_close(&display->framebuffer);',
     ),
 }
 for name, (old, new) in hdmi_display_mutations.items():

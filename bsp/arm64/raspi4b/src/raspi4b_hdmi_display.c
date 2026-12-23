@@ -142,6 +142,31 @@ static int display_start_video(struct raspi4b_hdmi_display_s *display,
   return 0;
 }
 
+static int display_stop_video(struct raspi4b_hdmi_display_s *display)
+{
+  int ret;
+
+  if (display->video_started)
+    {
+      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->video_started = false;
+    }
+  if (display->framebuffer_started)
+    {
+      ret = raspi4b_framebuffer_session_close(&display->framebuffer);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->framebuffer_started = false;
+    }
+  return 0;
+}
+
 int raspi4b_hdmi_display_initialize(
   struct raspi4b_hdmi_display_s *display,
   const struct raspi4b_hdmi_display_config_s *config)
@@ -392,17 +417,11 @@ int raspi4b_hdmi_display_service(
     {
       return -ENOENT;
     }
-  /* HPD observation takes clock13 for its own read. Stop the video pipeline
-   * first so the two firmware clock sessions cannot overlap, and so a
-   * physical unplug is removed from scanout before the next observation. */
-  if (display->video_started)
+  /* Observe the hotplug edge without a video clock lease active. */
+  ret = display_stop_video(display);
+  if (ret < 0)
     {
-      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);
-      if (ret < 0)
-        {
-          return display_fault(display, ret);
-        }
-      display->video_started = false;
+      return ret;
     }
   ret = raspi4b_hdmi_hpd_service(&display->hpd, &observed, &hotplug);
   if (ret < 0)
@@ -440,23 +459,10 @@ int raspi4b_hdmi_display_stop(struct raspi4b_hdmi_display_s *display)
     {
       return -EUCLEAN;
     }
-  if (display->video_started)
+  ret = display_stop_video(display);
+  if (ret < 0)
     {
-      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);
-      if (ret < 0)
-        {
-          return display_fault(display, ret);
-        }
-      display->video_started = false;
-    }
-  if (display->framebuffer_started)
-    {
-      ret = raspi4b_framebuffer_session_close(&display->framebuffer);
-      if (ret < 0)
-        {
-          return display_fault(display, ret);
-        }
-      display->framebuffer_started = false;
+      return ret;
     }
   if (display->hotplug_started)
     {
@@ -496,8 +502,8 @@ int raspi4b_hdmi_display_recover_close(
     }
   if (!display->fault && !display_component_fault(display))
     {
-      return display->video_started || display->hotplug_started ||
-             display->l2.session.active ?
+      return display->video_started || display->framebuffer_started ||
+             display->hotplug_started || display->l2.session.active ?
              raspi4b_hdmi_display_stop(display) : 0;
     }
   if (display->video_started || display->pipeline.fault ||

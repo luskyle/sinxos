@@ -143,6 +143,7 @@ int main(void)
   g_connected = true;
   g_reconnect = true;
   assert(run("hdmi service") == 0 && g_service == 1u);
+  assert(run("hdmi start") == 0 && g_start == 2u);
   g_service_result = -ENOENT;
   assert(run("hdmi service") == 0 && g_service == 2u);
   g_service_result = 0;

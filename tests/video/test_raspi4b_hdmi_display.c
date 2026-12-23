@@ -470,6 +470,7 @@ static void test_edid_negotiation(void)
   struct raspi4b_hdmi_display_s display;
   struct raspi4b_hdmi_display_config_s config;
   bool connected;
+  bool reconnect;
 
   memset(&display, 0, sizeof(display));
   reset();
@@ -485,12 +486,22 @@ static void test_edid_negotiation(void)
   assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
   g_connected = true;
   assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
-  assert(g_framebuffer_init == 1u && g_framebuffer_get_surface == 1u);
-  assert(g_pipeline_start_edid == 1u && display.framebuffer_started);
+  g_service_connected = 0;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
+  assert(!connected && g_framebuffer_close == 1u &&
+         !display.framebuffer_started && !display.video_started);
+  g_service_connected = 1;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
+  assert(connected && reconnect && !display.framebuffer_started);
+  assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
+  assert(g_framebuffer_init == 2u && display.framebuffer_started);
+  assert(g_framebuffer_get_surface == 2u && g_pipeline_start_edid == 2u);
   assert(display.framebuffer.bus.surface.width == 1024u);
   assert(display.framebuffer.bus.surface.height == 768u);
   assert(raspi4b_hdmi_display_stop(&display) == 0);
-  assert(g_framebuffer_close == 1u && g_pipeline_stop == 1u);
+  assert(g_framebuffer_close == 2u && g_pipeline_stop == 2u);
   assert(raspi4b_hdmi_display_close(&display) == 0);
 
   memset(&display, 0, sizeof(display));
@@ -501,6 +512,17 @@ static void test_edid_negotiation(void)
   assert(raspi4b_hdmi_display_start_edid(&display, &connected) == -EIO);
   assert(display.fault);
   assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  display.hotplug_started = true;
+  display.framebuffer_started = true;
+  display.framebuffer.identity = &display.framebuffer;
+  display.framebuffer.ready = true;
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(g_framebuffer_close == 1u);
   assert(raspi4b_hdmi_display_close(&display) == 0);
 }
 
