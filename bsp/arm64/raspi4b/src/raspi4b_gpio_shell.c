@@ -4,6 +4,9 @@
  ****************************************************************************/
 
 #include "sinxos/errno.h"
+#include "sinxos/fs/fs.h"
+#include "sinxos/fcntl.h"
+#include "sinxos/libs/ioexpander/gpio.h"
 #include "sinxos/stdio.h"
 #include "sinxos/string.h"
 
@@ -14,6 +17,8 @@
 #include "raspi4b_gpio_shell.h"
 
 static struct raspi4b_gpio_node_s g_node;
+static struct file g_file;
+static bool g_file_open;
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
 static struct raspi4b_gpio_irq_s g_irq;
 static bool g_irq_active;
@@ -168,6 +173,7 @@ static int open_command(const struct sinxos_shell_io_s *io, int argc,
       return reply(io, "usage", -EINVAL);
     }
   bool active = g_node.identity != NULL;
+  active |= g_file_open;
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
   active |= g_irq_active;
 #endif
@@ -209,6 +215,47 @@ static int open_command(const struct sinxos_shell_io_s *io, int argc,
                      &g_node, (unsigned int)pin, type, output_value,
                      latch_known, latch_value));
     }
+  if (ret == 0)
+    {
+      char path[16];
+      int length = snprintf(path, sizeof(path), "/dev/gpio%u",
+                            (unsigned int)pin);
+      if (length <= 0 || (size_t)length >= sizeof(path))
+        {
+          ret = -EOVERFLOW;
+        }
+      else
+        {
+          ret = normal(file_open(&g_file, path,
+                                 type == GPIO_OUTPUT_PIN ? O_RDWR : O_RDONLY));
+          if (ret == 0)
+            {
+              g_file_open = true;
+            }
+          else
+            {
+              int cleanup = normal(raspi4b_gpio_node_close(&g_node));
+              if (cleanup < 0)
+                {
+                  ret = -EUCLEAN;
+                }
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+              if (g_irq_active)
+                {
+                  cleanup = normal(raspi4b_gpio_irq_close(&g_irq));
+                  if (cleanup < 0)
+                    {
+                      ret = -EUCLEAN;
+                    }
+                  else
+                    {
+                      g_irq_active = false;
+                    }
+                }
+#endif
+            }
+        }
+    }
   return reply(io, "open", ret);
 }
 
@@ -216,16 +263,26 @@ static int close_command(const struct sinxos_shell_io_s *io)
 {
   bool node_active = g_node.identity != NULL;
   bool irq_active = false;
+  int ret;
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
   irq_active = g_irq_active;
 #endif
-  if (!node_active && !irq_active)
+  if (!node_active && !irq_active && !g_file_open)
     {
       return reply(io, "close", -ENODEV);
     }
+  if (g_file_open)
+    {
+      ret = normal(file_close(&g_file));
+      if (ret < 0)
+        {
+          return reply(io, "close", ret);
+        }
+      g_file_open = false;
+    }
   if (node_active)
     {
-      int ret = normal(raspi4b_gpio_node_close(&g_node));
+      ret = normal(raspi4b_gpio_node_close(&g_node));
       if (ret < 0)
         {
           return reply(io, "close", ret);
@@ -234,7 +291,7 @@ static int close_command(const struct sinxos_shell_io_s *io)
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
   if (g_irq_active)
     {
-      int ret = normal(raspi4b_gpio_irq_close(&g_irq));
+      ret = normal(raspi4b_gpio_irq_close(&g_irq));
       if (ret < 0)
         {
           return reply(io, "close", ret);
@@ -249,16 +306,26 @@ static int recover_command(const struct sinxos_shell_io_s *io)
 {
   bool node_active = g_node.identity != NULL;
   bool irq_active = false;
+  int ret;
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
   irq_active = g_irq_active;
 #endif
-  if (!node_active && !irq_active)
+  if (!node_active && !irq_active && !g_file_open)
     {
       return reply(io, "recover", -ENODEV);
     }
+  if (g_file_open)
+    {
+      ret = normal(file_close(&g_file));
+      if (ret < 0)
+        {
+          return reply(io, "recover", ret);
+        }
+      g_file_open = false;
+    }
   if (node_active)
     {
-      int ret = normal(raspi4b_gpio_node_recover_close(&g_node));
+      ret = normal(raspi4b_gpio_node_recover_close(&g_node));
       if (ret < 0)
         {
           return reply(io, "recover", ret);
@@ -267,7 +334,7 @@ static int recover_command(const struct sinxos_shell_io_s *io)
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
   if (g_irq_active)
     {
-      int ret = normal(raspi4b_gpio_irq_recover_close(&g_irq));
+      ret = normal(raspi4b_gpio_irq_recover_close(&g_irq));
       if (ret < 0)
         {
           return reply(io, "recover", ret);
@@ -276,6 +343,52 @@ static int recover_command(const struct sinxos_shell_io_s *io)
     }
 #endif
   return reply(io, "recover", 0);
+}
+
+static int read_command(const struct sinxos_shell_io_s *io)
+{
+  bool value = false;
+  char text[64];
+  int ret;
+  int length;
+
+  if (!g_file_open)
+    {
+      return reply(io, "read", -EBUSY);
+    }
+  ret = normal(file_ioctl(&g_file, GPIOC_READ,
+                         (unsigned long)(uintptr_t)&value));
+  if (ret < 0)
+    {
+      return reply(io, "read", ret);
+    }
+  length = snprintf(text, sizeof(text), "GPIO read value=%u error=0\n",
+                    value ? 1u : 0u);
+  if (length > 0 && (size_t)length < sizeof(text))
+    {
+      io->write(io->arg, text, (size_t)length);
+      return 0;
+    }
+  return -EOVERFLOW;
+}
+
+static int write_command(const struct sinxos_shell_io_s *io, int argc,
+                         char *argv[])
+{
+  uint32_t value;
+  int ret;
+
+  if (argc != 3 || !g_file_open)
+    {
+      return reply(io, "write", !g_file_open ? -EBUSY : -EINVAL);
+    }
+  ret = parse_u32(argv[2], &value);
+  if (ret < 0 || value > 1u)
+    {
+      return reply(io, "write", ret < 0 ? ret : -EINVAL);
+    }
+  ret = normal(file_ioctl(&g_file, GPIOC_WRITE, value));
+  return reply(io, "write", ret);
 }
 
 static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
@@ -300,6 +413,14 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
     {
       return open_command(io, argc, argv);
     }
+  if (argc == 2 && strcmp(argv[1], "read") == 0)
+    {
+      return read_command(io);
+    }
+  if (strcmp(argv[1], "write") == 0)
+    {
+      return write_command(io, argc, argv);
+    }
   return reply(io, "usage", -EINVAL);
 }
 
@@ -307,7 +428,7 @@ const struct sinxos_shell_command_s g_raspi4b_gpio_command =
 {
   "gpio",
   "Explicit Raspberry Pi 4B GPIO pin and edge IRQ session",
-  "gpio status|close|recover|open PIN float|up|down|output-low|output-high|rising|falling|both [latch-low|latch-high]",
-  "Select one GPIO2..27 explicitly. Output modes require an original hidden-latch assertion. Edge modes require the compiled IRQ route and open /dev/gpioN for I/O or signal registration. close restores the pin; recover retries after failure. No pin is selected at boot.",
+  "gpio status|close|recover|open PIN float|up|down|output-low|output-high|rising|falling|both [latch-low|latch-high]|read|write 0|1",
+  "Select one GPIO2..27 explicitly. Output modes require an original hidden-latch assertion. Edge modes require the compiled IRQ route. After open, read uses GPIOC_READ and write 0|1 uses GPIOC_WRITE through /dev/gpioN. close and recover close the file before restoring the pin; close restores the pin and recover retries after failure. No pin is selected at boot.",
   command
 };

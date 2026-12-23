@@ -2063,6 +2063,7 @@ gpio_cli_config="${TEST_ROOT}/_build/raspi4b-cli-gpio-cli/seen.config"
 if ! grep -Fxq 'CONFIG_RASPI4B_GPIO_CLI=y' "${gpio_cli_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_GPIO_NODE_IRQ=y' "${gpio_cli_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_GPIO_IRQ=y' "${gpio_cli_config}" ||
+   ! grep -Fxq 'CONFIG_DEV_GPIO=y' "${gpio_cli_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_GPIO_CLI=y' "${qemu_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --gpio-cli \
      >"${TMP_DIR}/gpio-cli-qemu.log" 2>&1; then

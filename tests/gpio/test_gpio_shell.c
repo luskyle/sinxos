@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "sinxos/fcntl.h"
+#include "sinxos/fs/fs.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_gpio_node.h"
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
 #  include "bsp/arm64/raspi4b/src/raspi4b_gpio_irq.h"
@@ -41,6 +43,14 @@ static struct
 
 static char g_output[512];
 static size_t g_output_length;
+static bool g_file_open;
+static bool g_ioctl_value = false;
+static int g_file_open_error;
+static int g_file_close_error;
+static int g_gpio_read_error;
+static int g_gpio_write_error;
+static enum gpio_pintype_e g_file_pin_type;
+static unsigned int g_file_opens, g_file_closes, g_gpio_reads, g_gpio_writes;
 
 static void write_output(void *argument, const char *data, size_t length)
 {
@@ -49,6 +59,67 @@ static void write_output(void *argument, const char *data, size_t length)
   memcpy(g_output + g_output_length, data, length);
   g_output_length += length;
   g_output[g_output_length] = '\0';
+}
+
+int file_open(struct file *file, const char *path, int flags, ...)
+{
+  assert(file != NULL);
+  assert(!strncmp(path, "/dev/gpio", 9u));
+  assert(flags == O_RDONLY || flags == O_RDWR);
+  g_file_opens++;
+  if (g_file_open_error < 0)
+    {
+      return g_file_open_error;
+    }
+  g_file_open = true;
+  file->opened = true;
+  g_file_pin_type = g_model.last_type;
+  return 0;
+}
+
+int file_close(struct file *file)
+{
+  assert(file != NULL && file->opened);
+  g_file_closes++;
+  if (g_file_close_error < 0)
+    {
+      return g_file_close_error;
+    }
+  g_file_open = false;
+  file->opened = false;
+  return 0;
+}
+
+int file_ioctl(struct file *file, int command, unsigned long argument)
+{
+  assert(file != NULL && file->opened);
+  if (command == GPIOC_READ)
+    {
+      assert(argument != 0u);
+      g_gpio_reads++;
+      if (g_gpio_read_error < 0)
+        {
+          return g_gpio_read_error;
+        }
+      *(bool *)(uintptr_t)argument = g_ioctl_value;
+      return 0;
+    }
+  if (command == GPIOC_WRITE)
+    {
+      assert(argument <= 1u);
+      if (g_file_pin_type != GPIO_OUTPUT_PIN)
+        {
+          return -EPERM;
+        }
+      g_gpio_writes++;
+      if (g_gpio_write_error < 0)
+        {
+          return g_gpio_write_error;
+        }
+      g_ioctl_value = argument != 0u;
+      return 0;
+    }
+  return -EINVAL;
 }
 
 #ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
@@ -264,7 +335,7 @@ int main(void)
       "gpio open", "gpio open 17", "gpio open 1 float",
       "gpio open 28 float", "gpio open 17 bad",
       "gpio open 17 output-high", "gpio open 17 float latch-maybe",
-      "gpio unknown"
+      "gpio unknown", "gpio read extra"
     };
   for (unsigned int i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
     {
@@ -272,9 +343,25 @@ int main(void)
       assert(run(line) == -EINVAL);
     }
   assert(g_model.node_init_calls == 0 && g_model.irq_init_calls == 0);
+  strcpy(line, "gpio read");
+  assert(run(line) == -EBUSY);
+  strcpy(line, "gpio write 1");
+  assert(run(line) == -EBUSY);
 
   strcpy(line, "gpio open 17 float");
   assert(run(line) == 0 && strcmp(g_output, "GPIO open error=0\n") == 0);
+  assert(g_file_open && g_file_opens == 1u);
+  g_ioctl_value = true;
+  strcpy(line, "gpio read");
+  assert(run(line) == 0 &&
+         strcmp(g_output, "GPIO read value=1 error=0\n") == 0 &&
+         g_gpio_reads == 1u);
+  g_gpio_read_error = -EIO;
+  strcpy(line, "gpio read");
+  assert(run(line) == -EIO && g_gpio_reads == 2u);
+  g_gpio_read_error = 0;
+  strcpy(line, "gpio write 1");
+  assert(run(line) == -EPERM && g_gpio_writes == 0u);
   assert(g_model.node_init_calls == 1 && g_model.last_pin == 17u &&
          g_model.last_type == GPIO_INPUT_PIN &&
          !g_model.last_output_value && !g_model.last_latch_known &&
@@ -288,7 +375,7 @@ int main(void)
          strcmp(g_output, "GPIO open error=-16\n") == 0);
   strcpy(line, "gpio close");
   assert(run(line) == 0 && strcmp(g_output, "GPIO close error=0\n") == 0);
-  assert(g_model.node_close_calls == 1);
+  assert(g_model.node_close_calls == 1 && !g_file_open && g_file_closes == 1u);
 
   strcpy(line, "gpio open 27 up latch-high");
   assert(run(line) == 0 && g_model.last_type == GPIO_INPUT_PIN_PULLUP &&
@@ -299,11 +386,31 @@ int main(void)
   assert(run(line) == 0 && g_model.last_type == GPIO_OUTPUT_PIN &&
          g_model.last_output_value && g_model.last_latch_known &&
          !g_model.last_latch_value);
+  g_ioctl_value = false;
+  strcpy(line, "gpio write 1");
+  assert(run(line) == 0 && g_gpio_writes == 1u && g_ioctl_value);
+  strcpy(line, "gpio read");
+  assert(run(line) == 0 && g_gpio_reads == 3u &&
+         strcmp(g_output, "GPIO read value=1 error=0\n") == 0);
+  strcpy(line, "gpio write 0");
+  assert(run(line) == 0 && g_gpio_writes == 2u && !g_ioctl_value);
+  strcpy(line, "gpio write");
+  assert(run(line) == -EINVAL);
+  strcpy(line, "gpio write 2");
+  assert(run(line) == -EINVAL);
+  strcpy(line, "gpio write x");
+  assert(run(line) == -EINVAL);
+  assert(g_gpio_writes == 2u);
+  g_gpio_write_error = -EIO;
+  strcpy(line, "gpio write 1");
+  assert(run(line) == -EIO && g_gpio_writes == 3u && !g_ioctl_value);
+  g_gpio_write_error = 0;
   strcpy(line, "gpio status");
   assert(run(line) == 0 && strstr(g_output, "type=output") != NULL &&
          strstr(g_output, "output=1") != NULL);
   strcpy(line, "gpio close");
   assert(run(line) == 0);
+
   strcpy(line, "gpio open 3 output-low latch-high");
   assert(run(line) == 0 && !g_model.last_output_value &&
          g_model.last_latch_value);
@@ -393,6 +500,31 @@ int main(void)
   assert(run(line) == -ENOTSUP && !g_model.node_uses_irq &&
          g_model.irq_init_calls == 0);
 #endif
+
+  g_file_close_error = -EIO;
+  strcpy(line, "gpio open 8 up");
+  assert(run(line) == 0 && g_file_open);
+  strcpy(line, "gpio close");
+  assert(run(line) == -EIO && g_file_open && g_model.status.registered);
+  g_file_close_error = 0;
+  strcpy(line, "gpio close");
+  assert(run(line) == 0 && !g_file_open);
+
+  strcpy(line, "gpio open 9 up");
+  assert(run(line) == 0 && g_file_open);
+  g_model.node_recover_error = -EIO;
+  strcpy(line, "gpio recover");
+  assert(run(line) == -EIO && !g_file_open && g_model.status.registered);
+  g_model.node_recover_error = 0;
+  strcpy(line, "gpio recover");
+  assert(run(line) == 0 && !g_file_open);
+
+  g_file_open_error = -EIO;
+  g_model.node_close_calls = 0u;
+  strcpy(line, "gpio open 10 up");
+  assert(run(line) == -EIO && !g_file_open);
+  assert(g_model.node_close_calls == 1u);
+  g_file_open_error = 0;
 
   puts("GPIO shell command tests passed.");
   return 0;

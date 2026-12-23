@@ -39,6 +39,7 @@
 | `raspi4b_uart_irq_test` | 看门狗保护下接收 32×128 字节串口挑战，验证 RX IRQ 后进入交互 shell |
 | `raspi4b_gpio` | 检查 GPIO 设备树及排针范围，调用公共 GPIO 驱动 |
 | `raspi4b_gpio_node` | 默认关闭的显式单pin `/dev/gpioN` 组合：接受GPIO2..27输入浮空/上拉/下拉与推挽输出，强制调用者断言原输出latch；通过pinctrl lease保存原mux/pull，每次读写前复核，类型切换重应用lease，关闭先注销再restore/release。默认拒绝ALT、开漏和中断pin；启用`RASPI4B_GPIO_NODE_IRQ`后可绑定同控制器已初始化IRQ owner，仅接纳上升/下降/双边沿，使能前复核lease并在关闭时先detach；无自动boot、GIC路由创建或pin选择 |
+| `raspi4b_gpio_shell` | 默认关闭的`gpio`显式会话：open创建并注册节点后打开`/dev/gpioN`，read/write经真实`GPIOC_READ/WRITE`，close/recover先关闭文件再恢复节点与IRQ路由；输入引脚写由字符设备拒绝，参数/未打开/文件故障保留状态 |
 | `raspi4b_gpio_irq_board` | 默认关闭GPIO IRQ链路的运行时板级绑定：从当前FDT和唯一BSP GPIO provider构造有界MMIO，复用已有映射或首次初始化GPIO，再交给完整IRQ资源/窗口/独占GIC145/146生命周期；不选择/claim pin、不启用borrowed GIC线 |
 | `raspi4b_gpio_shell` | 默认关闭的`gpio`显式会话：只接受GPIO2..27与明确模式/latch断言，管理单个节点及可选IRQ路由；status只读，close先节点后路由，recover重试保留失败；不在boot阶段选pin或claim pin |
 | `raspi4b_firmware` | 校验带子节点的 firmware mailbox，发现 expgpio、ACT/PWR LED、SD/camera regulators、clock 和 reset；只读诊断覆盖 8 线状态/配置、5 个 regulator 和固件时钟；默认不写灯、改向、调压或切时钟 |

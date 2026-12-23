@@ -91,6 +91,88 @@ gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
   -o "${gpio_shell_noirq_binary}"
 "${gpio_shell_noirq_binary}"
 
+python3 - "${root}" "${gpio_shell_binary}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+test_source = root / 'tests/gpio/test_gpio_shell.c'
+shell_source = root / 'bsp/arm64/raspi4b/src/raspi4b_gpio_shell.c'
+compiler = [
+    'gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+    '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+    '-DCONFIG_DEV_GPIO', '-DCONFIG_RASPI4B_GPIO_CLI',
+    '-DCONFIG_RASPI4B_GPIO_NODE_IRQ',
+    '-I', str(root / 'tests/gpio/dev_include'),
+    '-I', str(root / 'tests/gpio/include'),
+    '-I', str(root / 'tests/genet/include'),
+    '-I', str(root / 'bsp/arm64/raspi4b/src'),
+    '-I', str(root),
+]
+mutations = {
+    'read-while-closed': (
+        '  if (!g_file_open)\n    {\n      return reply(io, "read", -EBUSY);\n    }',
+        '  if (false)\n    {\n      return reply(io, "read", -EBUSY);\n    }',
+    ),
+    'write-while-closed': (
+        '  if (argc != 3 || !g_file_open)\n    {\n      return reply(io, "write", !g_file_open ? -EBUSY : -EINVAL);\n    }',
+        '  if (argc != 3)\n    {\n      return reply(io, "write", -EINVAL);\n    }',
+    ),
+    'accept-invalid-output': (
+        '  if (ret < 0 || value > 1u)\n    {\n      return reply(io, "write", ret < 0 ? ret : -EINVAL);\n    }',
+        '  if (ret < 0)\n    {\n      return reply(io, "write", ret);\n    }',
+    ),
+    'skip-close-before-node': (
+        '  if (g_file_open)\n'
+        '    {\n'
+        '      ret = normal(file_close(&g_file));\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return reply(io, "close", ret);\n'
+        '        }\n'
+        '      g_file_open = false;\n'
+        '    }\n',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = normal(file_close(&g_file));\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return reply(io, "close", ret);\n'
+        '        }\n'
+        '      g_file_open = false;\n'
+        '    }\n',
+    ),
+    'skip-node-cleanup-after-open-failure': (
+        '              int cleanup = normal(raspi4b_gpio_node_close(&g_node));\n',
+        '              int cleanup = 0;\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-gpio-shell-mutation-') as work:
+    for name, (old, new) in mutations.items():
+        source = shell_source.read_text()
+        if source.count(old) != 1:
+            raise SystemExit(f'missing GPIO shell mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            compiler + [str(test_source), str(changed), '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'GPIO shell mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'GPIO shell mutation not rejected: {name}')
+print(f'GPIO shell reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/gpio/include" -I"${root}/tests/genet/include" -I"${root}" \

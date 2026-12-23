@@ -28,7 +28,7 @@
 | SD | `--sd-cli` | 使用专用卡先执行只读：`sd open ro`、`sd status`、`sd read 0`、`sd close`；写测试仅在 `SD_WRITE` 和独立数据分区已确认时进行 | 卡容量、扇区 CRC、介质错误状态、写后回读和 FAT 分区边界 | 失败后关闭会话，核对介质、控制器状态和 SD 数据分区；必要时重启 |
 | RNG200 随机节点 | `--rng-cli` | `rng open urandom`、`rng read 64`、`rng status`、`rng close` | 原始 RNG200 健康筛查、ChaCha20 播种、随机节点读取长度/CRC 和重复次数 | 失败后关闭；重新启动验证控制位恢复和未播种节点不被发布 |
 | watchdog | `--watchdog-cli` | 在可控测试镜像中 `wdt open`、`wdt timeout 3000`、`wdt start`、`wdt feed 1`、`wdt status`、`wdt stop`、`wdt close` | 超时寄存器、剩余时间、喂狗前后差异、停止后时间归零；另一次专门验证超时复位 | 失败后保持句柄并检查 guard 状态；必要时外部复位，不能当作正常停止 |
-| GPIO/LED/thermal/OTP | 各自专用镜像 | `gpio`、`leds`、`thermal status`、`otp probe` 的现有命令 | 引脚电平/边沿、LED 目标状态、温度样本、OTP 非零字节计数 | 对输出类使用原状态 restore；检查 pinctrl lease、供电和固件寄存器 |
+| GPIO/LED/thermal/OTP | 各自专用镜像 | `gpio open PIN MODE [latch]`、`gpio read`、`gpio write 0\|1`、`gpio status`、`gpio close`、`leds`、`thermal status`、`otp probe` | 引脚电平/边沿、`GPIOC_READ/WRITE` 返回、LED 目标状态、温度样本、OTP 非零字节计数 | 对输出类使用原状态 restore；检查 pinctrl lease、设备节点关闭和文件错误，必要时 `gpio recover` |
 
 ## 优先级 2：需要完整链路和外部测量
 

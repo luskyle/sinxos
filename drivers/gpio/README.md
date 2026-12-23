@@ -175,18 +175,18 @@ IRQ路由和GPIO节点调用链，两ELF的`nm -u`为空，`compile_commands.jso
 对象时立即关闭刚建立的IRQ路由，清理失败则保留为可恢复状态。
 
 `gpio status`只读报告当前pin模式、ready/registered/acquired/output/fault及
-IRQ路由状态；`gpio close`先关闭节点再关闭IRQ路由，任一步失败保留后续可
-重试状态；`gpio recover`对失败对象调用显式recover_close并保持先节点后
-路由的顺序。命令不自动选pin、不自动claim pin，也不在boot阶段实例化节点；
-用户仍须打开`/dev/gpioN`执行读写、poll或`GPIOC_REGISTER`信号注册。
+IRQ路由状态；`gpio read`和`gpio write 0|1`通过刚打开的`/dev/gpioN`调用
+`GPIOC_READ/WRITE`，字符设备继续负责输入引脚写拒绝和运行时状态。`close`
+与`recover`先关闭文件，再关闭节点并恢复IRQ路由，任一步失败保留后续可重试
+状态。命令不自动选pin、不自动claim pin，也不在boot阶段实例化节点。
 
 `test_gpio_shell.c`以有/无`CONFIG_RASPI4B_GPIO_NODE_IRQ`两种编译覆盖参数、
-模式与latch映射、重复打开、状态输出、先节点后路由关闭、路由创建/清理
-失败、节点初始化保留对象及恢复重试。23份反向控制全部编译成功并被断言
-拒绝；完整GPIO回归、Pi 4B配置隔离和真实BSP ARM64构建通过，普通镜像
-实际包含并注册`g_raspi4b_gpio_command`；强制19符号API ELF包含命令表、
-节点、板级IRQ/GPIO provider和信号分发链，两ELF的`nm -u`均为空，编译
-记录为897个唯一源文件。证据位于
+模式与latch映射、重复打开、文件读写、输入写拒绝、状态输出、先文件后
+节点/路由关闭、文件或节点失败后的保留与恢复、路由创建/清理失败及节点
+初始化恢复重试。新增5份shell反向控制，连同既有GPIO反向控制均被拒绝；
+完整GPIO回归、Pi 4B配置隔离和真实BSP ARM64构建通过，启用镜像实际包含
+`g_raspi4b_gpio_command`、节点初始化和`gpio_pin_register`，默认镜像无相关
+符号；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-arm64`，
 反向控制位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-20261222-reverse`。
