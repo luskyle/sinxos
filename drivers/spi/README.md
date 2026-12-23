@@ -487,8 +487,9 @@ mutex锁定或解锁结果不确定时锁存FAULT并隔离后续操作；VFS返�
 ioctl在进入mutex和下层前校验完整描述符结构：1..16段、每段非零、
 累计1..65535字节、nbits=8、mode0..3、非零频率、末尾必须deselect，
 拒绝零长度、超限总量、指针回绕、TX/RX覆盖sequence或transfer描述符，
-并拒绝当前ABI下的组内delay/cmd/hwfeature/控制器delay字段；组末delay仍由
-master接口按上述有界期限语义处理。下层返回
+并拒绝当前ABI下的组内delay/cmd/hwfeature/控制器delay字段。组末delay
+原样交给下层，由master接口按上述有界期限语义处理和等待；字符层不写入
+delay、不拆组、不等待也不重放。下层返回
 负errno原样传播；违反错误返回契约的正值统一为`-EIO`。字符层不修改
 sequence、不自动拆组、不重放传输，也不提供未经验证的外设枚举。
 

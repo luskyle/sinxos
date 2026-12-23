@@ -156,6 +156,78 @@ for optional in 0 1; do
   "${dev_binary}"
 done
 
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source_path = root / 'drivers/spi/spi_dev.c'
+source = source_path.read_text()
+compiler = [
+    'gcc', '-std=c11', '-D_POSIX_C_SOURCE=200809L',
+    '-DCONFIG_SPI_EXCHANGE', '-DCONFIG_SPI_DRIVER',
+    '-Wall', '-Wextra', '-Werror', '-g', '-pthread',
+    '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+    '-I', str(root / 'tests/spi/dev_include'),
+    '-I', str(root / 'tests/genet/include'), '-I', str(root),
+]
+mutations = {
+    'reject-final-delay': (
+        '      if (transfer->delay != 0 && !transfer->deselect)\n'
+        '        {\n'
+        '          return -ENOTSUP;\n'
+        '        }',
+        '      if (transfer->delay != 0)\n'
+        '        {\n'
+        '          return -ENOTSUP;\n'
+        '        }',
+    ),
+    'accept-group-internal-delay': (
+        '      if (transfer->delay != 0 && !transfer->deselect)\n'
+        '        {\n'
+        '          return -ENOTSUP;\n'
+        '        }',
+        '      if (false)\n'
+        '        {\n'
+        '          return -ENOTSUP;\n'
+        '        }',
+    ),
+    'rewrite-final-delay-to-zero': (
+        '      const struct spi_trans_s *transfer = &sequence->trans[i];\n'
+        '      if (transfer->nwords == 0)\n',
+        '      const struct spi_trans_s *transfer = &sequence->trans[i];\n'
+        '      ((struct spi_trans_s *)sequence->trans)[i].delay = 0;\n'
+        '      if (transfer->nwords == 0)\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-spi-dev-delay-mutation-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing SPI device delay mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            compiler + [
+                str(root / 'tests/spi/test_spi_dev.c'), str(changed),
+                '-o', str(binary),
+            ],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'SPI device delay mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'SPI device delay mutation not rejected: {name}')
+print(f'SPI device delay reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_SPI_EXCHANGE \
   -DCONFIG_SPI_DRIVER -DCONFIG_RASPI4B_SPI_BOARD \
   -Wall -Wextra -Werror -g -fsanitize=address,undefined \

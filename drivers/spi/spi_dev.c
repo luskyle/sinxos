@@ -248,7 +248,7 @@ static int validate_sequence(const struct spi_sequence_s *sequence)
         {
           return -E2BIG;
         }
-      if (transfer->delay != 0)
+      if (transfer->delay != 0 && !transfer->deselect)
         {
           return -ENOTSUP;
         }

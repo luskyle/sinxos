@@ -567,6 +567,13 @@ static void transfer_validation_and_errors(void)
   assert(node->ops->ioctl(&file, SPIIOC_TRANSFER,
                           (unsigned long)&sequence) == -ENOTSUP);
   transfers[0] = saved;
+  transfers[1].delay = 1234u;
+  assert(node->ops->ioctl(&file, SPIIOC_TRANSFER,
+                          (unsigned long)&sequence) == 0);
+  assert(g_master0.transfer_calls == 1 &&
+         g_master0.seen_sequence == &sequence &&
+         g_master0.seen_sequence->trans[1].delay == 1234u);
+  transfers[1] = saved1;
   transfers[1].deselect = false;
   assert(node->ops->ioctl(&file, SPIIOC_TRANSFER,
                           (unsigned long)&sequence) == -ENOTSUP);
@@ -605,14 +612,14 @@ static void transfer_validation_and_errors(void)
                           (unsigned long)&sequence) == -ENOTSUP);
   transfers[0] = saved;
 #endif
-  assert(g_master0.transfer_calls == 0);
+  assert(g_master0.transfer_calls == 1);
 
   transfers[0] = (struct spi_trans_s)
     { .nwords = 4, .deselect = true };
   sequence.ntrans = 1;
   assert(node->ops->ioctl(&file, SPIIOC_TRANSFER,
                           (unsigned long)&sequence) == 0);
-  assert(g_master0.transfer_calls == 1 &&
+  assert(g_master0.transfer_calls == 2 &&
          g_master0.seen_sequence == &sequence);
 
   for (unsigned int i = 0; i < 16; i++)
@@ -623,7 +630,7 @@ static void transfer_validation_and_errors(void)
   sequence.ntrans = 16;
   assert(node->ops->ioctl(&file, SPIIOC_TRANSFER,
                           (unsigned long)&sequence) == 0);
-  assert(g_master0.transfer_calls == 2);
+  assert(g_master0.transfer_calls == 3);
 
   transfers[0] = saved;
   transfers[1] = saved1;
