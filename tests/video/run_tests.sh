@@ -13,6 +13,7 @@ hvs_binary="$(mktemp)"
 vec_binary="$(mktemp)"
 vec_resource_binary="$(mktemp)"
 vec_session_binary="$(mktemp)"
+vec_pipeline_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -48,6 +49,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${vec_binary}" \
   "${vec_resource_binary}" \
   "${vec_session_binary}" \
+  "${vec_pipeline_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -182,6 +184,18 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_vec.c" \
   "${root}/drivers/gpu/bcm2711_vec.c" -o "${vec_session_binary}"
 "${vec_session_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/drivers/power" -I"${root}/drivers/video" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_vec_pipeline.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_vec_pipeline.c" \
+  "${root}/drivers/gpu/bcm2711_hvs.c" \
+  "${root}/drivers/gpu/bcm2711_pixelvalve.c" \
+  "${root}/drivers/gpu/bcm2711_vec.c" -o "${vec_pipeline_binary}"
+"${vec_pipeline_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" \
@@ -1688,7 +1702,8 @@ vec_session_mutations = {
         '  ret = 0;',
     ),
     'skip-vec-core-start': (
-        'ret = bcm2711_vec_start(&session->controller, mode, timing);',
+        'ret = bcm2711_vec_start(&session->controller, session->mode,\n'
+        '                          &session->timing);',
         'ret = 0;',
     ),
     'skip-vec-core-stop': (
@@ -1753,6 +1768,108 @@ for name, (old, new) in vec_session_mutations.items():
 print(
     f'VEC session reverse controls rejected: '
     f'{len(vec_session_mutations)}'
+)
+
+vec_pipeline_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_vec_pipeline.c'
+).read_text()
+vec_pipeline_mutations = {
+    'accept-wrong-pipeline-hvs-channel': (
+        'config->hvs_channel != VEC_PIPELINE_HVS_CHANNEL)',
+        'false)',
+    ),
+    'bind-pipeline-to-wrong-hvs-output': (
+        'raspi4b_hvs_initialize(&local.hvs, BCM2711_HVS_OUTPUT_1,',
+        'raspi4b_hvs_initialize(&local.hvs, BCM2711_HVS_OUTPUT_0,',
+    ),
+    'bind-pipeline-to-wrong-pixelvalve': (
+        '&local.pixelvalve, RASPI4B_PIXELVALVE_PORT3, false);',
+        '&local.pixelvalve, RASPI4B_PIXELVALVE_PORT2, false);',
+    ),
+    'allow-wrong-surface-byte-order': (
+        'if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
+        'if (false && surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
+    ),
+    'allow-reversed-surface-alpha': (
+        'if (surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)',
+        'if (false && surface->alpha_mode == BCM2835_FRAMEBUFFER_ALPHA_REVERSED)',
+    ),
+    'skip-vec-surface-flush': (
+        'ret = bcm2835_framebuffer_surface_flush_all(surface);',
+        'ret = 0;',
+    ),
+    'enable-vec-before-timing-prepare': (
+        'ret = raspi4b_vec_prepare(&pipeline->vec, mode, timing);',
+        'ret = raspi4b_vec_enable(&pipeline->vec);',
+    ),
+    'omit-final-vec-enable': (
+        '  pipeline->vec_enabled = true;\n'
+        '  ret = raspi4b_vec_enable(&pipeline->vec);',
+        '  pipeline->vec_enabled = true;\n'
+        '  ret = 0;',
+    ),
+    'stop-pixelvalve-before-vec': (
+        '  if (pipeline->vec_enabled)\n'
+        '    {\n'
+        '      ret = raspi4b_vec_disable(&pipeline->vec);',
+        '  if (false && pipeline->vec_enabled)\n'
+        '    {\n'
+        '      ret = raspi4b_vec_disable(&pipeline->vec);',
+    ),
+    'skip-vec-output-recovery': (
+        '  if (pipeline->vec_enabled || pipeline->vec.controller.active ||\n'
+        '      pipeline->vec.controller.fault)',
+        '  if (false && (pipeline->vec_enabled ||\n'
+        '                pipeline->vec.controller.active ||\n'
+        '                pipeline->vec.controller.fault))',
+    ),
+    'skip-hvs-stop-in-pipeline': (
+        '  if (pipeline->hvs_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hvs_stop(&pipeline->hvs);',
+        '  if (false && pipeline->hvs_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hvs_stop(&pipeline->hvs);',
+    ),
+}
+for name, (old, new) in vec_pipeline_mutations.items():
+    if vec_pipeline_source.count(old) != 1:
+        raise SystemExit(f'missing VEC pipeline mutation anchor: {name}')
+    mutated = out / f'vec-pipeline-{name}.c'
+    binary = out / f'vec-pipeline-{name}'
+    mutated.write_text(vec_pipeline_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'drivers/power'),
+            '-I', str(root / 'drivers/video'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_vec_pipeline.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_hvs.c'),
+            str(root / 'drivers/gpu/bcm2711_pixelvalve.c'),
+            str(root / 'drivers/gpu/bcm2711_vec.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'VEC pipeline mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'VEC pipeline mutation was not rejected: {name}'
+        )
+print(
+    f'VEC pipeline reverse controls rejected: '
+    f'{len(vec_pipeline_mutations)}'
 )
 
 hvs_resource_source = (

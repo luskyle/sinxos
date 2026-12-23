@@ -398,9 +398,9 @@ static int vec_clock_restore(struct raspi4b_vec_s *session, bool recover)
   return vec_clock_set_original_state(session);
 }
 
-int raspi4b_vec_start(struct raspi4b_vec_s *session,
-                      enum bcm2711_vec_mode_e mode,
-                      const struct bcm2711_vec_timing_s *timing)
+int raspi4b_vec_prepare(struct raspi4b_vec_s *session,
+                        enum bcm2711_vec_mode_e mode,
+                        const struct bcm2711_vec_timing_s *timing)
 {
   int ret;
 
@@ -416,8 +416,9 @@ int raspi4b_vec_start(struct raspi4b_vec_s *session,
     {
       return -EUCLEAN;
     }
-  if (session->controller.active || session->power_initialized ||
-      session->clock_initialized || session->clock_acquired)
+  if (session->controller.active || session->prepared ||
+      session->power_initialized || session->clock_initialized ||
+      session->clock_acquired)
     {
       return -EBUSY;
     }
@@ -426,6 +427,8 @@ int raspi4b_vec_start(struct raspi4b_vec_s *session,
     {
       return ret;
     }
+  session->mode = mode;
+  session->timing = *timing;
 
   ret = raspi_firmware_power_session_initialize(
     &session->power_session, session->power,
@@ -450,7 +453,40 @@ int raspi4b_vec_start(struct raspi4b_vec_s *session,
     {
       return vec_fault(session, ret);
     }
-  ret = bcm2711_vec_start(&session->controller, mode, timing);
+  session->prepared = true;
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_vec_enable(struct raspi4b_vec_s *session)
+{
+  int ret;
+
+  if (!vec_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->controller.active)
+    {
+      return -EBUSY;
+    }
+  if (!session->prepared || !session->power_initialized ||
+      !session->clock_acquired)
+    {
+      return -EINVAL;
+    }
+
+  session->prepared = false;
+  ret = bcm2711_vec_start(&session->controller, session->mode,
+                          &session->timing);
   if (ret < 0)
     {
       return vec_fault(session, ret);
@@ -459,23 +495,21 @@ int raspi4b_vec_start(struct raspi4b_vec_s *session,
   return 0;
 }
 
-static void vec_clear_ownership(struct raspi4b_vec_s *session)
+int raspi4b_vec_start(struct raspi4b_vec_s *session,
+                      enum bcm2711_vec_mode_e mode,
+                      const struct bcm2711_vec_timing_s *timing)
 {
-  memset(&session->clock_session, 0, sizeof(session->clock_session));
-  memset(&session->power_session, 0, sizeof(session->power_session));
-  session->clock_minimum_hz = 0u;
-  session->clock_maximum_hz = 0u;
-  session->clock_original_hz = 0u;
-  session->power_initialized = false;
-  session->clock_initialized = false;
-  session->clock_acquired = false;
-  session->clock_state_known = false;
-  session->clock_touched = false;
-  session->clock_original_enabled = false;
-  session->clock_enabled = false;
+  int ret;
+
+  ret = raspi4b_vec_prepare(session, mode, timing);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return raspi4b_vec_enable(session);
 }
 
-int raspi4b_vec_stop(struct raspi4b_vec_s *session)
+int raspi4b_vec_disable(struct raspi4b_vec_s *session)
 {
   int ret;
 
@@ -495,12 +529,60 @@ int raspi4b_vec_stop(struct raspi4b_vec_s *session)
     {
       return -ENODEV;
     }
-
   ret = bcm2711_vec_stop(&session->controller);
-  if (ret == 0)
+  if (ret < 0)
     {
-      ret = vec_clock_restore(session, false);
+      return vec_fault(session, ret);
     }
+  session->prepared = true;
+  session->last_error = 0;
+  return 0;
+}
+
+static void vec_clear_ownership(struct raspi4b_vec_s *session)
+{
+  memset(&session->clock_session, 0, sizeof(session->clock_session));
+  memset(&session->power_session, 0, sizeof(session->power_session));
+  session->clock_minimum_hz = 0u;
+  session->clock_maximum_hz = 0u;
+  session->clock_original_hz = 0u;
+  session->power_initialized = false;
+  session->clock_initialized = false;
+  session->clock_acquired = false;
+  session->prepared = false;
+  session->clock_state_known = false;
+  session->clock_touched = false;
+  session->clock_original_enabled = false;
+  session->clock_enabled = false;
+}
+
+int raspi4b_vec_release(struct raspi4b_vec_s *session)
+{
+  int ret;
+
+  if (!vec_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->controller.active)
+    {
+      return -EBUSY;
+    }
+  if (!session->prepared && !session->power_initialized &&
+      !session->clock_initialized && !session->clock_acquired)
+    {
+      return -EINVAL;
+    }
+
+  ret = vec_clock_restore(session, false);
   if (ret == 0 && session->power_initialized)
     {
       ret = raspi_firmware_power_session_close(&session->power_session);
@@ -511,6 +593,65 @@ int raspi4b_vec_stop(struct raspi4b_vec_s *session)
     }
   vec_clear_ownership(session);
   session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_vec_stop(struct raspi4b_vec_s *session)
+{
+  int ret;
+
+  if (!vec_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->controller.active)
+    {
+      ret = raspi4b_vec_disable(session);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  else if (!session->prepared)
+    {
+      return -ENODEV;
+    }
+  return raspi4b_vec_release(session);
+}
+
+int raspi4b_vec_recover_output(struct raspi4b_vec_s *session)
+{
+  int ret;
+
+  if (!vec_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session->controller.active && !session->controller.fault)
+    {
+      return 0;
+    }
+  ret = bcm2711_vec_recover_close(&session->controller);
+  if (ret < 0)
+    {
+      return vec_fault(session, ret);
+    }
+  if (session->power_initialized || session->clock_acquired)
+    {
+      session->prepared = true;
+    }
   return 0;
 }
 
@@ -528,16 +669,19 @@ int raspi4b_vec_recover_close(struct raspi4b_vec_s *session)
     }
   if (!session->fault && !session->controller.fault)
     {
-      return session->controller.active ? raspi4b_vec_stop(session) : 0;
+      if (session->controller.active || session->prepared ||
+          session->power_initialized || session->clock_initialized ||
+          session->clock_acquired)
+        {
+          return raspi4b_vec_stop(session);
+        }
+      return 0;
     }
 
-  if (session->controller.active || session->controller.fault)
+  ret = raspi4b_vec_recover_output(session);
+  if (ret < 0)
     {
-      ret = bcm2711_vec_recover_close(&session->controller);
-      if (ret < 0)
-        {
-          return vec_fault(session, ret);
-        }
+      return ret;
     }
   if (session->power_initialized || session->clock_initialized ||
       session->clock_acquired || session->clock_state_known)
@@ -580,7 +724,8 @@ int raspi4b_vec_close(struct raspi4b_vec_s *session)
     {
       return -EUCLEAN;
     }
-  if (session->controller.active)
+  if (session->controller.active || session->prepared ||
+      session->power_initialized || session->clock_acquired)
     {
       ret = raspi4b_vec_stop(session);
       if (ret < 0)

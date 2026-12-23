@@ -806,6 +806,59 @@ static void test_interrupt_rejection(void)
   assert(raspi4b_vec_close(&session) == 0);
 }
 
+static void test_prepare_enable_disable_release(void)
+{
+  struct bcm2711_vec_timing_s timing = make_timing();
+  struct raspi4b_vec_s session;
+  unsigned int writes;
+
+  reset_model();
+  g_clock_hz = UINT32_C(50000000);
+  bind_ok(&session);
+  assert(raspi4b_vec_enable(&session) == -EINVAL);
+  assert(g_event_count == 0u && g_writes == 0u);
+  assert(raspi4b_vec_prepare(&session, BCM2711_VEC_NTSC, &timing) == 0);
+  assert(session.prepared && !session.controller.active &&
+         session.power_initialized && session.clock_acquired &&
+         g_power_on && g_clock_enabled &&
+         g_clock_hz == RASPI4B_VEC_CLOCK_HZ && g_writes == 0u);
+  assert(raspi4b_vec_prepare(&session, BCM2711_VEC_NTSC, &timing) ==
+         -EBUSY);
+  assert(raspi4b_vec_enable(&session) == 0);
+  assert(!session.prepared && session.controller.active &&
+         session.controller.configured && g_writes > 0u);
+  assert(raspi4b_vec_release(&session) == -EBUSY);
+  writes = g_writes;
+  assert(raspi4b_vec_disable(&session) == 0);
+  assert(!session.controller.active && session.prepared &&
+         g_power_on && g_clock_enabled && g_writes > writes);
+  assert(raspi4b_vec_enable(&session) == 0);
+  assert(raspi4b_vec_disable(&session) == 0);
+  assert(raspi4b_vec_release(&session) == 0);
+  assert(!session.prepared && !session.power_initialized &&
+         !session.clock_acquired && !g_power_on && !g_clock_enabled &&
+         g_clock_hz == UINT32_C(50000000));
+  assert(raspi4b_vec_close(&session) == 0);
+
+  reset_model();
+  g_clock_hz = UINT32_C(50000000);
+  bind_ok(&session);
+  assert(raspi4b_vec_prepare(&session, BCM2711_VEC_NTSC, &timing) == 0);
+  g_skip_write = 4u;
+  assert(raspi4b_vec_enable(&session) == -EUCLEAN);
+  assert(session.fault && session.controller.active &&
+         session.controller.fault);
+  g_skip_write = 0u;
+  assert(raspi4b_vec_recover_output(&session) == 0);
+  assert(session.fault && session.prepared &&
+         !session.controller.active && !session.controller.fault &&
+         g_power_on && g_clock_enabled);
+  assert(raspi4b_vec_recover_close(&session) == 0);
+  assert(!session.fault && !session.prepared && !g_power_on &&
+         !g_clock_enabled && g_clock_hz == UINT32_C(50000000));
+  assert(raspi4b_vec_close(&session) == 0);
+}
+
 int main(void)
 {
   reset_model();
@@ -814,6 +867,7 @@ int main(void)
   test_start_failure_matrix();
   test_stop_failure_and_drift_recovery();
   test_interrupt_rejection();
+  test_prepare_enable_disable_release();
   puts("Pi 4B VEC power/clock/MMIO session tests passed.");
   return 0;
 }

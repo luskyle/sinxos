@@ -20,6 +20,8 @@ struct raspi4b_vec_s
   struct firmware_clock_s firmware_clock;
   struct raspi_firmware_power_s *power;
   struct raspi_firmware_power_session_s power_session;
+  enum bcm2711_vec_mode_e mode;
+  struct bcm2711_vec_timing_s timing;
   uintptr_t base;
   size_t size;
   unsigned int irq;
@@ -34,6 +36,7 @@ struct raspi4b_vec_s
   bool power_initialized;
   bool clock_initialized;
   bool clock_acquired;
+  bool prepared;
   bool clock_state_known;
   bool clock_touched;
   bool clock_original_enabled;
@@ -60,6 +63,23 @@ int raspi4b_vec_start(struct raspi4b_vec_s *session,
                       enum bcm2711_vec_mode_e mode,
                       const struct bcm2711_vec_timing_s *timing);
 
+/* Acquire power/clock ownership and prepare 108 MHz without enabling the VEC
+ * encoder or DAC. This permits a composed output path to start HVS and
+ * PixelValve timing before the final encoder enable. */
+int raspi4b_vec_prepare(struct raspi4b_vec_s *session,
+                        enum bcm2711_vec_mode_e mode,
+                        const struct bcm2711_vec_timing_s *timing);
+
+/* Enable the already prepared VEC encoder and DAC. */
+int raspi4b_vec_enable(struct raspi4b_vec_s *session);
+
+/* Healthy output-only stop restores VEC state while retaining prepared clock
+ * and power ownership for a later enable or explicit release. */
+int raspi4b_vec_disable(struct raspi4b_vec_s *session);
+
+/* Release prepared clock and power after output is inactive. */
+int raspi4b_vec_release(struct raspi4b_vec_s *session);
+
 /* Healthy stop restores VEC registers, the original clock rate/state and the
  * original power state in that order. */
 int raspi4b_vec_stop(struct raspi4b_vec_s *session);
@@ -67,6 +87,10 @@ int raspi4b_vec_stop(struct raspi4b_vec_s *session);
 /* Forward-only recovery quiesces and restores VEC, clock and power. It never
  * replays composite output enablement. */
 int raspi4b_vec_recover_close(struct raspi4b_vec_s *session);
+
+/* Forward-only VEC-only recovery used by composed pipelines before they
+ * quiesce timing and data sources. Clock/power ownership remains retained. */
+int raspi4b_vec_recover_output(struct raspi4b_vec_s *session);
 
 /* Close a healthy session, stopping an active output first. */
 int raspi4b_vec_close(struct raspi4b_vec_s *session);
