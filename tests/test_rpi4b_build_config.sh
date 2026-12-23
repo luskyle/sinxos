@@ -1780,6 +1780,21 @@ if ! grep -Fxq 'CONFIG_RASPI4B_SPI_BOOT=y' "${spi_boot_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --camera-cli \
+  >"${TMP_DIR}/camera-cli.log" 2>&1
+camera_cli_config="${TEST_ROOT}/_build/raspi4b-cli-camera-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_CAMERA_CAPTURE_SERVICE=y' \
+     "${camera_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_CAMERA_CAPTURE_CLI=y' \
+     "${camera_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT=y' \
+     "${camera_cli_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --camera-cli \
+     >"${TMP_DIR}/camera-cli-qemu.log" 2>&1; then
+  printf 'Camera CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --spi-cli \
   >"${TMP_DIR}/spi-cli.log" 2>&1
 spi_cli_config="${TEST_ROOT}/_build/raspi4b-cli-spi-cli/seen.config"

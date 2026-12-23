@@ -810,6 +810,19 @@ config RASPI4B_CAMERA_CAPTURE_BOOT
 	  recovery and prints an unverified status instead of hiding retained
 	  hardware. Enable only in dedicated flat images.
 
+config RASPI4B_CAMERA_CAPTURE_CLI
+	bool "Expose an explicit Raspberry Pi 4B camera capture shell command"
+	depends on RASPI4B_CAMERA_CAPTURE_SERVICE
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'camera status|open|capture|close|recover'. open performs the
+	  explicit sensor/I2C/power/Unicam setup and opens /dev/camera0 without
+	  starting a frame. capture reads one complete frame in 256-byte pieces
+	  and reports its CRC32 and nonzero-byte count. The first read starts
+	  streaming; close stops capture before releasing hardware. No camera
+	  action occurs at boot and no scan or automatic retry is performed.
+
 config RASPI4B_V3D
 	bool "Probe BCM2711 V3D 4.2 hardware identity"
 	depends on RASPI4B_V3D_RESOURCES && BCM2711_V3D

@@ -23,12 +23,13 @@ capture_dev_binary="$(mktemp /tmp/rpivid-camera-capture-dev-test.XXXXXX)"
 binding_binary="$(mktemp /tmp/rpivid-camera-capture-binding-test.XXXXXX)"
 stream_binding_binary="$(mktemp /tmp/rpivid-camera-stream-binding-test.XXXXXX)"
 service_binary="$(mktemp /tmp/rpivid-camera-capture-service-test.XXXXXX)"
+camera_shell_binary="$(mktemp /tmp/rpivid-camera-capture-shell-test.XXXXXX)"
 native_object="$(mktemp /tmp/rpivid-unicam-native.XXXXXX.o)"
 core_object="$(mktemp /tmp/rpivid-unicam-core.XXXXXX.o)"
 device_object="$(mktemp /tmp/rpivid-unicam-device.XXXXXX.o)"
 controller_object="$(mktemp /tmp/rpivid-unicam-controller.XXXXXX.o)"
 mutation_dir="$(mktemp -d /tmp/rpivid-unicam-mutations.XXXXXX)"
-trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${stream_binary}" "${capture_dev_binary}" "${binding_binary}" "${stream_binding_binary}" "${service_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
+trap 'rm -f -- "${binary}" "${fixture}" "${camera_fixture}" "${camera_binary}" "${unicam_binary}" "${device_binary}" "${native_binary}" "${controller_binary}" "${irq_binary}" "${irq_binding_binary}" "${sensor_binary}" "${probe_binary}" "${probe_object}" "${capture_binary}" "${buffers_binary}" "${stream_binary}" "${capture_dev_binary}" "${binding_binary}" "${stream_binding_binary}" "${service_binary}" "${camera_shell_binary}" "${native_object}" "${core_object}" "${device_object}" "${controller_object}"; rm -rf -- "${mutation_dir}"' EXIT
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"
@@ -251,6 +252,81 @@ gcc -std=c11 -DCONFIG_BCM2835_UNICAM_STREAM=1 -g -Wall -Wextra -Werror \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_capture_service.c" \
   -o "${service_binary}"
 "${service_binary}"
+
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/csi/camera_shell_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/csi/test_camera_capture_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_camera_capture_shell.c" \
+  -o "${camera_shell_binary}"
+"${camera_shell_binary}"
+
+python3 - "${root}" "${camera_shell_binary}.mutations" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+source = (root / 'bsp/arm64/raspi4b/src/raspi4b_camera_capture_shell.c').read_text()
+mutations = {
+    'capture-before-open': (
+        '  if (!g_opened)\n    {\n      return reply(io, "capture", -EBUSY);',
+        '  if (false)\n    {\n      return reply(io, "capture", -EBUSY);',
+    ),
+    'accept-camera-close-when-idle': (
+        '  if (!g_opened && g_camera.identity == NULL)\n'
+        '    {\n      return reply(io, "close", -ENODEV);',
+        '  if (false)\n    {\n      return reply(io, "close", -ENODEV);',
+    ),
+    'omit-camera-service-close': (
+        '      ret = recover ?\n'
+        '            raspi4b_camera_capture_service_recover_close(&g_camera) :\n'
+        '            raspi4b_camera_capture_service_close(&g_camera);',
+        '      ret = recover ? 0 : 0;',
+    ),
+    'skip-camera-file-close': (
+        '      ret = file_close(&g_file);',
+        '      return -EIO;',
+    ),
+    'capture-return-before-read': (
+        '      ret = file_read(&g_file, (char *)buffer, sizeof(buffer));',
+        '      ret = 0;',
+    ),
+
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing camera shell mutation anchor: {name}')
+    mutated = out / f'{name}.c'
+    binary = out / name
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall', '-Wextra',
+            '-Werror', '-fsanitize=address,undefined',
+            '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/csi/camera_shell_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/csi/test_camera_capture_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'camera shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'camera shell mutation was not rejected: {name}')
+print(f'Camera shell reverse controls rejected: {len(mutations)}')
+PY
 
 python3 - "${root}" "${mutation_dir}" "${camera_fixture}" <<'PY'
 from pathlib import Path

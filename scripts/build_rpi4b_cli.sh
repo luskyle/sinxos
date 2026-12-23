@@ -97,6 +97,7 @@ usage() {
   printf 'Use --gpio-cli for a hardware image exposing explicit GPIO2..27 input/output and edge IRQ sessions.\n'
   printf 'Use --i2c-cli for a hardware image exposing explicit registered I2C bus read/write shell commands.\n'
   printf 'Use --spi-cli for a hardware image exposing explicit registered normal SPI bus shell commands.\n'
+  printf 'Use --camera-cli for a hardware image exposing explicit camera capture shell commands.\n'
   printf 'Use --led-cli for a hardware image exposing explicit ACT/PWR LED sessions without boot writes.\n'
   printf 'Use --otp-cli for a hardware image exposing explicit read-only OTP block probes.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
@@ -228,6 +229,7 @@ SPI_BOOT=0
 SPI_CLI=0
 I2S_BOOT=0
 CAMERA_BOOT=0
+CAMERA_CLI=0
 I2S_TONE=0
 RNG_BOOT=0
 THERMAL_BOOT=0
@@ -294,6 +296,7 @@ while [[ $# -gt 0 ]]; do
     --spi-cli) SPI_BOOT=1; SPI_CLI=1; shift ;;
     --i2s-boot) I2S_BOOT=1; shift ;;
     --camera-boot) CAMERA_BOOT=1; shift ;;
+    --camera-cli) CAMERA_CLI=1; shift ;;
     --i2s-tone) I2S_TONE=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
@@ -585,6 +588,10 @@ if [[ "${I2S_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${CAMERA_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'Camera boot registration is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${CAMERA_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'Camera capture shell is not available in QEMU builds.\n' >&2
   exit 1
 fi
 if [[ "${I2S_TONE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1512,8 +1519,12 @@ if [[ "${I2S_BOOT}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y")
 fi
-if [[ "${CAMERA_BOOT}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-camera-boot"
+if [[ "${CAMERA_BOOT}" -eq 1 || "${CAMERA_CLI}" -eq 1 ]]; then
+  if [[ "${CAMERA_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-camera-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-camera-boot"
+  fi
   CONFIG_LINES+=("CONFIG_I2C_DRIVER=y"
                  "CONFIG_BCM2711_BSC=y"
                  "CONFIG_BCM2711_BSC_MASTER=y"
@@ -1551,8 +1562,12 @@ if [[ "${CAMERA_BOOT}" -eq 1 ]]; then
                  "CONFIG_BCM2835_CAMERA_CAPTURE_DEV=y"
                  "CONFIG_RASPI4B_CAMERA_CAPTURE_DEV=y"
                  "CONFIG_RASPI4B_CAMERA_CAPTURE_SERVICE=y"
-                 "CONFIG_SCHED_WORKQUEUE=y"
-                 "CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT=y")
+                 "CONFIG_SCHED_WORKQUEUE=y")
+  if [[ "${CAMERA_CLI}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_CAMERA_CAPTURE_CLI=y")
+  else
+    CONFIG_LINES+=("CONFIG_RASPI4B_CAMERA_CAPTURE_BOOT=y")
+  fi
 fi
 if [[ "${I2S_TONE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-i2s-tone"
