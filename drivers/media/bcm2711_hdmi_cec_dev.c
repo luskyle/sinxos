@@ -335,6 +335,11 @@ static int cec_dev_ioctl(struct file *file, int command,
           {
             ret = -EINVAL;
           }
+        else if (!dev->started)
+          {
+            dev->logical_address = address;
+            ret = 0;
+          }
         else
           {
             ret = dev->ops.set_address(dev->ops.context, address);

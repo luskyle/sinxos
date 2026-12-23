@@ -36,6 +36,8 @@ hdmi_cec_protocol_binary="$(mktemp)"
 raspi4b_hdmi_cec_irq_binary="$(mktemp)"
 raspi4b_hdmi_cec_protocol_binary="$(mktemp)"
 raspi4b_hdmi_cec_runtime_binary="$(mktemp)"
+raspi4b_hdmi_cec_dev_binary="$(mktemp)"
+raspi4b_hdmi_cec_board_dev_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -96,6 +98,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_cec_irq_binary}" \
   "${raspi4b_hdmi_cec_protocol_binary}" \
   "${raspi4b_hdmi_cec_runtime_binary}" \
+  "${raspi4b_hdmi_cec_dev_binary}" \
+  "${raspi4b_hdmi_cec_board_dev_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -580,6 +584,34 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi_cec_protocol.c" \
   -o "${raspi4b_hdmi_cec_runtime_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_cec_dev.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_dev.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_runtime.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_protocol.c" \
+  "${root}/drivers/media/bcm2711_hdmi_cec_dev.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_cec_irq.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_cec_protocol.c" \
+  -o "${raspi4b_hdmi_cec_dev_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_cec_dev.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_dev.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_runtime.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_protocol.c" \
+  "${root}/drivers/media/bcm2711_hdmi_cec_dev.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_cec_irq.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_cec_protocol.c" \
+  -o "${raspi4b_hdmi_cec_board_dev_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
   "${root}/tests/video/test_edid_timing.c" \
@@ -595,6 +627,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
 "${raspi4b_hdmi_cec_irq_binary}"
 "${raspi4b_hdmi_cec_protocol_binary}"
 "${raspi4b_hdmi_cec_runtime_binary}"
+"${raspi4b_hdmi_cec_dev_binary}"
+"${raspi4b_hdmi_cec_board_dev_binary}"
 "${edid_timing_binary}"
 "${hdmi_timing_binary}"
 "${hdmi_hpd_bsp_binary}"
@@ -4568,11 +4602,14 @@ hdmi_cec_runtime_mutations = {
         '      ret = 0;',
     ),
     'skip-cec-runtime-protocol-stop': (
-        '  ret = raspi4b_hdmi_cec_protocol_stop(&runtime->protocol);',
-        '  ret = 0;',
+        '  ret = raspi4b_hdmi_cec_protocol_stop(&runtime->protocol);\n'
+        '  if (ret < 0)',
+        '  ret = 0;\n'
+        '  if (ret < 0)',
     ),
     'accept-cec-runtime-mismatched-originator': (
-        '  if (((message[0] >> 4u) & 0x0fu) != runtime->logical_address)\n'
+        '  if (!runtime->logical_address_set ||\n'
+        '      ((message[0] >> 4u) & 0x0fu) != runtime->logical_address)\n'
         '    {\n'
         '      return -EINVAL;\n'
         '    }',

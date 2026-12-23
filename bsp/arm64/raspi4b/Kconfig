@@ -325,6 +325,16 @@ config RASPI4B_HDMI_CEC_RUNTIME
 	  and GIC128 parent lease, event core, protocol queue and stop/recover.
 	  No boot call or OS node is registered.
 
+config RASPI4B_HDMI_CEC_DEV
+	bool "Expose Pi 4B HDMI CEC as an exclusive character device"
+	depends on RASPI4B_HDMI_CEC_RUNTIME && BCM2711_HDMI_CEC_DEV
+	depends on ARCH_ARM64 && !DISABLE_PSEUDOFS_OPERATIONS
+	default n
+	help
+	  Bind the explicit CEC runtime owner to one exclusive character device.
+	  Device open does not start hardware; ioctl START does. No automatic
+	  boot activation or media framework adapter is supplied.
+
 config RASPI4B_HDMI_CEC_PROTOCOL
 	bool "Own Pi 4B HDMI CEC transmit queue and receive handoff"
 	depends on RASPI4B_HDMI_CEC_IRQ && BCM2711_HDMI_CEC_PROTOCOL

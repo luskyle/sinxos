@@ -4692,3 +4692,13 @@ ARM64构建、强制设备API ELF零未解析和默认镜像符号隔离通过�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-dev-20261223-arm64`。
 尚无真实`/dev/cec`节点执行、CEC framework适配器、物理总线电气、源/接收端
 协议互操作或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI CEC板级设备绑定阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_CEC_DEV`，
+把显式CEC运行时绑定到独占`/dev/cec0`字符设备。设备open不启动硬件，START
+经运行时完成逻辑地址与L2/GIC/协议启动，write最多16字节帧，read一次取一帧；
+已启动时地址切换要求发送队列空闲且必须经过HDMI寄存器更新，设备故障保留
+所有权并由显式recover_close清理。完整video回归、配置隔离、清洁`--hdmi-cec`
+与默认ARM64构建、强制3 API绑定ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-board-dev-20261223-arm64`。
+尚无真实`/dev/cec0`执行、自动启动注册、CEC framework适配器、物理总线电气、
+源/接收端互操作或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

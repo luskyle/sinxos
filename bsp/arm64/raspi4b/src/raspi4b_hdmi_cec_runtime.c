@@ -89,6 +89,7 @@ int raspi4b_hdmi_cec_runtime_start(
     }
   runtime->session_enabled = true;
   runtime->logical_address = logical_address;
+  runtime->logical_address_set = true;
   ret = raspi4b_hdmi_cec_set_logical_address(runtime->hdmi, logical_address);
   if (ret == 0)
     {
@@ -126,7 +127,8 @@ int raspi4b_hdmi_cec_runtime_transmit(
     {
       return -EBUSY;
     }
-  if (((message[0] >> 4u) & 0x0fu) != runtime->logical_address)
+  if (!runtime->logical_address_set ||
+      ((message[0] >> 4u) & 0x0fu) != runtime->logical_address)
     {
       return -EINVAL;
     }
@@ -275,11 +277,19 @@ int raspi4b_hdmi_cec_runtime_recover_close(
     {
       return runtime->started || runtime->session_enabled ? -EBUSY : 0;
     }
-  if (runtime->started || runtime->protocol.fault ||
-      runtime->irq.fault || runtime->protocol.started)
+  if (runtime->protocol.fault || runtime->irq.fault ||
+      runtime->protocol.protocol.fault)
     {
       ret = raspi4b_hdmi_cec_protocol_recover_close(&runtime->protocol);
       if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  else if (runtime->protocol.started || runtime->started)
+    {
+      ret = raspi4b_hdmi_cec_protocol_stop(&runtime->protocol);
+      if (ret < 0 && ret != -EBUSY)
         {
           return ret;
         }
@@ -306,6 +316,7 @@ int raspi4b_hdmi_cec_runtime_recover_close(
     }
   runtime->session_enabled = false;
   runtime->logical_address = 0u;
+  runtime->logical_address_set = false;
   runtime->fault = false;
   runtime->last_error = 0;
   return 0;

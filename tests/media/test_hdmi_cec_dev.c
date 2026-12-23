@@ -55,6 +55,7 @@ struct model_s
   size_t rx_length;
   uint8_t tx[BCM2711_HDMI_CEC_MAX_MESSAGE];
   uint8_t address;
+  unsigned int address_calls;
   unsigned int starts;
   unsigned int stops;
   unsigned int recovers;
@@ -74,7 +75,7 @@ static int model_start(void *context, uint8_t address)
 }
 static int model_set_address(void *context, uint8_t address)
 {
-  assert(context == &model); model.address = address;
+  assert(context == &model); model.address_calls++; model.address = address;
   return model.address_result;
 }
 static int model_transmit(void *context, const uint8_t *message,
@@ -142,6 +143,9 @@ int main(void)
   assert(g_ops->ioctl(&file, BCM2711_HDMI_CEC_IOC_START,
                       (unsigned long)&address) == -EINVAL);
   address = 4u;
+  assert(g_ops->ioctl(&file, BCM2711_HDMI_CEC_IOC_SET_ADDRESS,
+                      (unsigned long)&address) == 0);
+  assert(dev.logical_address == 4u && model.address_calls == 0u);
   assert(g_ops->ioctl(&file, BCM2711_HDMI_CEC_IOC_START,
                       (unsigned long)&address) == 0);
   assert(g_ops->ioctl(&file, BCM2711_HDMI_CEC_IOC_START,
