@@ -81,6 +81,7 @@ usage() {
   printf 'Use --dsi-pipeline to compose explicit HVS5, PixelValve, DSI, panel and backlight lifecycles without boot access.\n'
   printf 'Use --vec-pipeline to compose explicit HVS5, PV3, VEC/clock/power and surface flush lifecycles without boot access.\n'
   printf 'Use --hdmi-resources to compile the read-only HDMI0/HDMI1 DTB validator without hardware access.\n'
+  printf 'Use --hdmi-core to link the read-only BCM2711 HDMI revision/HPD core without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -170,6 +171,7 @@ HVS=0
 VEC=0
 VEC_PIPELINE=0
 HDMI_RESOURCES=0
+HDMI_CORE=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
 THERMAL=0
@@ -332,6 +334,7 @@ while [[ $# -gt 0 ]]; do
     --dsi-pipeline) DSI=1; HVS=1; DSI_PIPELINE=1; shift ;;
     --vec-pipeline) VEC=1; HVS=1; VEC_PIPELINE=1; shift ;;
     --hdmi-resources) HDMI_RESOURCES=1; shift ;;
+    --hdmi-core) HDMI_CORE=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -954,6 +957,10 @@ fi
 if [[ "${HDMI_RESOURCES}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-resources"
   CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_RESOURCES=y")
+fi
+if [[ "${HDMI_CORE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-core"
+  CONFIG_LINES+=("CONFIG_BCM2711_HDMI=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

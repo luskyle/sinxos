@@ -229,6 +229,17 @@ config BCM2711_VEC
 	  retain ownership for forward-only recovery. No clock, power, interrupt or
 	  boot call is supplied.
 
+config BCM2711_HDMI
+	bool "Broadcom BCM2711 HDMI observation core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Bind the ten caller-owned BCM2711 HDMI0/HDMI1 register windows and read
+	  HDMI_CORE_REV plus HDMI_HOTPLUG through an injected backend. The core
+	  rejects all-ones bus reads and publishes revision, raw hotplug and only
+	  the upstream-defined connected bit. No MMIO write, clock, PHY, reset,
+	  interrupt, DDC, audio or boot call is supplied.
+
 config BCM2711_PIXELVALVE
 	bool "Broadcom BCM2711 DSI PixelValve timing core"
 	depends on ARCH_ARM64

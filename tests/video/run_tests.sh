@@ -15,6 +15,7 @@ vec_resource_binary="$(mktemp)"
 vec_session_binary="$(mktemp)"
 vec_pipeline_binary="$(mktemp)"
 hdmi_resource_binary="$(mktemp)"
+hdmi_core_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -53,6 +54,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${vec_session_binary}" \
   "${vec_pipeline_binary}" \
   "${hdmi_resource_binary}" \
+  "${hdmi_core_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -381,6 +383,12 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_hvs.c" \
   "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_binary}"
 "${hvs_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_core.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${hdmi_core_binary}"
+"${hdmi_core_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -1998,6 +2006,53 @@ print(
     f'HDMI resource reverse controls rejected: '
     f'{len(hdmi_resource_mutations)}'
 )
+
+hdmi_core_source = (root / 'drivers/gpu/bcm2711_hdmi.c').read_text()
+hdmi_core_mutations = {
+    'accept-invalid-hdmi-port': (
+        'port >= 2u ||',
+        'false ||',
+    ),
+    'accept-all-ones-hdmi-register': (
+        'if (ret == 0 && observed == UINT32_MAX)',
+        'if (false && ret == 0 && observed == UINT32_MAX)',
+    ),
+    'infer-hotplug-from-unowned-bit': (
+        'local.connected = (local.hotplug & HDMI_HOTPLUG_CONNECTED) != 0u;',
+        'local.connected = local.hotplug != 0u;',
+    ),
+    'accept-positive-hdmi-read-status': (
+        'if (ret > 0)',
+        'if (false && ret > 0)',
+    ),
+}
+for name, (old, new) in hdmi_core_mutations.items():
+    if hdmi_core_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI core mutation anchor: {name}')
+    mutated = out / f'hdmi-core-{name}.c'
+    binary = out / f'hdmi-core-{name}'
+    mutated.write_text(hdmi_core_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_core.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI core mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI core mutation was not rejected: {name}')
+print(f'HDMI core reverse controls rejected: {len(hdmi_core_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'
