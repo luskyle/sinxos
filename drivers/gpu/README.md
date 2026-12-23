@@ -609,3 +609,15 @@ Clean `--hdmi-clocks` ARM64 856步、强制11 API ELF零未解析和默认镜像
 尚无DVP shared clock gate/reset所有权、clock27、PHY、L2 IRQ、HPD/DDC/EDID、
 音频、PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部
 20类硬件目标仍未完成。
+
+HDMI DVP共享门控阶段（2026-12-23）：新增默认关闭的`BCM2711_DVP`和
+`RASPI4B_HDMI_DVP`，共享0xfef00000的MISC_CONFIG寄存器，为HDMI0/1提供独立
+active-low gate租约。start/stop通过RMW、barrier和回读确认位状态，失败保留租约
+和FAULT，recover只恢复自己的位并拒绝其他位漂移；release要求门位已恢复。固定
+v6.6 reset-simple没有reset_us，reset明确返回ENOTSUP而不伪造脉冲成功。12份
+核心/BSP测试、6份反向控制、完整video回归、Clean `--hdmi-dvp` ARM64 846步、
+强制17 API ELF零未解析及默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-dvp-20261223-arm64`。
+尚无真实外设DVP reset脉冲、clock27、PHY、L2 IRQ、HPD/DDC/EDID、音频、
+PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

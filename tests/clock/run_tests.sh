@@ -5,6 +5,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 cprman_binary="$(mktemp)"
 gate_binary="$(mktemp)"
 aux_gate_binary="$(mktemp)"
+dvp_binary="$(mktemp)"
 firmware_binary="$(mktemp)"
 session_binary="$(mktemp)"
 state_binary="$(mktemp)"
@@ -17,7 +18,7 @@ group_binary="$(mktemp)"
 dsi_clock_binary="$(mktemp)"
 fixture="$(mktemp)"
 state_dir="$(mktemp -d)"
-trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${group_binary}" "${dsi_clock_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
+trap 'rm -f -- "${cprman_binary}" "${gate_binary}" "${aux_gate_binary}" "${firmware_binary}" "${session_binary}" "${state_binary}" "${cpu_frequency_binary}" "${board_binary}" "${observe_binary}" "${pcm_binary}" "${lease_binary}" "${group_binary}" "${dsi_clock_binary}" "${dvp_binary}" "${fixture}"; rm -rf -- "${state_dir}"' EXIT
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
@@ -39,6 +40,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/clock/test_aux_gate.c" \
   "${root}/drivers/clock/bcm2835_aux_gate.c" -o "${aux_gate_binary}"
 "${aux_gate_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/clock/test_bcm2711_dvp.c" \
+  "${root}/drivers/clock/bcm2711_dvp.c" -o "${dvp_binary}"
+"${dvp_binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \

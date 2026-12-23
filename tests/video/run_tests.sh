@@ -18,6 +18,7 @@ hdmi_resource_binary="$(mktemp)"
 hdmi_core_binary="$(mktemp)"
 raspi4b_hdmi_binary="$(mktemp)"
 hdmi_clocks_binary="$(mktemp)"
+hdmi_dvp_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -59,6 +60,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_core_binary}" \
   "${raspi4b_hdmi_binary}" \
   "${hdmi_clocks_binary}" \
+  "${hdmi_dvp_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -410,7 +412,23 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_raspi4b_hdmi_clocks.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_clocks.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${hdmi_clocks_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/clock" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_dvp.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_dvp.c" \
+  "${root}/drivers/clock/bcm2711_dvp.c" -o "${hdmi_dvp_binary}"
+"${hdmi_dvp_binary}"
 "${hdmi_clocks_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/clock" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_dvp.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_dvp.c" \
+  "${root}/drivers/clock/bcm2711_dvp.c" -o "${hdmi_dvp_binary}"
+"${hdmi_dvp_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -2252,6 +2270,62 @@ for name, (old, new) in hdmi_clocks_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI clocks mutation was not rejected: {name}')
 print(f'HDMI clocks reverse controls rejected: {len(hdmi_clocks_mutations)}')
+
+
+hdmi_dvp_source = (root / 'drivers/clock/bcm2711_dvp.c').read_text()
+hdmi_dvp_mutations = {
+    'treat-dvp-gate-as-active-high': (
+        'lease->enabled = (actual & DVP_GATE(port)) == 0u;',
+        'lease->enabled = (actual & DVP_GATE(port)) != 0u;',
+    ),
+    'overwrite-other-dvp-gate': (
+        'desired = lease->controller->current & ~DVP_GATE(lease->port);',
+        'desired = ~DVP_GATE(lease->port);',
+    ),
+    'skip-dvp-readback-verification': (
+        'ret = verify(dvp, desired);',
+        'ret = 0;',
+    ),
+    'release-dvp-before-restoring-gate': (
+        'if (((dvp->current ^ dvp->original) & bit) != 0u)',
+        'if (((dvp->current ^ dvp->original) & bit) != 0u && false)',
+    ),
+    'recover-dvp-after-other-bit-drift': (
+        'if (((actual ^ dvp->current) & ~(DVP_GATE_MASK | bit)) != 0u)',
+        'if (((actual ^ dvp->current) & ~(DVP_GATE_MASK | bit)) != 0u && false)',
+    ),
+    'claim-dvp-reset-success': (
+        'return -ENOTSUP;',
+        'return 0;',
+    ),
+}
+for name, (old, new) in hdmi_dvp_mutations.items():
+    if hdmi_dvp_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI DVP mutation anchor: {name}')
+    mutated = out / f'hdmi-dvp-{name}.c'
+    binary = out / f'hdmi-dvp-{name}'
+    mutated.write_text(hdmi_dvp_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            str(root / 'tests/clock/test_bcm2711_dvp.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI DVP mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI DVP mutation was not rejected: {name}')
+print(f'HDMI DVP reverse controls rejected: {len(hdmi_dvp_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

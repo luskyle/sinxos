@@ -873,6 +873,16 @@ config BCM2835_AUX_UART
 	  RTS/CTS, absolute deadlines, read-error rejection and register restore.
 	  No clock/pin ownership, DMA, IRQ or Bluetooth protocol.
 
+config BCM2711_DVP
+	bool "BCM2711 HDMI DVP gate controller"
+	depends on ARCH_ARM64
+	help
+	  Share the BCM2711 DVP MISC_CONFIG register with separate active-low
+	  HDMI0/HDMI1 gate leases. Preserve unrelated bits, verify every RMW by
+	  barrier and readback, and retain ownership on uncertain writes. The
+	  upstream reset provider has no pulse timing and is exposed explicitly
+	  as unsupported instead of performing an unchecked reset.
+
 config BCM2835_AUX_GATE
 	bool "BCM2835/BCM2711 shared AUX_ENABLES gate leases"
 	depends on ARCH_ARM64
