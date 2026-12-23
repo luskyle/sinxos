@@ -38,5 +38,7 @@ int raspi4b_hdmi_initialize(struct raspi4b_hdmi_s *session,
  * Restore and release the original clock state after the read. */
 int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
                          struct bcm2711_hdmi_status_s *status);
+/* Execute the safe DVP stop/reset sequence under exclusive clock13 ownership. */
+int raspi4b_hdmi_reset(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session);

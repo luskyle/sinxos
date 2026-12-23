@@ -16,6 +16,13 @@ static uint32_t g_hotplug;
 static unsigned int g_reads;
 static unsigned int g_fail_read;
 static int g_failure;
+static uint32_t g_hd_control;
+static uint32_t g_clock_stop;
+static unsigned int g_writes;
+static unsigned int g_barriers;
+static unsigned int g_fail_write;
+static unsigned int g_corrupt_read;
+static bool g_corrupt_after_write;
 
 static int mock_read(void *context, unsigned int window, uintptr_t base,
                      uint32_t offset, uint32_t *value)
@@ -34,7 +41,78 @@ static int mock_read(void *context, unsigned int window, uintptr_t base,
 
 static struct bcm2711_hdmi_ops_s make_ops(void)
 {
-  struct bcm2711_hdmi_ops_s ops = { mock_read, (void *)0x4321 };
+  struct bcm2711_hdmi_ops_s ops =
+  {
+    mock_read, NULL, NULL, (void *)0x4321
+  };
+  return ops;
+}
+
+static int mock_rw_read(void *context, unsigned int window, uintptr_t base,
+                        uint32_t offset, uint32_t *value)
+{
+  assert(context == (void *)0x4321 && base == g_base[window] &&
+         value != NULL);
+  if (window == BCM2711_HDMI_WINDOW_HD && offset == 0u)
+    {
+      *value = g_hd_control;
+    }
+  else if (window == BCM2711_HDMI_WINDOW_DVP && offset == 0xbcu)
+    {
+      *value = g_clock_stop;
+    }
+  else
+    {
+      assert(false);
+    }
+  if (g_corrupt_after_write)
+    {
+      g_corrupt_after_write = false;
+      *value ^= 1u;
+    }
+  return 0;
+}
+
+static int mock_write(void *context, unsigned int window, uintptr_t base,
+                      uint32_t offset, uint32_t value)
+{
+  assert(context == (void *)0x4321 && base == g_base[window]);
+  g_writes++;
+  if (g_fail_write != 0u && g_writes == g_fail_write)
+    {
+      return -EIO;
+    }
+  if (window == BCM2711_HDMI_WINDOW_HD && offset == 0u)
+    {
+      g_hd_control = value;
+    }
+  else if (window == BCM2711_HDMI_WINDOW_DVP && offset == 0xbcu)
+    {
+      g_clock_stop = value;
+    }
+  else
+    {
+      assert(false);
+    }
+  if (g_corrupt_read != 0u && g_writes == g_corrupt_read)
+    {
+      g_corrupt_after_write = true;
+    }
+  return 0;
+}
+
+static void mock_barrier(void *context)
+{
+  assert(context == (void *)0x4321);
+  g_barriers++;
+}
+
+static struct bcm2711_hdmi_ops_s make_rw_ops(void)
+{
+  struct bcm2711_hdmi_ops_s ops =
+  {
+    mock_rw_read, mock_write, mock_barrier, (void *)0x4321
+  };
   return ops;
 }
 
@@ -53,6 +131,13 @@ static void reset_model(void)
   g_reads = 0u;
   g_fail_read = 0u;
   g_failure = -EIO;
+  g_hd_control = UINT32_C(0xdeadbeef);
+  g_clock_stop = UINT32_C(4);
+  g_writes = 0u;
+  g_barriers = 0u;
+  g_fail_write = 0u;
+  g_corrupt_read = 0u;
+  g_corrupt_after_write = false;
 }
 
 static void observe(struct bcm2711_hdmi_status_s *status, uint32_t hotplug)
@@ -150,11 +235,68 @@ static void test_observe(void)
   assert(g_reads == 2u);
 }
 
+static void initialize_rw(struct bcm2711_hdmi_s *hdmi,
+                          const struct bcm2711_hdmi_ops_s *ops)
+{
+  reset_model();
+  memset(hdmi, 0, sizeof(*hdmi));
+  assert(bcm2711_hdmi_initialize(hdmi, ops, 0u, g_base, g_size) == 0);
+}
+
+static void test_reset_and_recovery(void)
+{
+  struct bcm2711_hdmi_ops_s read_only = make_ops();
+  struct bcm2711_hdmi_ops_s ops = make_rw_ops();
+  struct bcm2711_hdmi_s hdmi;
+
+  reset_model();
+  memset(&hdmi, 0, sizeof(hdmi));
+  assert(bcm2711_hdmi_initialize(&hdmi, &read_only, 0u,
+                                 g_base, g_size) == 0);
+  assert(bcm2711_hdmi_reset(&hdmi) == -ENOTSUP && !hdmi.fault);
+  assert(bcm2711_hdmi_recover_close(&hdmi) == 0);
+
+  initialize_rw(&hdmi, &ops);
+  assert(bcm2711_hdmi_reset(&hdmi) == 0);
+  assert(g_hd_control == 0u && g_clock_stop == 6u &&
+         g_writes == 2u && g_barriers == 2u &&
+         hdmi.reset_applied && !hdmi.fault);
+  assert(hdmi.reset_applied);
+  assert(bcm2711_hdmi_uninitialize(&hdmi) == 0);
+
+  initialize_rw(&hdmi, &ops);
+  g_fail_write = 1u;
+  assert(bcm2711_hdmi_reset(&hdmi) == -EIO);
+  assert(hdmi.fault && !hdmi.reset_applied);
+  assert(bcm2711_hdmi_uninitialize(&hdmi) == -EUCLEAN);
+  g_fail_write = 0u;
+  assert(bcm2711_hdmi_recover_close(&hdmi) == 0);
+  assert(!hdmi.fault && hdmi.reset_applied && g_hd_control == 0u &&
+         g_clock_stop == 6u);
+
+  initialize_rw(&hdmi, &ops);
+  g_fail_write = 2u;
+  assert(bcm2711_hdmi_reset(&hdmi) == -EIO);
+  assert(hdmi.fault);
+  g_fail_write = 0u;
+  assert(bcm2711_hdmi_recover_close(&hdmi) == 0);
+
+  initialize_rw(&hdmi, &ops);
+  g_corrupt_read = 2u;
+  assert(bcm2711_hdmi_reset(&hdmi) == -EUCLEAN);
+  assert(hdmi.fault);
+  g_corrupt_read = 0u;
+  g_corrupt_after_write = false;
+  assert(bcm2711_hdmi_recover_close(&hdmi) == 0);
+  assert(g_hd_control == 0u && g_clock_stop == 6u);
+}
+
 int main(void)
 {
   reset_model();
   test_initialization();
   test_observe();
+  test_reset_and_recovery();
   puts("BCM2711 HDMI observation core tests passed.");
   return 0;
 }

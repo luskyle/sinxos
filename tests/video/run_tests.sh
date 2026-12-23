@@ -2033,8 +2033,24 @@ hdmi_core_mutations = {
         'local.connected = local.hotplug != 0u;',
     ),
     'accept-positive-hdmi-read-status': (
-        'if (ret > 0)',
-        'if (false && ret > 0)',
+        '  ret = hdmi->ops.read32(hdmi->ops.context, window,\n'
+        '                         hdmi->base[window], offset, &observed);\n'
+        '  if (ret > 0)',
+        '  ret = hdmi->ops.read32(hdmi->ops.context, window,\n'
+        '                         hdmi->base[window], offset, &observed);\n'
+        '  if (false && ret > 0)',
+    ),
+    'omit-hdmi-dvp-control-write': (
+        'ret = hdmi_write_verify(hdmi, BCM2711_HDMI_WINDOW_HD, HDMI_DVP_CTL, 0u);',
+        'ret = 0;',
+    ),
+    'omit-hdmi-clock-stop-bit': (
+        'clock_stop | HDMI_CLOCK_STOP_PIXEL);',
+        'clock_stop);',
+    ),
+    'ignore-hdmi-writeback-mismatch': (
+        'return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;',
+        'return ret < 0 ? ret : 0;',
     ),
 }
 for name, (old, new) in hdmi_core_mutations.items():
@@ -2074,8 +2090,10 @@ raspi4b_hdmi_mutations = {
         'if (!resource->present || false)',
     ),
     'allow-unlisted-hdmi-offset': (
-        '(offset != HDMI_CORE_REV && offset != HDMI_HOTPLUG))',
-        'false)',
+        'if (!hdmi_session_valid(session) || !allowed ||\n'
+        '      base != session->base[window] || value == NULL)',
+        'if (!hdmi_session_valid(session) ||\n'
+        '      base != session->base[window] || value == NULL)',
     ),
     'skip-hdmi-clock-enable': (
         'ret = firmware_clock_state_session_set(&session->clock_session, true);',
@@ -2094,6 +2112,10 @@ raspi4b_hdmi_mutations = {
         'ret = firmware_clock_state_session_recover_close(\n'
         '            &session->clock_session);',
         'ret = 0;',
+    ),
+    'skip-hdmi-core-reset': (
+        'reset_error = bcm2711_hdmi_reset(&session->controller);',
+        'reset_error = 0;',
     ),
 }
 for name, (old, new) in raspi4b_hdmi_mutations.items():

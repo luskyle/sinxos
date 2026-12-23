@@ -15,6 +15,8 @@
 
 #define HDMI_CORE_REV 0x000u
 #define HDMI_HOTPLUG  0x1a8u
+#define HDMI_DVP_CTL  0x000u
+#define HDMI_CLOCK_STOP 0x0bcu
 
 static bool hdmi_session_valid(const struct raspi4b_hdmi_s *session)
 {
@@ -30,9 +32,14 @@ static int hdmi_native_read32(void *context, unsigned int window,
   struct raspi4b_hdmi_s *session = context;
   uint32_t result;
 
-  if (!hdmi_session_valid(session) || window != BCM2711_HDMI_WINDOW_HDMI ||
-      base != session->base[window] || value == NULL ||
-      (offset != HDMI_CORE_REV && offset != HDMI_HOTPLUG))
+  bool allowed = window == BCM2711_HDMI_WINDOW_HDMI &&
+                 (offset == HDMI_CORE_REV || offset == HDMI_HOTPLUG);
+
+  allowed = allowed ||
+    (window == BCM2711_HDMI_WINDOW_HD && offset == HDMI_DVP_CTL) ||
+    (window == BCM2711_HDMI_WINDOW_DVP && offset == HDMI_CLOCK_STOP);
+  if (!hdmi_session_valid(session) || !allowed ||
+      base != session->base[window] || value == NULL)
     {
       return -EINVAL;
     }
@@ -45,9 +52,36 @@ static int hdmi_native_read32(void *context, unsigned int window,
   return 0;
 }
 
+static int hdmi_native_write32(void *context, unsigned int window,
+                               uintptr_t base, uint32_t offset,
+                               uint32_t value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  bool allowed = (window == BCM2711_HDMI_WINDOW_HD &&
+                  offset == HDMI_DVP_CTL) ||
+                 (window == BCM2711_HDMI_WINDOW_DVP &&
+                  offset == HDMI_CLOCK_STOP);
+
+  if (!hdmi_session_valid(session) || !allowed ||
+      base != session->base[window])
+    {
+      return -EINVAL;
+    }
+  putreg32(value, base + offset);
+  return 0;
+}
+
+static void hdmi_native_barrier(void *context)
+{
+  (void)context;
+  ARM64_DSB();
+}
+
 static const struct bcm2711_hdmi_ops_s g_hdmi_native_ops =
 {
   .read32 = hdmi_native_read32,
+  .write32 = hdmi_native_write32,
+  .barrier = hdmi_native_barrier,
   .context = NULL
 };
 
@@ -217,7 +251,8 @@ int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
     {
       return -EPERM;
     }
-  if (session->fault || session->clock_initialized ||
+  if (session->fault || session->controller.fault ||
+      session->clock_initialized ||
       session->clock_acquired)
     {
       return session->fault ? -EUCLEAN : -EBUSY;
@@ -243,6 +278,48 @@ int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
   return 0;
 }
 
+int raspi4b_hdmi_reset(struct raspi4b_hdmi_s *session)
+{
+  int reset_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->clock_initialized || session->clock_acquired)
+    {
+      return -EBUSY;
+    }
+
+  reset_error = hdmi_clock_open(session);
+  if (reset_error < 0)
+    {
+      cleanup = hdmi_clock_close(session);
+      return cleanup < 0 ? hdmi_fault(session, cleanup) : reset_error;
+    }
+  reset_error = bcm2711_hdmi_reset(&session->controller);
+  if (reset_error < 0)
+    {
+      return hdmi_fault(session, reset_error);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
 int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
 {
   int ret;
@@ -260,7 +337,15 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
       return session->clock_initialized || session->clock_acquired ?
              -EBUSY : 0;
     }
-  ret = hdmi_clock_close(session);
+  ret = 0;
+  if (session->controller.fault)
+    {
+      ret = bcm2711_hdmi_recover_close(&session->controller);
+    }
+  if (ret == 0)
+    {
+      ret = hdmi_clock_close(session);
+    }
   if (ret < 0)
     {
       return hdmi_fault(session, ret);
@@ -282,7 +367,7 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
     {
       return -EPERM;
     }
-  if (session->fault)
+  if (session->fault || session->controller.fault)
     {
       return -EUCLEAN;
     }

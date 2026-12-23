@@ -28,6 +28,9 @@ struct bcm2711_hdmi_ops_s
 {
   int (*read32)(void *context, unsigned int window, uintptr_t base,
                 uint32_t offset, uint32_t *value);
+  int (*write32)(void *context, unsigned int window, uintptr_t base,
+                 uint32_t offset, uint32_t value);
+  void (*barrier)(void *context);
   void *context;
 };
 
@@ -37,6 +40,9 @@ struct bcm2711_hdmi_status_s
   uint32_t hotplug;
   bool connected;
   bool observed;
+  bool reset_applied;
+  bool fault;
+  int last_error;
 };
 
 struct bcm2711_hdmi_s
@@ -47,7 +53,10 @@ struct bcm2711_hdmi_s
   size_t size[BCM2711_HDMI_WINDOW_COUNT];
   struct bcm2711_hdmi_status_s status;
   unsigned int port;
+  int last_error;
   bool ready;
+  bool reset_applied;
+  bool fault;
 };
 
 /* Bind caller-validated HDMI0/1 windows. No MMIO occurs here. */
@@ -60,5 +69,11 @@ int bcm2711_hdmi_initialize(
  * VC4_HDMI_HOTPLUG_CONNECTED bit is bit 0; other bits remain raw state. */
 int bcm2711_hdmi_observe(struct bcm2711_hdmi_s *hdmi,
                          struct bcm2711_hdmi_status_s *status);
+
+/* Perform the BCM2711-safe DVP stop sequence: clear HD HDMI_DVP_CTL and set
+ * DVP HDMI_CLOCK_STOP.PIXEL. Writes are verified by readback; failure latches
+ * FAULT and recover_close repeats only this idempotent reset sequence. */
+int bcm2711_hdmi_reset(struct bcm2711_hdmi_s *hdmi);
+int bcm2711_hdmi_recover_close(struct bcm2711_hdmi_s *hdmi);
 
 int bcm2711_hdmi_uninitialize(struct bcm2711_hdmi_s *hdmi);

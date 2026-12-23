@@ -11,6 +11,9 @@
 #define HDMI_CORE_REV 0x000u
 #define HDMI_HOTPLUG  0x1a8u
 #define HDMI_HOTPLUG_CONNECTED UINT32_C(1)
+#define HDMI_DVP_CTL 0x000u
+#define HDMI_CLOCK_STOP 0x0bcu
+#define HDMI_CLOCK_STOP_PIXEL (UINT32_C(1) << 1)
 
 static bool hdmi_linked(const struct bcm2711_hdmi_s *hdmi)
 {
@@ -41,6 +44,38 @@ static int hdmi_read(struct bcm2711_hdmi_s *hdmi, unsigned int window,
   return ret;
 }
 
+static int hdmi_write_verify(struct bcm2711_hdmi_s *hdmi,
+                             unsigned int window, uint32_t offset,
+                             uint32_t value)
+{
+  uint32_t actual;
+  int ret;
+
+  if (hdmi->ops.write32 == NULL || hdmi->ops.barrier == NULL)
+    {
+      return -ENOTSUP;
+    }
+  ret = hdmi->ops.write32(hdmi->ops.context, window,
+                          hdmi->base[window], offset, value);
+  if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  if (ret == 0)
+    {
+      hdmi->ops.barrier(hdmi->ops.context);
+      ret = hdmi_read(hdmi, window, offset, &actual);
+    }
+  return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;
+}
+
+static int hdmi_fault(struct bcm2711_hdmi_s *hdmi, int error)
+{
+  hdmi->fault = true;
+  hdmi->last_error = error;
+  return error;
+}
+
 int bcm2711_hdmi_initialize(
   struct bcm2711_hdmi_s *hdmi, const struct bcm2711_hdmi_ops_s *ops,
   unsigned int port, const uintptr_t *bases, const size_t *sizes)
@@ -48,7 +83,8 @@ int bcm2711_hdmi_initialize(
   struct bcm2711_hdmi_s local;
   unsigned int window;
 
-  if (hdmi == NULL || ops == NULL || ops->read32 == NULL || port >= 2u ||
+  if (hdmi == NULL || ops == NULL || ops->read32 == NULL ||
+      (ops->write32 == NULL) != (ops->barrier == NULL) || port >= 2u ||
       bases == NULL || sizes == NULL)
     {
       return -EINVAL;
@@ -86,6 +122,10 @@ int bcm2711_hdmi_observe(struct bcm2711_hdmi_s *hdmi,
     {
       return -EINVAL;
     }
+  if (hdmi->fault)
+    {
+      return -EUCLEAN;
+    }
   if (hdmi->size[BCM2711_HDMI_WINDOW_HDMI] <= HDMI_HOTPLUG + 4u)
     {
       return -EINVAL;
@@ -104,8 +144,85 @@ int bcm2711_hdmi_observe(struct bcm2711_hdmi_s *hdmi,
     }
   local.connected = (local.hotplug & HDMI_HOTPLUG_CONNECTED) != 0u;
   local.observed = true;
+  local.reset_applied = hdmi->reset_applied;
+  local.fault = hdmi->fault;
+  local.last_error = hdmi->last_error;
   hdmi->status = local;
   *status = local;
+  return 0;
+}
+
+static int hdmi_stop_sequence(struct bcm2711_hdmi_s *hdmi)
+{
+  uint32_t clock_stop;
+  int ret;
+
+  ret = hdmi_write_verify(hdmi, BCM2711_HDMI_WINDOW_HD, HDMI_DVP_CTL, 0u);
+  if (ret == 0)
+    {
+      ret = hdmi_read(hdmi, BCM2711_HDMI_WINDOW_DVP,
+                      HDMI_CLOCK_STOP, &clock_stop);
+    }
+  if (ret == 0)
+    {
+      ret = hdmi_write_verify(hdmi, BCM2711_HDMI_WINDOW_DVP,
+                              HDMI_CLOCK_STOP,
+                              clock_stop | HDMI_CLOCK_STOP_PIXEL);
+    }
+  return ret;
+}
+
+int bcm2711_hdmi_reset(struct bcm2711_hdmi_s *hdmi)
+{
+  int ret;
+
+  if (!hdmi_linked(hdmi))
+    {
+      return -ENODEV;
+    }
+  if (hdmi->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (hdmi->ops.write32 == NULL || hdmi->ops.barrier == NULL)
+    {
+      return -ENOTSUP;
+    }
+  if (hdmi->size[BCM2711_HDMI_WINDOW_HD] < HDMI_DVP_CTL + 4u ||
+      hdmi->size[BCM2711_HDMI_WINDOW_DVP] <= HDMI_CLOCK_STOP + 4u)
+    {
+      return -EINVAL;
+    }
+  ret = hdmi_stop_sequence(hdmi);
+  if (ret < 0)
+    {
+      return hdmi_fault(hdmi, ret);
+    }
+  hdmi->reset_applied = true;
+  hdmi->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hdmi_recover_close(struct bcm2711_hdmi_s *hdmi)
+{
+  int ret;
+
+  if (!hdmi_linked(hdmi))
+    {
+      return -ENODEV;
+    }
+  if (!hdmi->fault)
+    {
+      return 0;
+    }
+  ret = hdmi_stop_sequence(hdmi);
+  if (ret < 0)
+    {
+      return hdmi_fault(hdmi, ret);
+    }
+  hdmi->reset_applied = true;
+  hdmi->fault = false;
+  hdmi->last_error = 0;
   return 0;
 }
 
@@ -114,6 +231,10 @@ int bcm2711_hdmi_uninitialize(struct bcm2711_hdmi_s *hdmi)
   if (!hdmi_linked(hdmi))
     {
       return -ENODEV;
+    }
+  if (hdmi->fault)
+    {
+      return -EUCLEAN;
     }
   memset(hdmi, 0, sizeof(*hdmi));
   return 0;

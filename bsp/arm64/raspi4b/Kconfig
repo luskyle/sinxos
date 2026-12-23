@@ -281,7 +281,8 @@ config RASPI4B_HDMI_OBSERVE
 	  Bind an active HDMI0/1 resource to the read-only HDMI core. Each explicit
 	  observation acquires and enables firmware HSM clock13, requires a nonzero
 	  rate before MMIO, reads revision/HPD and restores the original clock state.
-	  Failures retain clock ownership for recover_close. No reset, clock14,
+	  The same clock ownership guards safe DVP stop/reset writes. Failures
+	  retain clock ownership for recover_close. No clock14, external reset,
 	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
 
 config RASPI4B_HVS
