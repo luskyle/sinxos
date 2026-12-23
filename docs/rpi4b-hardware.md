@@ -1,6 +1,8 @@
 # 树莓派 4B 硬件支持
 
 驱动集成顺序和当前状态见[驱动集成清单](rpi4b-driver-checklist.md)。
+接板时的命令、外部测量和失败恢复步骤见
+[真机验收矩阵](rpi4b-hardware-acceptance-matrix.md)。
 
 ## 目标范围与验证依据
 
