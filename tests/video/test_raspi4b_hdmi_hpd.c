@@ -144,11 +144,13 @@ static void normal(void)
   assert(g_observe_calls == 0u);
   assert(g_parent_acquire == 1u && g_parent_disarm == 1u);
   assert(g_parent_arm == 1u && g_parent_release == 0u);
-  assert(raspi4b_hdmi_hpd_irq(&owner, BCM2711_HDMI_HPD_EVENT_CONNECTED) == 0);
   g_hotplug = 5u;
   g_connected = true;
-  assert(raspi4b_hdmi_hpd_service(&owner, &connected, &hotplug) == 0);
+  assert(raspi4b_hdmi_hpd_observe(&owner, &connected, &hotplug) == 0);
   assert(connected && hotplug == 5u && g_observe_calls == 1u);
+  assert(raspi4b_hdmi_hpd_irq(&owner, BCM2711_HDMI_HPD_EVENT_CONNECTED) == 0);
+  assert(raspi4b_hdmi_hpd_service(&owner, &connected, &hotplug) == 0);
+  assert(connected && hotplug == 5u && g_observe_calls == 2u);
   assert(raspi4b_hdmi_hpd_stop(&owner) == 0);
   assert(g_parent_disarm == 2u && g_parent_release == 1u);
   assert(raspi4b_hdmi_hpd_close(&owner) == 0);

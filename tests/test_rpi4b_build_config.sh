@@ -1867,6 +1867,20 @@ if ! grep -Fxq 'CONFIG_RASPI4B_HDMI_PIPELINE=y' "${hdmi_pipeline_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --hdmi-display \
+  >"${TMP_DIR}/hdmi-display.log" 2>&1
+hdmi_display_config="${TEST_ROOT}/_build/raspi4b-cli-hdmi-display/sinxos.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY=y' "${hdmi_display_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_HDMI_HPD=y' "${hdmi_display_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_HDMI_L2=y' "${hdmi_display_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_HDMI_PIPELINE=y' "${hdmi_display_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --hdmi-display \
+     >"${TMP_DIR}/hdmi-display-qemu.log" 2>&1; then
+  printf 'HDMI display configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --hdmi-audio \
   >"${TMP_DIR}/hdmi-audio.log" 2>&1
 hdmi_audio_config="${TEST_ROOT}/_build/raspi4b-cli-hdmi-audio/sinxos.config"

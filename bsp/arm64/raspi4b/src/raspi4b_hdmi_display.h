@@ -1,0 +1,62 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_hdmi_display.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "drivers/video/bcm2835_framebuffer_surface.h"
+#include "drivers/video/raspberrypi_edid.h"
+
+#include "raspi4b_hdmi_hpd.h"
+#include "raspi4b_hdmi_pipeline.h"
+
+struct raspi4b_hdmi_display_config_s
+{
+  struct raspi4b_hdmi_pipeline_config_s pipeline;
+};
+
+struct raspi4b_hdmi_display_s
+{
+  struct raspi4b_hdmi_display_s *identity;
+  struct raspi4b_hdmi_pipeline_s pipeline;
+  struct raspi4b_hdmi_l2_controller_s l2_controller;
+  struct raspi4b_hdmi_l2_s l2;
+  struct raspi4b_hdmi_hpd_s hpd;
+  struct raspberrypi_edid_s edid;
+  int last_error;
+  bool ready;
+  bool hotplug_started;
+  bool edid_valid;
+  bool connected;
+  bool video_started;
+  bool fault;
+};
+
+/* Bind HDMI pipeline and HPD resources without touching hardware. */
+int raspi4b_hdmi_display_initialize(
+  struct raspi4b_hdmi_display_s *display,
+  const struct raspi4b_hdmi_display_config_s *config);
+
+/* Start HPD and observe the current state, without consuming pending HPD
+ * edges. If connected, read EDID and start the validated pipeline. A
+ * disconnected result leaves video off and returns success with
+ * *connected=false. */
+int raspi4b_hdmi_display_start(
+  struct raspi4b_hdmi_display_s *display,
+  struct bcm2835_framebuffer_surface_s *surface,
+  bool *connected);
+
+/* Consume one HPD event after start. A removed or disconnected edge stops
+ * video; a connected edge invalidates the previous EDID and keeps video off
+ * until the caller calls start again. */
+int raspi4b_hdmi_display_service(
+  struct raspi4b_hdmi_display_s *display,
+  bool *connected, bool *reconnect_required);
+
+int raspi4b_hdmi_display_stop(
+  struct raspi4b_hdmi_display_s *display);
+int raspi4b_hdmi_display_recover_close(
+  struct raspi4b_hdmi_display_s *display);
+int raspi4b_hdmi_display_close(
+  struct raspi4b_hdmi_display_s *display);

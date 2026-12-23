@@ -63,6 +63,11 @@ int raspi4b_hdmi_pipeline_start_edid(
   const struct bcm2711_hvs_framebuffer_s *framebuffer,
   struct raspberrypi_edid_s *edid);
 
+int raspi4b_hdmi_pipeline_start_edid_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  struct raspberrypi_edid_s *edid);
+
 /* Stop scheduler, PV, PHY, timing, HVS and finally restore HDMI clocks. */
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline);
 int raspi4b_hdmi_pipeline_recover_close(

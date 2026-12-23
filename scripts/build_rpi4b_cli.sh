@@ -90,6 +90,7 @@ usage() {
   printf 'Use --hdmi-timing to link the BCM2711 HDMI VC5 timing planner without boot access.\n'
   printf 'Use --hdmi-phy to link the BCM2711 HDMI PHY planner without boot access.\n'
   printf 'Use --hdmi-pipeline to link the explicit HVS/PV/HDMI output composition without boot access.\n'
+  printf 'Use --hdmi-display to compose HDMI HPD, EDID and display pipeline lifecycle without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -187,6 +188,7 @@ HDMI_L2=0
 HDMI_HPD=0
 HDMI_TIMING=0
 HDMI_PIPELINE=0
+HDMI_DISPLAY=0
 HDMI_AUDIO=0
 HDMI_CEC=0
 HDMI_PHY=0
@@ -361,6 +363,7 @@ while [[ $# -gt 0 ]]; do
     --hdmi-timing) HDMI_TIMING=1; shift ;;
     --hdmi-phy) HDMI_PHY=1; shift ;;
     --hdmi-pipeline) HDMI_PIPELINE=1; shift ;;
+    --hdmi-display) HDMI_PIPELINE=1; HDMI_DISPLAY=1; shift ;;
     --hdmi-audio) HDMI_AUDIO=1; shift ;;
     --hdmi-cec) HDMI_CEC=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
@@ -1125,7 +1128,9 @@ if [[ "${HDMI_CEC}" -eq 1 ]]; then
                  "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"
+  if [[ "${HDMI_DISPLAY}" -eq 0 ]]; then
+    BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"
+  fi
   CONFIG_LINES+=("CONFIG_RASPI4B_HVS=y"
                  "CONFIG_RASPI4B_PIXELVALVE=y"
                  "CONFIG_RASPI4B_HDMI_PIPELINE=y"
@@ -1152,6 +1157,14 @@ if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
                  "CONFIG_RASPI4B_HDMI_OBSERVE=y"
                  "CONFIG_RASPI4B_HDMI_CLOCKS=y"
                  "CONFIG_BCM2835_FRAMEBUFFER=y")
+fi
+if [[ "${HDMI_DISPLAY}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-display"
+  CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_HPD=y"
+                 "CONFIG_BCM2711_HDMI_HPD=y"
+                 "CONFIG_RASPI4B_HDMI_DISPLAY=y"
+                 "CONFIG_RASPI4B_HDMI_L2=y"
+                 "CONFIG_BCM2711_HDMI_L2=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

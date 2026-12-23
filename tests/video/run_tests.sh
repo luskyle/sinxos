@@ -40,6 +40,7 @@ raspi4b_hdmi_cec_dev_binary="$(mktemp)"
 raspi4b_hdmi_cec_board_dev_binary="$(mktemp)"
 raspi4b_hdmi_cec_service_binary="$(mktemp)"
 raspi4b_hdmi_cec_shell_binary="$(mktemp)"
+raspi4b_hdmi_display_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -104,6 +105,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_cec_board_dev_binary}" \
   "${raspi4b_hdmi_cec_service_binary}" \
   "${raspi4b_hdmi_cec_shell_binary}" \
+  "${raspi4b_hdmi_display_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -632,6 +634,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${raspi4b_hdmi_cec_shell_binary}"
 "${raspi4b_hdmi_cec_service_binary}"
 "${raspi4b_hdmi_cec_shell_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_display.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_display.c" \
+  -o "${raspi4b_hdmi_display_binary}"
+"${raspi4b_hdmi_display_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
@@ -3032,12 +3043,22 @@ hdmi_hpd_mutations = {
         '  consume = (events == 0u ? hpd->pending : events) & hpd->pending;',
     ),
     'consume-hpd-before-observe': (
+        '  consume = (events == 0u ? hpd->pending : events) & hpd->pending;\n'
+        '  if (consume == 0u)\n'
+        '    {\n'
+        '      return -ENOENT;\n'
+        '    }\n'
         '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
         '  if (ret < 0)\n'
         '    {\n'
         '      hpd_fault(hpd, ret);\n'
         '      return ret;\n'
         '    }',
+        '  consume = (events == 0u ? hpd->pending : events) & hpd->pending;\n'
+        '  if (consume == 0u)\n'
+        '    {\n'
+        '      return -ENOENT;\n'
+        '    }\n'
         '  hpd->pending &= ~consume;\n'
         '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
         '  if (ret < 0)\n'
@@ -3047,16 +3068,44 @@ hdmi_hpd_mutations = {
         '    }',
     ),
     'publish-all-ones-hpd': (
-        'if (local_hotplug == UINT32_MAX)\n'
+        '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      hpd_fault(hpd, ret);\n'
+        '      return ret;\n'
+        '    }\n'
+        '  if (local_hotplug == UINT32_MAX)\n'
         '    {\n'
         '      hpd_fault(hpd, -EUCLEAN);\n'
         '      return -EUCLEAN;\n'
-        '    }',
-        'if (false)\n'
+        '    }\n'
+        '  hpd->pending &= ~consume;\n'
+        '  hpd->hotplug = local_hotplug;\n'
+        '  hpd->connected = local_connected;\n'
+        '  hpd->status_valid = true;\n'
+        '  hpd->last_error = 0;\n'
+        '  *connected = local_connected;\n'
+        '  *hotplug = local_hotplug;\n'
+        '  return 0;',
+        '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      hpd_fault(hpd, ret);\n'
+        '      return ret;\n'
+        '    }\n'
+        '  if (false)\n'
         '    {\n'
         '      hpd_fault(hpd, -EUCLEAN);\n'
         '      return -EUCLEAN;\n'
-        '    }',
+        '    }\n'
+        '  hpd->pending &= ~consume;\n'
+        '  hpd->hotplug = local_hotplug;\n'
+        '  hpd->connected = local_connected;\n'
+        '  hpd->status_valid = true;\n'
+        '  hpd->last_error = 0;\n'
+        '  *connected = local_connected;\n'
+        '  *hotplug = local_hotplug;\n'
+        '  return 0;',
     ),
     'clear-hpd-pending-on-recovery-before-clock': (
         'hpd->pending = 0u;\n'
@@ -4815,6 +4864,77 @@ for name, (old, new) in hdmi_cec_shell_mutations.items():
 print(
     f'HDMI CEC shell reverse controls rejected: '
     f'{len(hdmi_cec_shell_mutations)}'
+)
+
+hdmi_display_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_display.c'
+).read_text()
+hdmi_display_mutations = {
+    'skip-hdmi-display-stop-before-hpd': (
+        '  /* HPD observation takes clock13 for its own read. Stop the video pipeline\n'
+        '   * first so the two firmware clock sessions cannot overlap, and so a\n'
+        '   * physical unplug is removed from scanout before the next observation. */\n'
+        '  if (display->video_started)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);',
+        '  /* HPD observation takes clock13 for its own read. Stop the video pipeline\n'
+        '   * first so the two firmware clock sessions cannot overlap, and so a\n'
+        '   * physical unplug is removed from scanout before the next observation. */\n'
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_stop(&display->pipeline);',
+    ),
+    'skip-hdmi-display-hpd-stop-cleanup': (
+        '      int cleanup = raspi4b_hdmi_hpd_stop(&display->hpd);',
+        '      int cleanup = 0;',
+    ),
+    'skip-hdmi-display-l2-stop': (
+        '  if (display->l2.identity != NULL && display->l2.session.active)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_l2_stop(&display->l2);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }',
+        '  if (display->l2.identity != NULL && display->l2.session.active)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }',
+    ),
+}
+for name, (old, new) in hdmi_display_mutations.items():
+    if hdmi_display_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI display mutation anchor: {name}')
+    mutated = out / f'hdmi-display-{name}.c'
+    binary = out / f'hdmi-display-{name}'
+    mutated.write_text(hdmi_display_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'), '-I', str(root / 'drivers/video'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_display.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI display mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI display mutation was not rejected: {name}')
+print(
+    f'HDMI display reverse controls rejected: '
+    f'{len(hdmi_display_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

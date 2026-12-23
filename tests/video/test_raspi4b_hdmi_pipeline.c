@@ -830,6 +830,29 @@ static void test_edid_start(void)
   assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
 }
 
+static void test_edid_surface_start(void)
+{
+  struct raspi4b_hdmi_pipeline_s pipeline;
+  struct raspberrypi_edid_s edid;
+  struct bcm2835_framebuffer_surface_s surface = {0};
+
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  surface.active = true;
+  surface.bus_address = UINT32_C(0x200000);
+  surface.width = 640u;
+  surface.height = 480u;
+  surface.pitch_bytes = 2560u;
+  surface.pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  surface.alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  assert(raspi4b_hdmi_pipeline_start_edid_surface(
+    &pipeline, NULL, &edid) == -EINVAL);
+  assert(raspi4b_hdmi_pipeline_start_edid_surface(
+    &pipeline, &surface, &edid) == 0);
+  assert(raspi4b_hdmi_pipeline_stop(&pipeline) == 0);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+}
+
 static void test_interrupt_and_close(void)
 {
   struct raspi4b_hdmi_pipeline_s pipeline;
@@ -855,6 +878,7 @@ int main(void)
   test_stop_failure_recovery();
   test_surface_and_validation();
   test_edid_start();
+  test_edid_surface_start();
   test_interrupt_and_close();
   puts("Pi 4B HVS/PV/HDMI pipeline tests passed.");
   return 0;

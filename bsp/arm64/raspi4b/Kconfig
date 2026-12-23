@@ -641,6 +641,21 @@ config RASPI4B_HDMI_PIPELINE
 	  timing are available through the dedicated DDC APIs. No audio, KMS or
 	  boot policy is supplied.
 
+config RASPI4B_HDMI_DISPLAY
+	bool "Compose Pi 4B HDMI HPD, EDID and display pipeline lifecycle"
+	depends on RASPI4B_HDMI_PIPELINE && RASPI4B_HDMI_HPD
+	depends on RASPI4B_HDMI_L2 && BCM2835_FRAMEBUFFER_SURFACE
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Compose the explicit HDMI0/1 HPD owner, shared L2 session, EDID read
+	  and HVS/PixelValve/HDMI pipeline. Start observes the current hotplug
+	  state and starts video only when a display is connected. A later
+	  connected edge stops video and requires explicit renegotiation; a
+	  removed edge stops video and leaves HPD active. No boot call, KMS,
+	  page flip or OS display node is supplied.
+
 config RASPI4B_DSI_PANEL_BACKLIGHT
 	bool "Bind Pi 4B DSI pwm-backlight to an explicit PWM session"
 	depends on RASPI4B_DSI_PANEL_RESOURCES && RASPI4B_PWM_SESSION

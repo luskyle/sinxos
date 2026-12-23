@@ -284,6 +284,46 @@ int raspi4b_hdmi_pipeline_start_edid(
   return ret;
 }
 
+int raspi4b_hdmi_pipeline_start_edid_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  struct raspberrypi_edid_s *edid)
+{
+  struct bcm2711_hdmi_timing_s timing;
+  uint32_t pixel_hz;
+  int ret;
+
+  if (!pipeline_valid(pipeline) || surface == NULL || edid == NULL)
+    {
+      return !pipeline_valid(pipeline) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline_component_fault(pipeline))
+    {
+      return -EUCLEAN;
+    }
+  if (pipeline->hvs_started || pipeline->clocks_started ||
+      pipeline->timing_applied || pipeline->phy_applied ||
+      pipeline->scheduler_started || pipeline->pixelvalve_started)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hdmi_read_edid(&pipeline->hdmi, edid);
+  if (ret == 0)
+    {
+      ret = raspberrypi_edid_preferred_timing(edid, &pixel_hz, &timing);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_pipeline_start_surface(pipeline, surface, &timing,
+                                                pixel_hz);
+    }
+  return ret;
+}
+
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline)
 {
   int ret;

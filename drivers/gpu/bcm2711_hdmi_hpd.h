@@ -47,6 +47,11 @@ int bcm2711_hdmi_hpd_irq(struct bcm2711_hdmi_hpd_s *hpd,
                          uint32_t events);
 int bcm2711_hdmi_hpd_peek(const struct bcm2711_hdmi_hpd_s *hpd);
 
+/* Observe the current HDMI hotplug state without consuming a pending edge.
+ * This is used for initial display discovery and does not alter pending. */
+int bcm2711_hdmi_hpd_observe(struct bcm2711_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug);
+
 /* Thread-context service: consume latched HPD edges, perform one complete
  * observation, and publish the result only on success. Observation failure
  * restores pending and keeps the previous published status. */

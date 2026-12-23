@@ -61,6 +61,45 @@ int bcm2711_hdmi_hpd_peek(const struct bcm2711_hdmi_hpd_s *hpd)
   return hpd_valid(hpd) ? (int)hpd->pending : -ENODEV;
 }
 
+int bcm2711_hdmi_hpd_observe(struct bcm2711_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug)
+{
+  uint32_t local_hotplug;
+  bool local_connected;
+  int ret;
+
+  if (!hpd_valid(hpd) || connected == NULL || hotplug == NULL)
+    {
+      return !hpd_valid(hpd) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (hpd->fault)
+    {
+      return -EUCLEAN;
+    }
+  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);
+  if (ret < 0)
+    {
+      hpd_fault(hpd, ret);
+      return ret;
+    }
+  if (local_hotplug == UINT32_MAX)
+    {
+      hpd_fault(hpd, -EUCLEAN);
+      return -EUCLEAN;
+    }
+  hpd->hotplug = local_hotplug;
+  hpd->connected = local_connected;
+  hpd->status_valid = true;
+  hpd->last_error = 0;
+  *connected = local_connected;
+  *hotplug = local_hotplug;
+  return 0;
+}
+
 static int hpd_service(struct bcm2711_hdmi_hpd_s *hpd, uint32_t events,
                        bool *connected, uint32_t *hotplug)
 {

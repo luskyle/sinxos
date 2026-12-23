@@ -30,6 +30,9 @@ int raspi4b_hdmi_hpd_initialize(struct raspi4b_hdmi_hpd_s *hpd,
 int raspi4b_hdmi_hpd_start(struct raspi4b_hdmi_hpd_s *hpd);
 /* Called from ISR context with the connected/removed event bits. */
 int raspi4b_hdmi_hpd_irq(struct raspi4b_hdmi_hpd_s *hpd, uint32_t events);
+/* Observe the current hotplug state without consuming an HPD event. */
+int raspi4b_hdmi_hpd_observe(struct raspi4b_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug);
 /* Thread-context service: observe HDMI while clock13 is exclusively held. */
 int raspi4b_hdmi_hpd_service(struct raspi4b_hdmi_hpd_s *hpd,
                              bool *connected, uint32_t *hotplug);

@@ -159,6 +159,36 @@ int raspi4b_hdmi_hpd_irq(struct raspi4b_hdmi_hpd_s *hpd, uint32_t events)
   return ret;
 }
 
+int raspi4b_hdmi_hpd_observe(struct raspi4b_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug)
+{
+  int ret;
+
+  if (!hpd_valid(hpd) || connected == NULL || hotplug == NULL)
+    {
+      return !hpd_valid(hpd) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!hpd->started)
+    {
+      return -EBUSY;
+    }
+  ret = bcm2711_hdmi_hpd_observe(&hpd->hpd, connected, hotplug);
+  if (ret < 0)
+    {
+      hpd->fault = true;
+      hpd->last_error = ret;
+    }
+  else
+    {
+      hpd->last_error = 0;
+    }
+  return ret;
+}
+
 int raspi4b_hdmi_hpd_service(struct raspi4b_hdmi_hpd_s *hpd,
                              bool *connected, uint32_t *hotplug)
 {

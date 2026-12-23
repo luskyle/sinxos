@@ -62,6 +62,11 @@ static void normal(void)
   assert(bcm2711_hdmi_hpd_irq(&hpd, BCM2711_HDMI_HPD_EVENT_CONNECTED) == 0);
   assert(bcm2711_hdmi_hpd_peek(&hpd) == BCM2711_HDMI_HPD_EVENT_CONNECTED);
   assert(bcm2711_hdmi_hpd_uninitialize(&hpd) == -EBUSY);
+  g_hotplug = 1u;
+  g_connected = true;
+  assert(bcm2711_hdmi_hpd_observe(&hpd, &connected, &hotplug) == 0);
+  assert(connected && hotplug == 1u && hpd.status_valid &&
+         bcm2711_hdmi_hpd_peek(&hpd) == BCM2711_HDMI_HPD_EVENT_CONNECTED);
   g_interrupt = true;
   assert(bcm2711_hdmi_hpd_service(&hpd, &connected, &hotplug) == -EPERM);
   g_interrupt = false;

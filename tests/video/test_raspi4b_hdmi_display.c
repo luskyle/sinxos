@@ -1,0 +1,399 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "sinxos/arch/irq.h"
+#include "raspi4b_hdmi_display.h"
+
+static bool g_interrupt;
+static unsigned int g_pipeline_init;
+static unsigned int g_pipeline_start_edid;
+static unsigned int g_pipeline_stop;
+static unsigned int g_pipeline_close;
+static unsigned int g_pipeline_recover;
+static unsigned int g_hpd_init;
+static unsigned int g_hpd_start;
+static unsigned int g_hpd_observe;
+static unsigned int g_hpd_service;
+static unsigned int g_hpd_stop;
+static unsigned int g_hpd_close;
+static unsigned int g_hpd_recover;
+static unsigned int g_l2_controller_init;
+static unsigned int g_l2_init;
+static unsigned int g_l2_start;
+static unsigned int g_l2_stop;
+static unsigned int g_l2_close;
+static unsigned int g_l2_controller_close;
+static int g_pipeline_start_result;
+static int g_pipeline_stop_result;
+static int g_hpd_observe_result;
+static int g_hpd_service_result;
+static int g_l2_start_result;
+static int g_hpd_start_result;
+static int g_hpd_stop_result;
+static bool g_connected;
+static unsigned int g_peek;
+static unsigned int g_hpd_pending;
+static int g_service_connected;
+
+bool up_interrupt_context(void) { return g_interrupt; }
+
+const void *fdt_get(void) { return (const void *)1; }
+unsigned int fdt_get_size(void) { return 1u; }
+
+int raspi4b_hdmi_resources_parse(const void *fdt, unsigned int size,
+                                 struct raspi4b_hdmi_resources_s *resources)
+{
+  (void)fdt; (void)size;
+  memset(resources, 0, sizeof(*resources));
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_initialize(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct raspi4b_hdmi_pipeline_config_s *config)
+{
+  (void)config;
+  g_pipeline_init++;
+  memset(pipeline, 0, sizeof(*pipeline));
+  pipeline->identity = pipeline;
+  pipeline->ready = true;
+  pipeline->hdmi.identity = &pipeline->hdmi;
+  pipeline->hdmi.ready = true;
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_start_edid_surface(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  struct bcm2835_framebuffer_surface_s *surface,
+  struct raspberrypi_edid_s *edid)
+{
+  (void)surface;
+  (void)edid;
+  assert(pipeline != NULL);
+  g_pipeline_start_edid++;
+  return g_pipeline_start_result;
+}
+
+int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_stop++;
+  return g_pipeline_stop_result;
+}
+
+int raspi4b_hdmi_pipeline_recover_close(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_recover++;
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_close(struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  (void)pipeline;
+  g_pipeline_close++;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_controller_initialize(
+  struct raspi4b_hdmi_l2_controller_s *controller,
+  const struct raspi4b_hdmi_resources_s *resources)
+{
+  (void)resources;
+  g_l2_controller_init++;
+  controller->identity = controller;
+  controller->ready = true;
+  controller->controller.identity = &controller->controller;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_initialize(struct raspi4b_hdmi_l2_s *session,
+                               struct raspi4b_hdmi_l2_controller_s *controller,
+                               unsigned int port)
+{
+  (void)controller; (void)port;
+  g_l2_init++;
+  session->identity = session;
+  session->ready = true;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_start(struct raspi4b_hdmi_l2_s *session)
+{
+  g_l2_start++;
+  if (g_l2_start_result == 0)
+    {
+      session->session.active = true;
+    }
+  return g_l2_start_result;
+}
+
+int raspi4b_hdmi_l2_stop(struct raspi4b_hdmi_l2_s *session)
+{
+  g_l2_stop++;
+  session->session.active = false;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_recover_close(struct raspi4b_hdmi_l2_s *session)
+{
+  session->session.active = false;
+  session->fault = false;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_close(struct raspi4b_hdmi_l2_s *session)
+{
+  (void)session; g_l2_close++; return 0;
+}
+
+int raspi4b_hdmi_l2_controller_close(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller; g_l2_controller_close++; return 0;
+}
+
+int raspi4b_hdmi_hpd_initialize(struct raspi4b_hdmi_hpd_s *hpd,
+                                struct raspi4b_hdmi_s *hdmi,
+                                struct raspi4b_hdmi_l2_s *l2)
+{
+  (void)hdmi; (void)l2;
+  g_hpd_init++;
+  hpd->identity = hpd;
+  hpd->ready = true;
+  hpd->hpd.identity = &hpd->hpd;
+  hpd->hpd.ready = true;
+  return 0;
+}
+
+int raspi4b_hdmi_hpd_start(struct raspi4b_hdmi_hpd_s *hpd)
+{
+  (void)hpd; g_hpd_start++; return g_hpd_start_result;
+}
+
+int raspi4b_hdmi_hpd_observe(struct raspi4b_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug)
+{
+  (void)hpd;
+  g_hpd_observe++;
+  if (g_hpd_observe_result < 0)
+    {
+      return g_hpd_observe_result;
+    }
+  *connected = g_connected;
+  *hotplug = 1u;
+  return 0;
+}
+
+int raspi4b_hdmi_hpd_service(struct raspi4b_hdmi_hpd_s *hpd,
+                             bool *connected, uint32_t *hotplug)
+{
+  (void)hpd;
+  g_hpd_service++;
+  if (g_hpd_service_result < 0)
+    {
+      return g_hpd_service_result;
+    }
+  *connected = (bool)g_service_connected;
+  *hotplug = 2u;
+  return 0;
+}
+
+int bcm2711_hdmi_hpd_peek(const struct bcm2711_hdmi_hpd_s *hpd)
+{
+  (void)hpd;
+  return (int)g_peek;
+}
+
+int raspi4b_hdmi_hpd_stop(struct raspi4b_hdmi_hpd_s *hpd)
+{
+  (void)hpd; g_hpd_stop++; return g_hpd_stop_result;
+}
+
+int raspi4b_hdmi_hpd_recover_close(struct raspi4b_hdmi_hpd_s *hpd)
+{
+  (void)hpd; g_hpd_recover++; return 0;
+}
+
+int raspi4b_hdmi_hpd_close(struct raspi4b_hdmi_hpd_s *hpd)
+{
+  (void)hpd; g_hpd_close++; return 0;
+}
+
+int raspberrypi_edid_preferred_timing(
+  const struct raspberrypi_edid_s *edid, uint32_t *pixel_hz,
+  struct bcm2711_hdmi_timing_s *timing)
+{
+  (void)edid; (void)pixel_hz; (void)timing; return 0;
+}
+
+static void reset(void)
+{
+  g_interrupt = false;
+  g_pipeline_init = g_pipeline_start_edid = g_pipeline_stop = 0u;
+  g_pipeline_close = g_pipeline_recover = 0u;
+  g_hpd_init = g_hpd_start = g_hpd_observe = g_hpd_service = 0u;
+  g_hpd_stop = g_hpd_close = g_hpd_recover = 0u;
+  g_l2_controller_init = g_l2_init = g_l2_start = g_l2_stop = 0u;
+  g_l2_close = g_l2_controller_close = 0u;
+  g_pipeline_start_result = 0;
+  g_pipeline_stop_result = 0;
+  g_hpd_observe_result = 0;
+  g_hpd_service_result = 0;
+  g_l2_start_result = 0;
+  g_hpd_start_result = 0;
+  g_hpd_stop_result = 0;
+  g_connected = false;
+  g_peek = 0u;
+  g_hpd_pending = 0u;
+  g_service_connected = 0;
+}
+
+static struct raspi4b_hdmi_display_config_s make_config(void)
+{
+  struct raspi4b_hdmi_display_config_s config;
+
+  memset(&config, 0, sizeof(config));
+  config.pipeline.port = 0u;
+  config.pipeline.hvs_channel = 0u;
+  config.pipeline.dlist_dword = 0u;
+  return config;
+}
+
+static void test_lifecycle(void)
+{
+  struct raspi4b_hdmi_display_s display;
+  struct raspi4b_hdmi_display_config_s config;
+  struct bcm2835_framebuffer_surface_s surface;
+  bool connected;
+  bool reconnect;
+
+  memset(&display, 0, sizeof(display));
+  memset(&surface, 0, sizeof(surface));
+  reset();
+  config = make_config();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  assert(g_pipeline_init == 1u && g_l2_controller_init == 1u &&
+         g_l2_init == 1u && g_hpd_init == 1u);
+  assert(g_hpd_start == 0u && g_l2_start == 0u && g_hpd_observe == 0u);
+  g_connected = true;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == 0);
+  assert(connected && g_l2_start == 1u && g_hpd_start == 1u &&
+         g_hpd_observe == 1u && g_pipeline_start_edid == 1u);
+  g_service_connected = 0;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
+  assert(!connected && !reconnect && g_pipeline_stop == 1u);
+  g_service_connected = 1;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
+  assert(connected && reconnect && g_pipeline_start_edid == 1u);
+  g_peek = 0u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) ==
+         -ENOENT);
+  assert(raspi4b_hdmi_display_stop(&display) == 0);
+  assert(g_hpd_stop == 1u && g_l2_stop == 1u);
+  assert(!display.l2.session.active);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+  assert(g_hpd_close == 1u && g_l2_close == 1u &&
+         g_l2_controller_close == 1u && g_pipeline_close == 1u);
+}
+
+static void test_failures(void)
+{
+  struct raspi4b_hdmi_display_s display;
+  struct raspi4b_hdmi_display_config_s config;
+  struct bcm2835_framebuffer_surface_s surface;
+  bool connected;
+  bool reconnect;
+
+  memset(&display, 0, sizeof(display));
+  memset(&surface, 0, sizeof(surface));
+  reset();
+  config = make_config();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_l2_start_result = -EIO;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == -EIO);
+  assert(display.fault);
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_hpd_start_result = -EIO;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == -EIO);
+  assert(g_l2_stop == 1u);
+  g_hpd_start_result = 0;
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_hpd_observe_result = -EIO;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == -EIO);
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_connected = true;
+  g_pipeline_start_result = -EIO;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == -EIO);
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_connected = true;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == 0);
+  g_pipeline_stop_result = -EIO;
+  g_service_connected = 0;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) ==
+         -EIO);
+  assert(display.fault);
+  g_pipeline_stop_result = 0;
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_hpd_observe_result = -EIO;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == -EIO);
+  assert(g_hpd_stop == 1u && g_l2_stop == 1u);
+  assert(!display.l2.session.active);
+  g_hpd_observe_result = 0;
+  assert(raspi4b_hdmi_display_recover_close(&display) == 0);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+
+  memset(&display, 0, sizeof(display));
+  reset();
+  assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
+  g_connected = true;
+  assert(raspi4b_hdmi_display_start(&display, &surface, &connected) == 0);
+  g_service_connected = 1;
+  g_peek = 1u;
+  assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
+  assert(g_pipeline_start_edid == 1u);
+  assert(raspi4b_hdmi_display_close(&display) == 0);
+}
+
+int main(void)
+{
+  test_lifecycle();
+  test_failures();
+  puts("Pi 4B HDMI HPD display service tests passed.");
+  return 0;
+}
