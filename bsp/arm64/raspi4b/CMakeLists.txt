@@ -662,6 +662,15 @@ if(CONFIG_RASPI4B_HDMI_CEC)
     message(FATAL_ERROR "Pi 4B HDMI CEC requires HDMI observation, CEC core and single-core flat ARM64 hardware")
   endif()
 endif()
+if(CONFIG_RASPI4B_HDMI_CEC_IRQ)
+  if(NOT CONFIG_RASPI4B_HDMI_CEC OR NOT CONFIG_RASPI4B_HDMI_L2 OR
+     NOT CONFIG_BCM2711_HDMI_CEC_IRQ OR NOT CONFIG_ARCH_ARM64 OR
+     NOT CONFIG_BUILD_FLAT OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR
+     CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B HDMI CEC IRQ requires CEC session, L2 ownership and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi_cec_irq.c)
+endif()
 
 if(CONFIG_RASPI4B_HDMI_HPD)
   if(NOT CONFIG_RASPI4B_HDMI_L2 OR NOT CONFIG_RASPI4B_HDMI_OBSERVE OR

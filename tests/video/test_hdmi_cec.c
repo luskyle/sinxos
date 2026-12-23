@@ -13,22 +13,15 @@
 #define CEC_CNTRL_5 0x020u
 #define CEC_TX_DATA 0x028u
 #define CEC_RX_DATA 0x038u
-#define CEC_MASK_STATUS 0x34cu
-#define CEC_MASK_SET 0x350u
-#define CEC_MASK_CLEAR 0x354u
 #define CEC_START (UINT32_C(1) << 20)
 #define CEC_TX_EOM (UINT32_C(1) << 31)
 #define CEC_TX_GOOD (UINT32_C(1) << 30)
 #define CEC_RX_EOM (UINT32_C(1) << 29)
 #define CEC_CLEAR_RX (UINT32_C(1) << 21)
-#define CEC_CPU_CEC (UINT32_C(1) << 6)
 
 static uint32_t g_cec[0x60 / 4u];
-static uint32_t g_mask = UINT32_C(0xc1);
-static uint32_t g_status;
 static unsigned int g_cec_reads;
 static unsigned int g_cec_writes;
-static unsigned int g_mask_writes;
 static int g_fail_cec_read_at;
 static int g_fail_cec_write_at;
 static bool g_tx_always_busy;
@@ -93,39 +86,7 @@ static int mock_write_cec(void *context, uint32_t offset, uint32_t value)
   return 0;
 }
 
-static int mock_read_hdmi(void *context, uint32_t offset, uint32_t *value)
-{
-  (void)context;
-  if (offset == CEC_MASK_STATUS)
-    {
-      *value = g_mask;
-      return 0;
-    }
-  assert(offset == 0x340u);
-  *value = g_status;
-  return 0;
-}
 
-static int mock_write_hdmi(void *context, uint32_t offset, uint32_t value)
-{
-  (void)context;
-  if (offset == 0x348u)
-    {
-      g_status &= ~value;
-      return 0;
-    }
-  assert(offset == CEC_MASK_SET || offset == CEC_MASK_CLEAR);
-  g_mask_writes++;
-  if (offset == CEC_MASK_SET)
-    {
-      g_mask |= value;
-    }
-  else
-    {
-      g_mask &= ~value;
-    }
-  return 0;
-}
 
 static void mock_barrier(void *context)
 {
@@ -138,9 +99,7 @@ static void reset(void)
   g_cec[CEC_CNTRL_1 / 4u] = UINT32_C(0x85a50000);
   g_cec[CEC_CNTRL_5 / 4u] = UINT32_C(0x12000000);
   g_cec[(CEC_TX_DATA + 12u) / 4u] = UINT32_C(0x55aa55aa);
-  g_mask = UINT32_C(0xc1);
-  g_status = UINT32_C(1) << 6;
-  g_cec_reads = g_cec_writes = g_mask_writes = 0u;
+  g_cec_reads = g_cec_writes = 0u;
   g_fail_cec_read_at = g_fail_cec_write_at = 0;
   g_tx_always_busy = g_tx_complete = false;
   g_tx_ack = true;
@@ -152,8 +111,7 @@ static struct bcm2711_hdmi_cec_ops_s ops(void)
 {
   return (struct bcm2711_hdmi_cec_ops_s)
   {
-    mock_read_cec, mock_write_cec, mock_read_hdmi, mock_write_hdmi,
-    mock_barrier, NULL
+    mock_read_cec, mock_write_cec, mock_barrier, NULL
   };
 }
 
@@ -169,7 +127,7 @@ static void test_lifecycle(void)
   memset(&session, 0, sizeof(session));
   {
     struct bcm2711_hdmi_cec_ops_s missing = op;
-    missing.read_hdmi = NULL;
+    missing.read = NULL;
     assert(bcm2711_hdmi_cec_session_initialize(&session, &missing,
                                                0u) == -EINVAL);
   }
@@ -177,11 +135,9 @@ static void test_lifecycle(void)
   assert(bcm2711_hdmi_cec_session_initialize(&session, &op, 2u) == -EINVAL);
   assert(bcm2711_hdmi_cec_session_initialize(&session, &op, 0u) == 0);
   assert(bcm2711_hdmi_cec_session_enable(&session, 0u) == -ERANGE);
-  assert(!g_mask_writes && g_mask == UINT32_C(0xc1));
   assert(bcm2711_hdmi_cec_session_enable(&session,
                                          BCM2711_HDMI_CEC_CLOCK_HZ) == 0);
   assert(session.enabled && session.snapshot_valid);
-  assert(g_mask == UINT32_C(0xc1));
   assert((g_cec[CEC_CNTRL_1 / 4u] & 0x0000f000u) == 0xf000u);
   assert((g_cec[CEC_CNTRL_1 / 4u] & 0x00000fffu) == 1u);
   assert(bcm2711_hdmi_cec_session_enable(&session,
@@ -237,20 +193,15 @@ static void test_lifecycle(void)
   assert(g_cec[CEC_CNTRL_1 / 4u] == UINT32_C(0x850000));
   assert(g_cec[CEC_CNTRL_5 / 4u] == UINT32_C(0x12000000));
   assert(g_cec[(CEC_TX_DATA + 12u) / 4u] == UINT32_C(0x55aa55aa));
-  assert((g_mask & CEC_CPU_CEC) != 0u &&
-         (g_mask & UINT32_C(0xc1)) == UINT32_C(0xc1));
   assert(bcm2711_hdmi_cec_session_uninitialize(&session) == 0);
 
   /* Preserve an interrupt that was already masked before this session. */
   reset();
-  g_mask |= CEC_CPU_CEC;
   memset(&session, 0, sizeof(session));
   assert(bcm2711_hdmi_cec_session_initialize(&session, &op, 1u) == 0);
   assert(bcm2711_hdmi_cec_session_enable(&session,
                                          BCM2711_HDMI_CEC_CLOCK_HZ) == 0);
-  assert((g_mask & CEC_CPU_CEC) != 0u);
   assert(bcm2711_hdmi_cec_session_stop(&session) == 0);
-  assert((g_mask & CEC_CPU_CEC) != 0u);
   assert(bcm2711_hdmi_cec_session_uninitialize(&session) == 0);
 }
 
@@ -347,7 +298,6 @@ static void test_faults(void)
   assert(session.fault);
   g_fail_cec_write_at = 0;
   assert(bcm2711_hdmi_cec_session_recover_close(&session) == 0);
-  assert((g_mask & CEC_CPU_CEC) != 0u);
   assert(bcm2711_hdmi_cec_session_uninitialize(&session) == 0);
 
   reset();

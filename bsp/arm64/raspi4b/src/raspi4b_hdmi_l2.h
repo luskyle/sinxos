@@ -9,6 +9,18 @@
 
 #include "raspi4b_hdmi_resources.h"
 
+#define RASPI4B_HDMI_L2_CLIENT_HPD 0u
+#define RASPI4B_HDMI_L2_CLIENT_CEC 1u
+#define RASPI4B_HDMI_L2_CLIENT_COUNT 2u
+
+struct raspi4b_hdmi_l2_client_s
+{
+  bcm2711_hdmi_l2_dispatch_t dispatch;
+  void *context;
+  uint32_t bits;
+  bool active;
+};
+
 struct raspi4b_hdmi_l2_controller_s
 {
   struct raspi4b_hdmi_l2_controller_s *identity;
@@ -24,6 +36,7 @@ struct raspi4b_hdmi_l2_s
   struct raspi4b_hdmi_l2_s *identity;
   struct raspi4b_hdmi_l2_controller_s *controller;
   struct bcm2711_hdmi_l2_session_s session;
+  struct raspi4b_hdmi_l2_client_s client[RASPI4B_HDMI_L2_CLIENT_COUNT];
   unsigned int port;
   int last_error;
   bool ready;
@@ -59,5 +72,12 @@ int raspi4b_hdmi_l2_controller_parent_recover_close(
 int raspi4b_hdmi_l2_set_dispatch(struct raspi4b_hdmi_l2_s *session,
                                  bcm2711_hdmi_l2_dispatch_t dispatch,
                                  void *context);
+/* Register one named client on the shared port. HPD and CEC clients use
+ * disjoint port-specific L2 lines and share one underlying L2 lease. */
+int raspi4b_hdmi_l2_client_start(
+  struct raspi4b_hdmi_l2_s *session, unsigned int client,
+  bcm2711_hdmi_l2_dispatch_t dispatch, void *context);
+int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
+                                unsigned int client);
 int raspi4b_hdmi_l2_controller_close(
   struct raspi4b_hdmi_l2_controller_s *controller);

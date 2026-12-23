@@ -137,6 +137,23 @@ static int test_dispatch(void *context, uint32_t pending)
   return 0;
 }
 
+static uint32_t g_client0;
+static uint32_t g_client1;
+
+static int client0_dispatch(void *context, uint32_t pending)
+{
+  (void)context;
+  g_client0 |= pending;
+  return 0;
+}
+
+static int client1_dispatch(void *context, uint32_t pending)
+{
+  (void)context;
+  g_client1 |= pending;
+  return 0;
+}
+
 static void resource_init(void)
 {
   unsigned int line;
@@ -224,6 +241,62 @@ static void normal(void)
   assert(raspi4b_hdmi_l2_close(&one) == 0);
   assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
   (void)pending;
+}
+
+static void clients(void)
+{
+  struct raspi4b_hdmi_l2_controller_s controller = {0};
+  struct raspi4b_hdmi_l2_s zero = {0};
+  struct raspi4b_hdmi_l2_s one = {0};
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_initialize(&one, &controller, 1u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_attach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_client_start(
+    &zero, RASPI4B_HDMI_L2_CLIENT_HPD, client0_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_client_start(
+    &zero, RASPI4B_HDMI_L2_CLIENT_CEC, client1_dispatch, NULL) == 0);
+  assert((g_mask & (UINT32_C(0x10) | UINT32_C(0x20) |
+                    UINT32_C(0x01) | UINT32_C(0x02))) == 0u);
+  g_status = UINT32_C(0x30) | UINT32_C(0x03);
+  assert(g_irq_handler != NULL);
+  assert(raspi4b_hdmi_l2_controller_parent_enable(&controller) == 0);
+  assert(g_irq_handler(128, NULL, g_irq_argument) == 0);
+  assert(g_client0 == UINT32_C(0x30) && g_client1 == UINT32_C(0x03));
+  assert(raspi4b_hdmi_l2_controller_parent_disable(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_detach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_client_stop(
+    &zero, RASPI4B_HDMI_L2_CLIENT_HPD) == 0);
+  assert(raspi4b_hdmi_l2_client_start(
+    &zero, RASPI4B_HDMI_L2_CLIENT_HPD, client0_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_client_stop(
+    &zero, RASPI4B_HDMI_L2_CLIENT_CEC) == 0);
+  assert(raspi4b_hdmi_l2_client_stop(
+    &zero, RASPI4B_HDMI_L2_CLIENT_HPD) == 0);
+  assert(raspi4b_hdmi_l2_stop(&zero) == 0);
+  assert(raspi4b_hdmi_l2_start(&one) == 0);
+  assert(raspi4b_hdmi_l2_client_start(
+    &one, RASPI4B_HDMI_L2_CLIENT_HPD, client0_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_client_start(
+    &one, RASPI4B_HDMI_L2_CLIENT_CEC, client1_dispatch, NULL) == 0);
+  assert((g_mask & UINT32_C(0x40)) != 0u &&
+         (g_mask & UINT32_C(0x200)) != 0u &&
+         (g_mask & UINT32_C(0x80)) == 0u &&
+         (g_mask & UINT32_C(0x100)) == 0u &&
+         (g_mask & UINT32_C(0x400)) == 0u &&
+         (g_mask & UINT32_C(0x800)) == 0u);
+  assert(raspi4b_hdmi_l2_client_stop(
+    &one, RASPI4B_HDMI_L2_CLIENT_CEC) == 0);
+  assert(raspi4b_hdmi_l2_client_stop(
+    &one, RASPI4B_HDMI_L2_CLIENT_HPD) == 0);
+  assert(raspi4b_hdmi_l2_stop(&one) == 0);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_close(&one) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
 }
 
 static void failures(void)
@@ -314,6 +387,7 @@ static void failures(void)
 int main(void)
 {
   normal();
+  clients();
   failures();
   puts("Pi 4B HDMI L2 session tests passed.");
   return 0;

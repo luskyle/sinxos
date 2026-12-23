@@ -10,8 +10,6 @@
 #include "raspi4b_hdmi.h"
 #include "raspi4b_hdmi_l2.h"
 
-#define RASPI4B_HDMI_HPD_BITS UINT32_C(0x00000600) /* lines 9 and 10 */
-
 struct raspi4b_hdmi_hpd_s
 {
   struct raspi4b_hdmi_hpd_s *identity;

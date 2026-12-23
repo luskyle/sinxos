@@ -8,8 +8,8 @@
 
 #include "bcm2711_hdmi_cec.h"
 
-/* Linux v6.6 VC5 offsets.  Control and data registers are in the CEC
- * window; CPU interrupt status/mask registers are in the HDMI window. */
+/* Linux v6.6 VC5 CEC register offsets.  Pi 4B uses external AON L2
+ * interrupt sources, so the internal CPU CEC status/mask block is not owned. */
 #define CEC_CNTRL_1 0x010u
 #define CEC_CNTRL_2 0x014u
 #define CEC_CNTRL_3 0x018u
@@ -17,11 +17,6 @@
 #define CEC_CNTRL_5 0x020u
 #define CEC_TX_DATA  0x028u
 #define CEC_RX_DATA  0x038u
-#define CEC_CPU_STATUS 0x340u
-#define CEC_CPU_CLEAR  0x348u
-#define CEC_CPU_MASK_STATUS 0x34cu
-#define CEC_CPU_MASK_SET 0x350u
-#define CEC_CPU_MASK_CLEAR 0x354u
 
 #define CEC_TX_EOM (UINT32_C(1) << 31)
 #define CEC_TX_STATUS_GOOD (UINT32_C(1) << 30)
@@ -39,7 +34,6 @@
 #define CEC_TX_SW_RESET (UINT32_C(1) << 27)
 #define CEC_RX_SW_RESET (UINT32_C(1) << 26)
 #define CEC_RX_INT (UINT32_C(1) << 23)
-#define CEC_CPU_CEC (UINT32_C(1) << 6)
 #define CEC_COUNT 9u
 #define CEC_CNTRL_1_STATUS_MASK \
   (CEC_TX_EOM | CEC_TX_STATUS_GOOD | CEC_RX_EOM | CEC_RX_STATUS_GOOD | \
@@ -49,15 +43,14 @@
 static bool cec_valid(const struct bcm2711_hdmi_cec_session_s *session)
 {
   return session != NULL && session->identity == session && session->ready &&
-         session->ops.read_cec != NULL && session->ops.write_cec != NULL &&
-         session->ops.read_hdmi != NULL && session->ops.write_hdmi != NULL &&
+         session->ops.read != NULL && session->ops.write != NULL &&
          session->ops.barrier != NULL && session->port < 2u;
 }
 
 static int cec_read(struct bcm2711_hdmi_cec_session_s *session,
                     uint32_t offset, uint32_t *value)
 {
-  int ret = session->ops.read_cec(session->ops.context, offset, value);
+  int ret = session->ops.read(session->ops.context, offset, value);
 
   session->ops.barrier(session->ops.context);
   return ret > 0 || (ret == 0 && *value == UINT32_MAX) ? -EIO : ret;
@@ -66,40 +59,10 @@ static int cec_read(struct bcm2711_hdmi_cec_session_s *session,
 static int cec_write(struct bcm2711_hdmi_cec_session_s *session,
                      uint32_t offset, uint32_t value)
 {
-  int ret = session->ops.write_cec(session->ops.context, offset, value);
+  int ret = session->ops.write(session->ops.context, offset, value);
 
   session->ops.barrier(session->ops.context);
   return ret > 0 ? -EIO : ret;
-}
-
-static int cec_hdmi_read(struct bcm2711_hdmi_cec_session_s *session,
-                         uint32_t offset, uint32_t *value)
-{
-  int ret = session->ops.read_hdmi(session->ops.context, offset, value);
-
-  session->ops.barrier(session->ops.context);
-  return ret > 0 || (ret == 0 && *value == UINT32_MAX) ? -EIO : ret;
-}
-
-static int cec_hdmi_write(struct bcm2711_hdmi_cec_session_s *session,
-                          uint32_t offset, uint32_t value)
-{
-  int ret = session->ops.write_hdmi(session->ops.context, offset, value);
-
-  session->ops.barrier(session->ops.context);
-  return ret > 0 ? -EIO : ret;
-}
-
-static int cec_mask_read(struct bcm2711_hdmi_cec_session_s *session,
-                         uint32_t *value)
-{
-  return cec_hdmi_read(session, CEC_CPU_MASK_STATUS, value);
-}
-
-static int cec_mask_write(struct bcm2711_hdmi_cec_session_s *session,
-                          uint32_t offset, uint32_t value)
-{
-  return cec_hdmi_write(session, offset, value);
 }
 
 static int cec_write_verify(struct bcm2711_hdmi_cec_session_s *session,
@@ -128,47 +91,6 @@ static int cec_write_verify_masked(
     }
   return ret < 0 ? ret :
          ((actual ^ value) & ~status_mask) == 0u ? 0 : -EUCLEAN;
-}
-
-static int cec_mask_owned(struct bcm2711_hdmi_cec_session_s *session,
-                          bool masked)
-{
-  uint32_t current;
-  uint32_t target;
-  uint32_t actual;
-  int ret;
-
-  ret = cec_mask_read(session, &current);
-  if (ret < 0)
-    {
-      return ret;
-    }
-  target = masked ? current | CEC_CPU_CEC : current & ~CEC_CPU_CEC;
-  if (current != target)
-    {
-      ret = cec_mask_write(session,
-                           masked ? CEC_CPU_MASK_SET : CEC_CPU_MASK_CLEAR,
-                           CEC_CPU_CEC);
-      if (ret < 0)
-        {
-          return ret;
-        }
-    }
-  ret = cec_mask_read(session, &actual);
-  return ret < 0 ? ret : actual == target ? 0 : -EUCLEAN;
-}
-
-static int cec_status_clear(struct bcm2711_hdmi_cec_session_s *session)
-{
-  uint32_t status;
-  int ret;
-
-  ret = cec_hdmi_read(session, CEC_CPU_STATUS, &status);
-  if (ret == 0 && (status & CEC_CPU_CEC) != 0u)
-    {
-      ret = cec_hdmi_write(session, CEC_CPU_CLEAR, CEC_CPU_CEC);
-    }
-  return ret;
 }
 
 static void cec_offsets(uint32_t offsets[CEC_COUNT])
@@ -211,9 +133,7 @@ int bcm2711_hdmi_cec_session_initialize(
   struct bcm2711_hdmi_cec_session_s *session,
   const struct bcm2711_hdmi_cec_ops_s *ops, unsigned int port)
 {
-  if (session == NULL || ops == NULL || ops->read_cec == NULL ||
-      ops->write_cec == NULL || ops->read_hdmi == NULL ||
-      ops->write_hdmi == NULL || ops->barrier == NULL || port >= 2u ||
+  if (session == NULL || ops == NULL || ops->read == NULL || ops->write == NULL || ops->barrier == NULL || port >= 2u ||
       session->identity != NULL)
     {
       return -EINVAL;
@@ -231,7 +151,6 @@ int bcm2711_hdmi_cec_session_enable(
 {
   uint32_t offsets[CEC_COUNT];
   uint32_t values[CEC_COUNT];
-  uint32_t mask;
   unsigned int usecs;
   unsigned int i;
   int ret;
@@ -258,33 +177,13 @@ int bcm2711_hdmi_cec_session_enable(
           return cec_fault(session, ret);
         }
     }
-  if ((values[0] & CEC_RX_EOM) != 0u &&
-      (values[0] & CEC_RX_STATUS_GOOD) == 0u)
-    {
-      return cec_fault(session, -EBADMSG);
-    }
-  ret = cec_mask_read(session, &mask);
-  if (ret < 0)
-    {
-      return cec_fault(session, ret);
-    }
-  if ((mask & CEC_CPU_CEC) == 0u)
-    {
-      return -EBUSY;
-    }
   for (i = 0u; i < CEC_COUNT; i++)
     {
       session->saved[i] = values[i];
     }
   session->saved[0] &= ~CEC_CNTRL_1_STATUS_MASK;
   session->saved[4] &= ~CEC_CNTRL_5_STATUS_MASK;
-  session->saved_mask = mask & CEC_CPU_CEC;
   session->snapshot_valid = true;
-  ret = cec_mask_owned(session, true);
-  if (ret < 0)
-    {
-      return cec_fault(session, ret);
-    }
   usecs = 1000000u / BCM2711_HDMI_CEC_CLOCK_HZ;
   values[0] = (session->saved[0] &
                ~(CEC_ADDR_MASK | CEC_DIV_MASK | CEC_START_XMIT_BEGIN |
@@ -429,10 +328,6 @@ int bcm2711_hdmi_cec_session_transmit(
   value &= ~CEC_START_XMIT_BEGIN;
   ret = cec_write_verify_masked(session, CEC_CNTRL_1, value,
                                 CEC_CNTRL_1_STATUS_MASK);
-  if (ret == 0)
-    {
-      ret = cec_status_clear(session);
-    }
   if (ret < 0)
     {
       return cec_fault(session, ret);
@@ -449,14 +344,10 @@ static int cec_restore_snapshot(
   unsigned int i;
   int ret;
 
-  ret = cec_mask_owned(session, true);
+  ret = cec_read(session, CEC_CNTRL_5, &control5);
   if (ret == 0)
     {
-      ret = cec_read(session, CEC_CNTRL_5, &control5);
-      if (ret == 0)
-        {
-          ret = cec_reset(session, control5 & ~CEC_CNTRL_5_STATUS_MASK);
-        }
+      ret = cec_reset(session, control5 & ~CEC_CNTRL_5_STATUS_MASK);
     }
   cec_offsets(offsets);
   for (i = 1u; ret == 0 && i < 4u; i++)
@@ -479,14 +370,6 @@ static int cec_restore_snapshot(
   for (i = 5u; ret == 0 && i < CEC_COUNT; i++)
     {
       ret = cec_write_verify(session, offsets[i], session->saved[i]);
-    }
-  if (ret == 0)
-    {
-      ret = cec_status_clear(session);
-    }
-  if (ret == 0)
-    {
-      ret = cec_mask_owned(session, session->saved_mask != 0u);
     }
   return ret;
 }
@@ -586,10 +469,6 @@ int bcm2711_hdmi_cec_session_receive(
     {
       return -ENOENT;
     }
-  if ((control & CEC_RX_STATUS_GOOD) == 0u)
-    {
-      return cec_fault(session, -EBADMSG);
-    }
   bytes = 1u + ((control & CEC_REC_WRD_CNT_MASK) >>
                 CEC_REC_WRD_CNT_SHIFT);
   if (bytes > BCM2711_HDMI_CEC_MAX_MESSAGE)
@@ -620,11 +499,6 @@ int bcm2711_hdmi_cec_session_receive(
       ret = cec_write_verify_masked(session, CEC_CNTRL_1, control,
                                     CEC_CNTRL_1_STATUS_MASK);
     }
-  if (ret < 0)
-    {
-      return cec_fault(session, ret);
-    }
-  ret = cec_status_clear(session);
   if (ret < 0)
     {
       return cec_fault(session, ret);

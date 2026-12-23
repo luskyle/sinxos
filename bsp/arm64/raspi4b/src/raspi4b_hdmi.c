@@ -48,10 +48,6 @@ static int hdmi_cec_read_cec(void *context, uint32_t offset,
                              uint32_t *value);
 static int hdmi_cec_write_cec(void *context, uint32_t offset,
                               uint32_t value);
-static int hdmi_cec_read_hdmi(void *context, uint32_t offset,
-                              uint32_t *value);
-static int hdmi_cec_write_hdmi(void *context, uint32_t offset,
-                               uint32_t value);
 static void hdmi_cec_barrier(void *context);
 #endif
 static int hdmi_native_read32(void *context, unsigned int window,
@@ -71,17 +67,12 @@ static bool hdmi_cec_window_allowed(unsigned int window, uint32_t offset,
 #if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
   if (window == BCM2711_HDMI_WINDOW_CEC)
     {
+      (void)write;
       return offset == 0x010u || offset == 0x014u || offset == 0x018u ||
              offset == 0x01cu || offset == 0x020u || offset == 0x028u ||
              offset == 0x02cu || offset == 0x030u || offset == 0x034u ||
              offset == 0x038u || offset == 0x03cu || offset == 0x040u ||
              offset == 0x044u;
-    }
-  if (window == BCM2711_HDMI_WINDOW_HDMI)
-    {
-      return write ? offset == 0x348u || offset == 0x350u ||
-                     offset == 0x354u :
-                     offset == 0x340u || offset == 0x34cu;
     }
 #else
   (void)window;
@@ -132,17 +123,7 @@ static int hdmi_cec_write_cec(void *context, uint32_t offset,
   return hdmi_cec_write(context, BCM2711_HDMI_WINDOW_CEC, offset, value);
 }
 
-static int hdmi_cec_read_hdmi(void *context, uint32_t offset,
-                              uint32_t *value)
-{
-  return hdmi_cec_read(context, BCM2711_HDMI_WINDOW_HDMI, offset, value);
-}
 
-static int hdmi_cec_write_hdmi(void *context, uint32_t offset,
-                               uint32_t value)
-{
-  return hdmi_cec_write(context, BCM2711_HDMI_WINDOW_HDMI, offset, value);
-}
 
 static void hdmi_cec_barrier(void *context)
 {
@@ -557,9 +538,8 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
     {
       struct bcm2711_hdmi_cec_ops_s cec_ops =
       {
-        hdmi_cec_read_cec, hdmi_cec_write_cec,
-        hdmi_cec_read_hdmi, hdmi_cec_write_hdmi,
-        hdmi_cec_barrier, session
+        hdmi_cec_read_cec, hdmi_cec_write_cec, hdmi_cec_barrier,
+        session
       };
 
       ret = bcm2711_hdmi_cec_session_initialize(&session->cec, &cec_ops,

@@ -300,6 +300,20 @@ config RASPI4B_HDMI_CEC
 	  no boot call, CEC listener, L2/GIC IRQ lease, adapter or OS node is
 	  registered.
 
+config RASPI4B_HDMI_CEC_IRQ
+	bool "Own Pi 4B HDMI CEC TX/RX L2 sources"
+	depends on RASPI4B_HDMI_CEC && RASPI4B_HDMI_L2
+	depends on BCM2711_HDMI_CEC_IRQ
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Add one shared-port client for the CEC TX/RX L2 lines, route only
+	  port-specific TX/RX bits and service TX completion/RX messages.
+	  The caller owns clock13 through the CEC register session before start
+	  and after stop. No GIC parent attach, protocol state machine, adapter
+	  or OS node is supplied.
+
 config RASPI4B_HDMI_HPD
 	bool "Own Pi 4B HDMI HPD event sources"
 	depends on RASPI4B_HDMI_L2 && RASPI4B_HDMI_OBSERVE

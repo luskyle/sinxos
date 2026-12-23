@@ -37,12 +37,24 @@ static int l2_dispatch(void *context, uint32_t pending)
 {
   struct raspi4b_hdmi_hpd_s *owner = context;
   uint32_t events = 0u;
+  uint32_t connected;
+  uint32_t removed;
 
-  if ((pending & UINT32_C(0x200)) != 0u)
+  if (owner->l2->port == 0u)
+    {
+      connected = UINT32_C(0x10);
+      removed = UINT32_C(0x20);
+    }
+  else
+    {
+      connected = UINT32_C(0x400);
+      removed = UINT32_C(0x800);
+    }
+  if ((pending & connected) != 0u)
     {
       events |= BCM2711_HDMI_HPD_EVENT_CONNECTED;
     }
-  if ((pending & UINT32_C(0x400)) != 0u)
+  if ((pending & removed) != 0u)
     {
       events |= BCM2711_HDMI_HPD_EVENT_REMOVED;
     }
@@ -91,15 +103,8 @@ int raspi4b_hdmi_hpd_start(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return hpd->fault ? -EUCLEAN : -EBUSY;
     }
-  ret = raspi4b_hdmi_l2_set_dispatch(hpd->l2, l2_dispatch, hpd);
-  if (ret < 0)
-    {
-      hpd->fault = hpd->started;
-      hpd->last_error = ret;
-      return ret;
-    }
-  ret = bcm2711_hdmi_l2_unmask_bits(&hpd->l2->session,
-                                    RASPI4B_HDMI_HPD_BITS);
+  ret = raspi4b_hdmi_l2_client_start(
+    hpd->l2, RASPI4B_HDMI_L2_CLIENT_HPD, l2_dispatch, hpd);
   if (ret < 0)
     {
       hpd->fault = true;
@@ -174,8 +179,8 @@ int raspi4b_hdmi_hpd_stop(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return -EINVAL;
     }
-  ret = bcm2711_hdmi_l2_mask_bits(&hpd->l2->session,
-                                  RASPI4B_HDMI_HPD_BITS);
+  ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
+                                    RASPI4B_HDMI_L2_CLIENT_HPD);
   if (ret < 0)
     {
       hpd->fault = true;
@@ -207,8 +212,8 @@ int raspi4b_hdmi_hpd_recover_close(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return ret;
     }
-  ret = bcm2711_hdmi_l2_mask_bits(&hpd->l2->session,
-                                  RASPI4B_HDMI_HPD_BITS);
+  ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
+                                    RASPI4B_HDMI_L2_CLIENT_HPD);
   if (ret < 0)
     {
       hpd->last_error = ret;

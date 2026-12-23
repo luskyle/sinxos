@@ -1102,17 +1102,26 @@ stop；`raspi4b_hdmi_stop_audio`负责恢复host寄存器，重复apply返回忙
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
 HDMI CEC寄存器会话阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_CEC`与
-`RASPI4B_HDMI_CEC`。核心按VC5布局把控制/收发数据路由到CEC窗口，把CPU状态与
-中断mask路由到HDMI窗口；快照全部CEC配置和TX数据，通过`MASK_SET/CLEAR`
-保存非CEC mask位，拒绝修改只读`MASK_STATUS`，并在没有CEC ISR时保持CPU CEC
-屏蔽。会话支持40 kHz分频、逻辑地址、最长16字节发送与有界完成轮询、接收长度
-和`RX_STATUS_GOOD`检查、挂起状态清除、持久写回读以及故障后的前向恢复。
+`RASPI4B_HDMI_CEC`。该阶段最初的寄存器会话一度把内部CPU mask纳入所有权；随后
+按Linux v6.6 Pi 4B VC5的外部AON L2路径校正为只管理CEC窗口，不再依赖或改写
+内部CPU状态/mask。当前会话快照CEC配置和TX数据，支持40 kHz分频、逻辑地址、
+最长16字节发送与有界完成轮询、接收长度检查、持久写回读以及故障后的前向恢复。
 板级`raspi4b_hdmi_cec_*`通过clock13租约执行启用、地址、收发和停止，启用后持续
 保持时钟和寄存器所有权，正常stop后释放，异常保留供`recover_close`清理；默认
-配置以及QEMU配置均不启用该功能。完整video回归、4份CEC反向控制、Pi 4B配置
-隔离、清洁`--hdmi-cec` ARM64 860步构建、强制CEC API ELF零未解析和默认镜像
-符号隔离通过；证据位于
-`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-20261223-arm64`。
-尚无CEC L2/GIC中断处理、协议状态机、CEC适配器、OS节点、物理CEC总线电气、
+配置以及QEMU配置均不启用该功能。该阶段的初始完整video回归和ARM64构建证据
+保留在`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-20261223-arm64`；
+中断路径由下一阶段补齐，故本阶段记录不能视为完整CEC支持。
+
+HDMI CEC中断事件阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_CEC_IRQ`与
+`RASPI4B_HDMI_CEC_IRQ`，并按Linux v6.6 Pi 4B VC5路径把CEC TX/RX视为外部
+AON L2线而不是内部CPU mask。CEC寄存器会话只管理CEC窗口，事件核心在外部中断
+上下文锁存cec-tx/cec-rx，在线程上下文解码TX结果、清receive latch并捕获最长
+16字节RX消息；事件pending在临界区内维护，未读接收消息不会被新帧覆盖。
+板级共享L2层用一个端口租约同时服务HPD和CEC客户端，按HDMI0/HDMI1真实端口位
+各自解除和屏蔽两条线，不改变其他四线；CEC服务要求clock13持续持有。完整
+video回归、CEC/CEC IRQ反向控制、配置隔离、清洁`--hdmi-cec` ARM64 864步构建、
+强制CEC/CEC IRQ API ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-irq-20261223-arm64`。
+尚无CEC协议状态机、L2/GIC父级自动启用、CEC适配器、OS节点、物理总线电气、
 电源序列、显示器握手或源/接收端真机验收，`hardware_verified=false`，全部20类
 硬件目标仍未完成。

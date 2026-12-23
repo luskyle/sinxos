@@ -16,7 +16,6 @@ static uint32_t g_hotplug;
 static bool g_connected;
 static unsigned int g_observe_calls;
 static int g_l2_unmask_result;
-static uint32_t g_l2_bits;
 static int g_l2_dispatch_result;
 
 bool up_interrupt_context(void)
@@ -38,28 +37,22 @@ int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
   return 0;
 }
 
-int raspi4b_hdmi_l2_set_dispatch(struct raspi4b_hdmi_l2_s *session,
+int raspi4b_hdmi_l2_client_start(struct raspi4b_hdmi_l2_s *session,
+                                 unsigned int client,
                                  bcm2711_hdmi_l2_dispatch_t dispatch,
                                  void *context)
 {
   (void)session;
   (void)context;
+  assert(client == RASPI4B_HDMI_L2_CLIENT_HPD);
   return dispatch == NULL ? -EINVAL : g_l2_dispatch_result;
 }
 
-int bcm2711_hdmi_l2_unmask_bits(struct bcm2711_hdmi_l2_session_s *session,
-                                uint32_t bits)
+int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
+                                unsigned int client)
 {
   (void)session;
-  g_l2_bits |= bits;
-  return g_l2_unmask_result;
-}
-
-int bcm2711_hdmi_l2_mask_bits(struct bcm2711_hdmi_l2_session_s *session,
-                              uint32_t bits)
-{
-  (void)session;
-  g_l2_bits &= ~bits;
+  assert(client == RASPI4B_HDMI_L2_CLIENT_HPD);
   return g_l2_unmask_result;
 }
 
@@ -71,7 +64,6 @@ static void reset(void)
   g_connected = false;
   g_observe_calls = 0u;
   g_l2_unmask_result = 0;
-  g_l2_bits = 0u;
   g_l2_dispatch_result = 0;
 }
 
@@ -96,13 +88,13 @@ static void normal(void)
   make(&owner, &hdmi, &l2);
   assert(raspi4b_hdmi_hpd_initialize(&owner, &hdmi, &l2) == 0);
   assert(raspi4b_hdmi_hpd_start(&owner) == 0);
-  assert(g_l2_bits == RASPI4B_HDMI_HPD_BITS && g_observe_calls == 0u);
+  assert(g_observe_calls == 0u);
   assert(raspi4b_hdmi_hpd_irq(&owner, BCM2711_HDMI_HPD_EVENT_CONNECTED) == 0);
   g_hotplug = 5u;
   g_connected = true;
   assert(raspi4b_hdmi_hpd_service(&owner, &connected, &hotplug) == 0);
   assert(connected && hotplug == 5u && g_observe_calls == 1u);
-  assert(raspi4b_hdmi_hpd_stop(&owner) == 0 && g_l2_bits == 0u);
+  assert(raspi4b_hdmi_hpd_stop(&owner) == 0);
   assert(raspi4b_hdmi_hpd_close(&owner) == 0);
 }
 
@@ -116,7 +108,7 @@ static void failures(void)
 
   make(&owner, &hdmi, &l2);
   assert(raspi4b_hdmi_hpd_initialize(&owner, &hdmi, &l2) == 0);
-  g_l2_unmask_result = -EIO;
+  g_l2_dispatch_result = -EIO;
   assert(raspi4b_hdmi_hpd_start(&owner) == -EIO && owner.fault);
   g_l2_unmask_result = 0;
   assert(raspi4b_hdmi_hpd_recover_close(&owner) == 0 && !owner.fault);

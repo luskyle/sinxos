@@ -17,6 +17,20 @@ static const uint8_t g_lines[RASPI4B_HDMI_COUNT][RASPI4B_HDMI_LINE_COUNT] =
   { 8u, 7u, 6u, 9u, 10u, 11u }
 };
 
+/* Client-owned lines within one port. Values are the global AON L2 bits,
+ * not indices into g_lines. */
+static const uint32_t
+g_client_bits[RASPI4B_HDMI_COUNT][RASPI4B_HDMI_L2_CLIENT_COUNT] =
+{
+  { UINT32_C(0x00000030), UINT32_C(0x00000003) },
+  { UINT32_C(0x00000c00), UINT32_C(0x00000180) }
+};
+
+static uint32_t client_bit(unsigned int port, unsigned int client)
+{
+  return g_client_bits[port][client];
+}
+
 static bool controller_valid(
   const struct raspi4b_hdmi_l2_controller_s *controller)
 {
@@ -417,6 +431,117 @@ int raspi4b_hdmi_l2_set_dispatch(struct raspi4b_hdmi_l2_s *session,
       return -EUCLEAN;
     }
   return bcm2711_hdmi_l2_set_dispatch(&session->session, dispatch, context);
+}
+
+static int l2_client_dispatch(void *context, uint32_t pending)
+{
+  struct raspi4b_hdmi_l2_s *session = context;
+  unsigned int client;
+  unsigned int handled = 0u;
+  int ret = 0;
+
+  for (client = 0u; client < RASPI4B_HDMI_L2_CLIENT_COUNT; client++)
+    {
+      struct raspi4b_hdmi_l2_client_s *entry = &session->client[client];
+      uint32_t events;
+
+      if (!entry->active)
+        {
+          continue;
+        }
+      events = pending & entry->bits;
+      if (events == 0u)
+        {
+          continue;
+        }
+      handled |= events;
+      ret = entry->dispatch(entry->context, events);
+      if (ret < 0)
+        {
+          return ret;
+        }
+    }
+  return handled == 0u ? -ENOENT : 0;
+}
+
+int raspi4b_hdmi_l2_client_start(
+  struct raspi4b_hdmi_l2_s *session, unsigned int client,
+  bcm2711_hdmi_l2_dispatch_t dispatch, void *context)
+{
+  struct raspi4b_hdmi_l2_client_s *entry;
+  uint32_t bit;
+  int ret;
+
+  if (!session_valid(session) || client >= RASPI4B_HDMI_L2_CLIENT_COUNT ||
+      dispatch == NULL)
+    {
+      return !session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  entry = &session->client[client];
+  if (entry->active || !session->session.active)
+    {
+      return -EBUSY;
+    }
+  bit = client_bit(session->port, client);
+  entry->dispatch = dispatch;
+  entry->context = context;
+  entry->bits = bit;
+  entry->active = true;
+  if (!session->client[client == 0u ? 1u : 0u].active)
+    {
+      ret = bcm2711_hdmi_l2_set_dispatch(&session->session,
+                                         l2_client_dispatch, session);
+    }
+  else
+    {
+      ret = 0;
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_l2_unmask_bits(&session->session, bit);
+    }
+  return ret;
+}
+
+int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
+                                unsigned int client)
+{
+  struct raspi4b_hdmi_l2_client_s *entry;
+  int ret;
+
+  if (!session_valid(session) || client >= RASPI4B_HDMI_L2_CLIENT_COUNT)
+    {
+      return !session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  entry = &session->client[client];
+  if (!entry->active)
+    {
+      return -EINVAL;
+    }
+  ret = bcm2711_hdmi_l2_mask_bits(&session->session, entry->bits);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  memset(entry, 0, sizeof(*entry));
+  if (session->client[0].active || session->client[1].active)
+    {
+      (void)bcm2711_hdmi_l2_set_dispatch(&session->session, l2_client_dispatch,
+                                         session);
+    }
+  else
+    {
+      (void)bcm2711_hdmi_l2_set_dispatch(&session->session, NULL, NULL);
+    }
+  return 0;
 }
 
 int raspi4b_hdmi_l2_controller_parent_attach(

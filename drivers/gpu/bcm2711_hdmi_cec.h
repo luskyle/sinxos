@@ -15,10 +15,8 @@
 
 struct bcm2711_hdmi_cec_ops_s
 {
-  int (*read_cec)(void *context, uint32_t offset, uint32_t *value);
-  int (*write_cec)(void *context, uint32_t offset, uint32_t value);
-  int (*read_hdmi)(void *context, uint32_t offset, uint32_t *value);
-  int (*write_hdmi)(void *context, uint32_t offset, uint32_t value);
+  int (*read)(void *context, uint32_t offset, uint32_t *value);
+  int (*write)(void *context, uint32_t offset, uint32_t value);
   void (*barrier)(void *context);
   void *context;
 };
@@ -28,7 +26,6 @@ struct bcm2711_hdmi_cec_session_s
   struct bcm2711_hdmi_cec_session_s *identity;
   struct bcm2711_hdmi_cec_ops_s ops;
   uint32_t saved[9];
-  uint32_t saved_mask;
   unsigned int port;
   int last_error;
   bool ready;
