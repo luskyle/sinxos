@@ -231,6 +231,30 @@ int main(void)
          -EIO);
   error_mode = 0;
 
+  regs[0x00u / 4] = 0;
+  regs[0x04u / 4] = 0;
+  error_mode = 0;
+  active_cs_reads = 0;
+  memset(&cb, 0, sizeof(cb));
+  assert(bcm2835_dma_mem_to_peripheral(&channel, source, 0xc0000200,
+                                       0xfe00701cu, 64u, 10u, &cb,
+                                       0xc0000300, 1000u) == 0);
+  assert(cb.info == 0x000a0149u && cb.source == 0xc0000200 &&
+         cb.destination == 0xfe00701cu && cb.length == 64u &&
+         cb.next == 0u && cb.stride == 0u);
+  assert(bcm2835_dma_mem_to_peripheral(&channel, source, 0xc0000200,
+                                       0xfe00701cu, 63u, 10u, &cb,
+                                       0xc0000300, 1000u) == -EINVAL);
+  assert(bcm2835_dma_mem_to_peripheral(&channel, source, 0xc0000200,
+                                       0xfe00701cu, 64u, 32u, &cb,
+                                       0xc0000300, 1000u) == -EINVAL);
+  assert(bcm2835_dma_mem_to_peripheral(&channel, source, 0xc0000200,
+                                       0xfe00701cu, 64u, 10u, &cb,
+                                       0xc0000300, 0u) == -EINVAL);
+  assert(bcm2835_dma_mem_to_peripheral(NULL, source, 0xc0000200,
+                                       0xfe00701cu, 64u, 10u, &cb,
+                                       0xc0000300, 1000u) == -EINVAL);
+
   puts("BCM2835 DMA driver tests passed.");
   return 0;
 }

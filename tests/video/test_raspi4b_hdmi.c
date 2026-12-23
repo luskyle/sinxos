@@ -44,6 +44,8 @@ static enum event_e g_events[64];
 static unsigned int g_reads;
 static unsigned int g_writes;
 static unsigned int g_fail_put_at;
+static uint32_t g_dma_regs[0x100u / 4u];
+#define TEST_DMA_BASE UINT32_C(0xfeef0000)
 static uint32_t g_ddc_regs[0x300 / 4u];
 static uint32_t g_ddc_auto;
 static uint32_t g_audio_regs[0x110 / 4u];
@@ -88,6 +90,18 @@ void up_udelay(unsigned int microseconds)
   g_now_us += microseconds;
 }
 
+void up_flush_dcache(uintptr_t start, uintptr_t end)
+{
+  (void)start;
+  (void)end;
+}
+
+void up_invalidate_dcache(uintptr_t start, uintptr_t end)
+{
+  (void)start;
+  (void)end;
+}
+
 const char *fdt_get(void)
 {
   return (const char *)1;
@@ -121,6 +135,16 @@ uint32_t getreg32(unsigned long address)
   uintptr_t hd = g_resources.port[0].window[BCM2711_HDMI_WINDOW_HD].base;
   uintptr_t dvp = g_resources.port[0].window[BCM2711_HDMI_WINDOW_DVP].base;
 
+  if (address >= TEST_DMA_BASE && address < TEST_DMA_BASE + 0x100u)
+    {
+      uint32_t off = (uint32_t)(address - TEST_DMA_BASE);
+      if (off == 0x00u && g_dma_regs[0] == 1u)
+        {
+          g_dma_regs[0] = 0x0eu;
+          g_dma_regs[1] = 0u;
+        }
+      return g_dma_regs[off / 4u];
+    }
   assert(address == hdmi || address == hdmi + 0x1a8u || address == hd ||
          address == dvp + 0xbcu ||
          address == hd + 0xe0u || address == hd + 0xe4u ||
@@ -279,6 +303,12 @@ void putreg32(uint32_t value, unsigned long address)
   uintptr_t hd = g_resources.port[0].window[BCM2711_HDMI_WINDOW_HD].base;
   uintptr_t dvp = g_resources.port[0].window[BCM2711_HDMI_WINDOW_DVP].base;
 
+  if (address >= TEST_DMA_BASE && address < TEST_DMA_BASE + 0x100u)
+    {
+      uint32_t off = (uint32_t)(address - TEST_DMA_BASE);
+      g_dma_regs[off / 4u] = value;
+      return;
+    }
   assert(address == hd || address == dvp + 0xbcu ||
          address == hd + 0xe0u || address == hd + 0xe4u ||
          address == hd + 0xe8u || address == hd + 0xecu ||
@@ -699,6 +729,7 @@ static void reset_model(void)
   g_ddc_complete_on_read = false;
   g_ddc_nack = false;
   g_ddc_fault_restore = false;
+  memset(g_dma_regs, 0, sizeof(g_dma_regs));
 }
 
 static void bind_ok(struct raspi4b_hdmi_s *session)
@@ -1158,6 +1189,26 @@ static void test_hdmi_audio_apply(void)
                                               false, &frame) == 0);
     assert(raspi4b_hdmi_apply_audio_infoframe(&session, &frame, 4u) == 0);
     assert(g_packet_started);
+  }
+  {
+    struct bcm2835_dma_channel_s dma_channel;
+    struct bcm2835_dma_cb_s dma_cb __attribute__((aligned(32)));
+    uint8_t dma_source[64] __attribute__((aligned(64)));
+    memset(dma_source, 0, sizeof(dma_source));
+    memset(g_dma_regs, 0, sizeof(g_dma_regs));
+    assert(bcm2835_dma_channel_initialize(&dma_channel, TEST_DMA_BASE,
+                                          0x100u, 5u, false) == 0);
+    assert(raspi4b_hdmi_submit_audio_dma(
+      &session, &dma_channel, &dma_cb, UINT32_C(0xc0000300),
+      dma_source, UINT32_C(0xc0000200), sizeof(dma_source), 1000u) == 0);
+    assert(dma_cb.destination == session.base[BCM2711_HDMI_WINDOW_HD] + 0x1cu);
+    assert((dma_cb.info & UINT32_C(0x001f0000)) == (10u << 16u));
+    g_interrupt = true;
+    assert(raspi4b_hdmi_submit_audio_dma(
+      &session, &dma_channel, &dma_cb, UINT32_C(0xc0000300),
+      dma_source, UINT32_C(0xc0000200), sizeof(dma_source), 1000u) ==
+      -EPERM);
+    g_interrupt = false;
   }
   assert(raspi4b_hdmi_close(&session) == 0);
 

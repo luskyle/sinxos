@@ -728,3 +728,17 @@ Clean `--hdmi-audio` ARM64 846步、强制9 API ELF零未解析和默认镜像�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-infoframe-20261223-arm64`。
 尚无真实Power/DMA提交、InfoFrame真机解析、音频播放、音频电气或HDMI接收端验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI音频DMA阶段（2026-12-23）：新增BCM2835 DMA的memory-to-peripheral单次
+传输接口，按Linux v6.6控制块位编码DREQ、固定目标地址、源地址递增、WAIT_RESP
+和INT完成条件，失败/超时自动reset；新增`BCM2711_HDMI_AUDIO_DMA`会话，按
+HDMI0/1选择DREQ10/17，接收调用者验证过的DMA通道、32字节对齐控制块和DMA地址，
+提交前拒绝未初始化/无效/占用通道，失败保留FAULT并由recover_close清理。板级
+HDMI资源解析明确暴露audio DMA DREQ，`raspi4b_hdmi_submit_audio_dma`把
+`HD_MAI_DATA`（HDMI0 +0x1c，HDMI1 +0x3c）作为固定外设地址接入。完整video
+和DMA回归、配置隔离、Clean `--hdmi-audio` ARM64 848步、强制6 API ELF零
+未解析及默认镜像DMA符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-dma-20261223-arm64`。
+尚无真实连续音频流、DREQ握手时序、DMA中断、MAI FIFO underflow/overflow、
+InfoFrame接收端、音频节点或真机播放验收，`hardware_verified=false`，全部20类
+硬件目标仍未完成。

@@ -1469,3 +1469,52 @@ int raspi4b_hdmi_apply_audio_infoframe(
   }
   return ret;
 }
+
+
+int raspi4b_hdmi_submit_audio_dma(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2835_dma_channel_s *channel,
+  struct bcm2835_dma_cb_s *control_block, uint32_t control_block_dma,
+  const void *source, uint32_t source_dma, size_t length,
+  unsigned int timeout_us)
+{
+  struct bcm2711_hdmi_audio_dma_context_s dma;
+  int ret;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  memset(&dma, 0, sizeof(dma));
+  ret = bcm2711_hdmi_audio_dma_initialize(&dma, channel, control_block,
+                                          control_block_dma, session->port);
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_audio_dma_submit(
+        &dma, source, source_dma,
+        session->base[BCM2711_HDMI_WINDOW_HD] +
+        (session->port == 0u ? 0x01cu : 0x03cu),
+        length, timeout_us);
+    }
+  if (ret < 0 && dma.fault)
+    {
+      int cleanup = bcm2711_hdmi_audio_dma_recover_close(&dma);
+      if (cleanup < 0)
+        {
+          ret = hdmi_fault(session, cleanup);
+        }
+    }
+  if (bcm2711_hdmi_audio_dma_uninitialize(&dma) < 0 && ret >= 0)
+    {
+      ret = hdmi_fault(session, -EUCLEAN);
+    }
+  return ret;
+}

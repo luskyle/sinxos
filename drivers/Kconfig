@@ -249,7 +249,7 @@ config BCM2711_HDMI_TIMING
 
 config BCM2711_HDMI_AUDIO
 	bool "BCM2711 HDMI MAI audio planning and register session"
-	depends on ARCH_ARM64
+	depends on ARCH_ARM64 && BCM2835_DMA
 	default n
 	help
 	  Derive VC5 HDMI MAI/CTS/N/CRP and channel-map values for PCM HDMI

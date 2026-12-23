@@ -514,6 +514,11 @@ static int hdmi_validate_dma(const void *fdt, int node,
     {
       return -EINVAL;
     }
+  /* The BCM2835 DMA specifier is the DREQ number. Linux's DT binding uses
+   * the historical 0x41fa000a form where the low bits are the DREQ; retain
+   * the raw value while exposing the decoded hardware selector. */
+  result->audio_dma_dreq = result->audio_dma & 0x1fu;
+  result->audio_dma_channel = 0u;
   property = dtb_property(fdt, node, "dma-names", &length);
   if (property == NULL || length != 9 ||
       memcmp(property, "audio-rx", 9u) != 0)

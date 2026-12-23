@@ -52,3 +52,17 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
                        struct bcm2835_dma_cb_s *control_block,
                        uint32_t control_block_dma,
                        unsigned int timeout_us);
+
+/* Start one bounded memory-to-peripheral transfer. The source is advanced by
+ * 4 bytes per DMA beat and the destination address is held fixed. dreq must
+ * be one of the 32 BCM2835 peripheral DREQ selectors and is encoded in the
+ * control block TI field. A nonzero completion requires DMA INT and a zero
+ * next-control-block address. On timeout/error the channel is reset before
+ * returning and source_mapped must remain owned by the caller. */
+int bcm2835_dma_mem_to_peripheral(struct bcm2835_dma_channel_s *channel,
+                                  const void *source, uint32_t source_dma,
+                                  uint32_t peripheral_dma, size_t length,
+                                  unsigned int dreq,
+                                  struct bcm2835_dma_cb_s *control_block,
+                                  uint32_t control_block_dma,
+                                  unsigned int timeout_us);

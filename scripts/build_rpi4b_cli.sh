@@ -1067,7 +1067,8 @@ if [[ "${HDMI_CLOCKS}" -eq 1 ]]; then
 fi
 if [[ "${HDMI_AUDIO}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-audio"
-  CONFIG_LINES+=("CONFIG_BCM2711_HDMI_AUDIO=y")
+  CONFIG_LINES+=("CONFIG_BCM2835_DMA=y"
+                 "CONFIG_BCM2711_HDMI_AUDIO=y")
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"

@@ -30,6 +30,9 @@
 #define DMA_TI_WAIT_RESP     (1u << 3)
 #define DMA_TI_D_INC         (1u << 4)
 #define DMA_TI_S_INC         (1u << 8)
+#define DMA_TI_D_DREQ        (1u << 6)
+#define DMA_TI_PER_MAP_SHIFT 16u
+#define DMA_TI_PER_MAP_MASK  31u
 #define DMA_DEBUG_LITE       (1u << 28)
 
 #define DMA_FULL_MAX_LENGTH  0x3fffffffu
@@ -322,5 +325,105 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
       ret = reset_ret;
     }
 
+  return ret;
+}
+
+
+int bcm2835_dma_mem_to_peripheral(struct bcm2835_dma_channel_s *channel,
+                                  const void *source, uint32_t source_dma,
+                                  uint32_t peripheral_dma, size_t length,
+                                  unsigned int dreq,
+                                  struct bcm2835_dma_cb_s *control_block,
+                                  uint32_t control_block_dma,
+                                  unsigned int timeout_us)
+{
+  uint32_t control;
+  uint32_t address;
+  unsigned int elapsed;
+  size_t max_length;
+  bool idle;
+  int reset_ret;
+  int ret;
+
+  ret = dma_check(channel);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (source == NULL || control_block == NULL || source_dma == 0 ||
+      peripheral_dma == 0 || control_block_dma == 0 || length == 0 ||
+      (length & 3u) != 0u || dreq > DMA_TI_PER_MAP_MASK ||
+      timeout_us == 0 || ((uintptr_t)control_block & 31u) != 0 ||
+      (control_block_dma & 31u) != 0)
+    {
+      return -EINVAL;
+    }
+  max_length = channel->lite ? DMA_LITE_MAX_LENGTH : DMA_FULL_MAX_LENGTH;
+  if (length > max_length ||
+      (uint64_t)source_dma + length - 1 > UINT32_MAX ||
+      (uint64_t)peripheral_dma + sizeof(uint32_t) - 1 > UINT32_MAX ||
+      (uint64_t)control_block_dma + sizeof(*control_block) - 1 >
+        UINT32_MAX)
+    {
+      return -EINVAL;
+    }
+  if (dma_ranges_overlap(source_dma, length, control_block_dma,
+                         sizeof(*control_block)) ||
+      dma_ranges_overlap(source_dma, length, peripheral_dma,
+                         sizeof(uint32_t)))
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_dma_channel_is_idle(channel, &idle);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!idle)
+    {
+      return -EBUSY;
+    }
+  memset(control_block, 0, sizeof(*control_block));
+  control_block->info = DMA_TI_INT_EN | DMA_TI_WAIT_RESP |
+                        DMA_TI_S_INC | DMA_TI_D_DREQ |
+                        (dreq << DMA_TI_PER_MAP_SHIFT);
+  control_block->source = source_dma;
+  control_block->destination = peripheral_dma;
+  control_block->length = (uint32_t)length;
+  up_flush_dcache((uintptr_t)source, (uintptr_t)source + length);
+  up_flush_dcache((uintptr_t)control_block,
+                  (uintptr_t)control_block + sizeof(*control_block));
+  putreg32(control_block_dma, channel->base + DMA_ADDR);
+  ARM64_DSB();
+  putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
+  ret = -ETIMEDOUT;
+  for (elapsed = 0; elapsed < timeout_us; elapsed += DMA_POLL_US)
+    {
+      control = getreg32(channel->base + DMA_CS);
+      address = getreg32(channel->base + DMA_ADDR);
+      channel->last_cs = control;
+      channel->last_addr = address;
+      if (control == UINT32_MAX || address == UINT32_MAX)
+        {
+          ret = -EIO;
+          break;
+        }
+      if ((control & DMA_CS_ERR) != 0)
+        {
+          ret = -EIO;
+          break;
+        }
+      if ((control & DMA_CS_INT) != 0 && address == 0)
+        {
+          putreg32(DMA_CS_INT | DMA_CS_ACTIVE, channel->base + DMA_CS);
+          return 0;
+        }
+      up_udelay(DMA_POLL_US);
+    }
+  reset_ret = bcm2835_dma_channel_reset(channel);
+  if (reset_ret < 0 && ret == 0)
+    {
+      ret = reset_ret;
+    }
   return ret;
 }

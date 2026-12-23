@@ -34,7 +34,9 @@ struct raspi4b_hdmi_resource_s
   struct raspi4b_hdmi_window_s ddc_bsc;
   struct raspi4b_hdmi_window_s ddc_auto;
   uint8_t l2_line[RASPI4B_HDMI_LINE_COUNT];
-  uint32_t audio_dma;
+  uint32_t audio_dma; /* Raw one-cell DREQ value from the HDMI DT binding. */
+  unsigned int audio_dma_channel;
+  unsigned int audio_dma_dreq;
 };
 
 struct raspi4b_hdmi_resources_s

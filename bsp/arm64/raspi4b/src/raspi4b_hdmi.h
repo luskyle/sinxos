@@ -10,6 +10,7 @@
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
 #include "drivers/gpu/bcm2711_hdmi_phy.h"
 #include "drivers/gpu/bcm2711_hdmi_audio.h"
+#include "drivers/gpu/bcm2711_hdmi_audio_dma.h"
 
 #include "raspi4b_hdmi_resources.h"
 
@@ -128,3 +129,9 @@ int raspi4b_hdmi_apply_audio_infoframe(
   struct raspi4b_hdmi_s *session,
   const struct bcm2711_hdmi_audio_infoframe_s *frame,
   unsigned int poll_limit);
+int raspi4b_hdmi_submit_audio_dma(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2835_dma_channel_s *channel,
+  struct bcm2835_dma_cb_s *control_block, uint32_t control_block_dma,
+  const void *source, uint32_t source_dma, size_t length,
+  unsigned int timeout_us);
