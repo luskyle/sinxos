@@ -82,6 +82,7 @@ usage() {
   printf 'Use --vec-pipeline to compose explicit HVS5, PV3, VEC/clock/power and surface flush lifecycles without boot access.\n'
   printf 'Use --hdmi-resources to compile the read-only HDMI0/HDMI1 DTB validator without hardware access.\n'
   printf 'Use --hdmi-core to link the read-only BCM2711 HDMI revision/HPD core without boot access.\n'
+  printf 'Use --hdmi-observe to build the explicit clock-owned HDMI revision/HPD observer without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -172,6 +173,7 @@ VEC=0
 VEC_PIPELINE=0
 HDMI_RESOURCES=0
 HDMI_CORE=0
+HDMI_OBSERVE=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
 THERMAL=0
@@ -335,6 +337,7 @@ while [[ $# -gt 0 ]]; do
     --vec-pipeline) VEC=1; HVS=1; VEC_PIPELINE=1; shift ;;
     --hdmi-resources) HDMI_RESOURCES=1; shift ;;
     --hdmi-core) HDMI_CORE=1; shift ;;
+    --hdmi-observe) HDMI_RESOURCES=1; HDMI_CORE=1; HDMI_OBSERVE=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -961,6 +964,20 @@ fi
 if [[ "${HDMI_CORE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-core"
   CONFIG_LINES+=("CONFIG_BCM2711_HDMI=y")
+fi
+if [[ "${HDMI_OBSERVE}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-observe"
+  CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_OBSERVE=y")
+  if [[ "${DSI}" -eq 0 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
+                   "CONFIG_BCM2835_MAILBOX=y"
+                   "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                   "CONFIG_GPIO_LED=y"
+                   "CONFIG_REGULATOR_GPIO=y"
+                   "CONFIG_FIRMWARE_CLOCK=y"
+                   "CONFIG_FIRMWARE_RESET=y"
+                   "CONFIG_BCM2711_CPRMAN=y")
+  fi
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"

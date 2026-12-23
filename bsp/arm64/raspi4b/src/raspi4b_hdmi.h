@@ -1,0 +1,42 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_hdmi.h
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#pragma once
+
+#include "drivers/clock/firmware_clock.h"
+#include "drivers/gpu/bcm2711_hdmi.h"
+
+#include "raspi4b_hdmi_resources.h"
+
+struct raspi4b_hdmi_s
+{
+  struct raspi4b_hdmi_s *identity;
+  struct bcm2711_hdmi_s controller;
+  struct firmware_clock_state_session_s clock_session;
+  struct firmware_clock_s firmware_clock;
+  uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
+  size_t size[BCM2711_HDMI_WINDOW_COUNT];
+  unsigned int port;
+  int last_error;
+  bool ready;
+  bool clock_initialized;
+  bool clock_acquired;
+  bool fault;
+};
+
+int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
+                      const struct raspi4b_hdmi_resources_s *resources,
+                      unsigned int port,
+                      const struct firmware_clock_s *firmware_clock);
+int raspi4b_hdmi_initialize(struct raspi4b_hdmi_s *session,
+                            unsigned int port);
+
+/* Take explicit ownership of firmware clock 13, enable it and require a
+ * nonzero configured rate before reading the two observation registers.
+ * Restore and release the original clock state after the read. */
+int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
+                         struct bcm2711_hdmi_status_s *status);
+int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session);
+int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session);

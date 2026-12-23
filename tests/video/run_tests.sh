@@ -16,6 +16,7 @@ vec_session_binary="$(mktemp)"
 vec_pipeline_binary="$(mktemp)"
 hdmi_resource_binary="$(mktemp)"
 hdmi_core_binary="$(mktemp)"
+raspi4b_hdmi_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -55,6 +56,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${vec_pipeline_binary}" \
   "${hdmi_resource_binary}" \
   "${hdmi_core_binary}" \
+  "${raspi4b_hdmi_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -389,6 +391,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_hdmi_core.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${hdmi_core_binary}"
 "${hdmi_core_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi.c" -o "${raspi4b_hdmi_binary}"
+"${raspi4b_hdmi_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
@@ -2053,6 +2064,71 @@ for name, (old, new) in hdmi_core_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI core mutation was not rejected: {name}')
 print(f'HDMI core reverse controls rejected: {len(hdmi_core_mutations)}')
+
+raspi4b_hdmi_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi.c'
+).read_text()
+raspi4b_hdmi_mutations = {
+    'bind-inactive-hdmi-resource': (
+        'if (!resource->present || !resource->active)',
+        'if (!resource->present || false)',
+    ),
+    'allow-unlisted-hdmi-offset': (
+        '(offset != HDMI_CORE_REV && offset != HDMI_HOTPLUG))',
+        'false)',
+    ),
+    'skip-hdmi-clock-enable': (
+        'ret = firmware_clock_state_session_set(&session->clock_session, true);',
+        'ret = 0;',
+    ),
+    'ignore-zero-hdmi-clock-rate': (
+        'return rate == 0u ? -EINVAL : 0;',
+        'return 0;',
+    ),
+    'skip-hdmi-clock-restore': (
+        'ret = firmware_clock_state_session_restore(\n'
+        '            &session->clock_session);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-clock-recovery': (
+        'ret = firmware_clock_state_session_recover_close(\n'
+        '            &session->clock_session);',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in raspi4b_hdmi_mutations.items():
+    if raspi4b_hdmi_source.count(old) != 1:
+        raise SystemExit(f'missing Pi 4B HDMI mutation anchor: {name}')
+    mutated = out / f'raspi4b-hdmi-{name}.c'
+    binary = out / f'raspi4b-hdmi-{name}'
+    mutated.write_text(raspi4b_hdmi_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi.c'), str(mutated),
+            str(root / 'drivers/gpu/bcm2711_hdmi.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'Pi 4B HDMI mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'Pi 4B HDMI mutation was not rejected: {name}')
+print(
+    f'Pi 4B HDMI reverse controls rejected: '
+    f'{len(raspi4b_hdmi_mutations)}'
+)
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

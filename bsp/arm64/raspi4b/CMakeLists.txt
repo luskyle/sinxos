@@ -644,6 +644,16 @@ if(CONFIG_RASPI4B_HDMI_RESOURCES)
   target_sources(board PRIVATE src/raspi4b_hdmi_resources.c)
 endif()
 
+if(CONFIG_RASPI4B_HDMI_OBSERVE)
+  if(NOT CONFIG_RASPI4B_HDMI_RESOURCES OR NOT CONFIG_BCM2711_HDMI OR
+     NOT CONFIG_RASPI4B_FIRMWARE OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B HDMI observation requires validated resources, HDMI core, firmware clock and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi.c)
+endif()
+
 if(CONFIG_RASPI4B_PIXELVALVE_RESOURCES)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "Pi 4B PixelValve resources require DTB, libfdt and ARM64")

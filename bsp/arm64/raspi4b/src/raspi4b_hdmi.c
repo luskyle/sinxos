@@ -1,0 +1,300 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_hdmi.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/arch/arch.h"
+#include "sinxos/arch/arm64/arm64_arch.h"
+#include "sinxos/arch/irq.h"
+#include "sinxos/errno.h"
+#include "sinxos/libs/fdt.h"
+#include "sinxos/string.h"
+
+#include "raspi4b_clock.h"
+#include "raspi4b_hdmi.h"
+
+#define HDMI_CORE_REV 0x000u
+#define HDMI_HOTPLUG  0x1a8u
+
+static bool hdmi_session_valid(const struct raspi4b_hdmi_s *session)
+{
+  return session != NULL && session->identity == session && session->ready &&
+         session->port < RASPI4B_HDMI_COUNT &&
+         session->controller.identity == &session->controller &&
+         session->controller.ready;
+}
+
+static int hdmi_native_read32(void *context, unsigned int window,
+                              uintptr_t base, uint32_t offset, uint32_t *value)
+{
+  struct raspi4b_hdmi_s *session = context;
+  uint32_t result;
+
+  if (!hdmi_session_valid(session) || window != BCM2711_HDMI_WINDOW_HDMI ||
+      base != session->base[window] || value == NULL ||
+      (offset != HDMI_CORE_REV && offset != HDMI_HOTPLUG))
+    {
+      return -EINVAL;
+    }
+  result = getreg32(base + offset);
+  if (result == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  *value = result;
+  return 0;
+}
+
+static const struct bcm2711_hdmi_ops_s g_hdmi_native_ops =
+{
+  .read32 = hdmi_native_read32,
+  .context = NULL
+};
+
+static int hdmi_fault(struct raspi4b_hdmi_s *session, int error)
+{
+  session->fault = true;
+  session->last_error = error;
+  return error;
+}
+
+int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
+                      const struct raspi4b_hdmi_resources_s *resources,
+                      unsigned int port,
+                      const struct firmware_clock_s *firmware_clock)
+{
+  const struct raspi4b_hdmi_resource_s *resource;
+  struct bcm2711_hdmi_ops_s ops = g_hdmi_native_ops;
+  uintptr_t bases[BCM2711_HDMI_WINDOW_COUNT];
+  size_t sizes[BCM2711_HDMI_WINDOW_COUNT];
+  unsigned int window;
+  int ret;
+
+  if (session == NULL || resources == NULL || firmware_clock == NULL ||
+      port >= RASPI4B_HDMI_COUNT)
+    {
+      return -EINVAL;
+    }
+  if (session->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  resource = &resources->port[port];
+  if (!resource->present || !resource->active)
+    {
+      return -ENODEV;
+    }
+  for (window = 0; window < BCM2711_HDMI_WINDOW_COUNT; window++)
+    {
+      if (resource->window[window].base == 0u ||
+          resource->window[window].size == 0u)
+        {
+          return -ENODEV;
+        }
+      bases[window] = resource->window[window].base;
+      sizes[window] = resource->window[window].size;
+    }
+
+  memset(session, 0, sizeof(*session));
+  session->firmware_clock = *firmware_clock;
+  session->port = port;
+  memcpy(session->base, bases, sizeof(bases));
+  memcpy(session->size, sizes, sizeof(sizes));
+  ops.context = session;
+  ret = bcm2711_hdmi_initialize(&session->controller, &ops, port,
+                                session->base, session->size);
+  if (ret < 0)
+    {
+      memset(session, 0, sizeof(*session));
+      return ret;
+    }
+  session->identity = session;
+  session->ready = true;
+  return 0;
+}
+
+int raspi4b_hdmi_initialize(struct raspi4b_hdmi_s *session,
+                            unsigned int port)
+{
+  struct raspi4b_hdmi_resources_s resources;
+  struct firmware_clock_s firmware_clock;
+  int ret;
+
+  if (session == NULL || port >= RASPI4B_HDMI_COUNT)
+    {
+      return -EINVAL;
+    }
+  ret = raspi4b_hdmi_resources_parse(fdt_get(), fdt_get_size(),
+                                     &resources);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!resources.port[port].present || !resources.port[port].active)
+    {
+      return -ENODEV;
+    }
+  ret = raspi4b_clock_firmware_provider(&firmware_clock);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return raspi4b_hdmi_bind(session, &resources, port, &firmware_clock);
+}
+
+static int hdmi_clock_open(struct raspi4b_hdmi_s *session)
+{
+  uint32_t rate = 0u;
+  int ret;
+
+  ret = firmware_clock_state_session_initialize(
+    &session->clock_session, &session->firmware_clock,
+    RASPI4B_HDMI_CLOCK_ID);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  session->clock_initialized = true;
+  ret = firmware_clock_state_session_acquire(&session->clock_session);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  session->clock_acquired = true;
+  ret = firmware_clock_state_session_set(&session->clock_session, true);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = firmware_clock_get_rate(&session->firmware_clock,
+                                RASPI4B_HDMI_CLOCK_ID, &rate);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return rate == 0u ? -EINVAL : 0;
+}
+
+static int hdmi_clock_close(struct raspi4b_hdmi_s *session)
+{
+  int ret;
+
+  if (session->clock_acquired)
+    {
+      if (session->clock_session.fault)
+        {
+          ret = firmware_clock_state_session_recover_close(
+            &session->clock_session);
+        }
+      else
+        {
+          ret = firmware_clock_state_session_restore(
+            &session->clock_session);
+        }
+      if (ret < 0)
+        {
+          return ret;
+        }
+      session->clock_acquired = false;
+    }
+  memset(&session->clock_session, 0, sizeof(session->clock_session));
+  session->clock_initialized = false;
+  return 0;
+}
+
+int raspi4b_hdmi_observe(struct raspi4b_hdmi_s *session,
+                         struct bcm2711_hdmi_status_s *status)
+{
+  struct bcm2711_hdmi_status_s local;
+  int observe_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session) || status == NULL)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->clock_initialized ||
+      session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+
+  observe_error = hdmi_clock_open(session);
+  if (observe_error == 0)
+    {
+      observe_error = bcm2711_hdmi_observe(&session->controller, &local);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (observe_error < 0)
+    {
+      session->last_error = observe_error;
+      return observe_error;
+    }
+  session->last_error = 0;
+  *status = local;
+  return 0;
+}
+
+int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
+{
+  int ret;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!session->fault)
+    {
+      return session->clock_initialized || session->clock_acquired ?
+             -EBUSY : 0;
+    }
+  ret = hdmi_clock_close(session);
+  if (ret < 0)
+    {
+      return hdmi_fault(session, ret);
+    }
+  session->fault = false;
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
+{
+  int ret;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->clock_initialized || session->clock_acquired)
+    {
+      return -EBUSY;
+    }
+  ret = bcm2711_hdmi_uninitialize(&session->controller);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  memset(session, 0, sizeof(*session));
+  return 0;
+}

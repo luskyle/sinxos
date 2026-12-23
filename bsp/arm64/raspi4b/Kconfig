@@ -270,6 +270,20 @@ config RASPI4B_HDMI_RESOURCES
 	  descriptor. Disabled nodes remain present/inactive without validation.
 	  No MMIO, clock, reset, DMA, IRQ or boot action is performed.
 
+config RASPI4B_HDMI_OBSERVE
+	bool "Observe Pi 4B HDMI revision and HPD with explicit clock ownership"
+	depends on RASPI4B_HDMI_RESOURCES && BCM2711_HDMI
+	depends on RASPI4B_FIRMWARE && FIRMWARE_CLOCK
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind an active HDMI0/1 resource to the read-only HDMI core. Each explicit
+	  observation acquires and enables firmware HSM clock13, requires a nonzero
+	  rate before MMIO, reads revision/HPD and restores the original clock state.
+	  Failures retain clock ownership for recover_close. No reset, clock14,
+	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
+
 config RASPI4B_HVS
 	bool "Own Pi 4B HVS clock and direct MMIO scanout session"
 	depends on RASPI4B_HVS_RESOURCES && BCM2711_HVS && RASPI4B_FIRMWARE && FIRMWARE_CLOCK
