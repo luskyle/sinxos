@@ -615,3 +615,24 @@ clock2/双时钟、隔行延迟和NTSC htotal858 odd-field-first。完整video�
 12份PixelValve反向控制、Clean `--dsi-pipeline` 894步及强制65 API ELF通过；
 尚无HDMI/VEC encoder、HPD/EDID模式选择、音频或真机像素，
 `hardware_verified=false`。
+
+VEC运行时阶段（2026-12-23）：新增默认关闭的`RASPI4B_VEC_RESOURCES`和
+`RASPI4B_VEC`。资源层只读校验唯一`/soc/vec@7ec13000`：活动节点必须是
+`0xfec13000/0x1000`、GIC SPI123高电平IRQ155、firmware clock 15和
+`/soc/power`的power domain 7；原厂disabled节点只报告present/inactive且
+不验证资源。34个libfdt场景含真实基础DTB，9份资源源码反向控制全部拒绝。
+
+板级会话先无硬件访问完成绑定，只允许16个VEC寄存器偏移并拒绝`DAC_TEST`。
+start先验证TV时序，再快照power domain 7；只读取得clock 15 advertised
+limits后，以“当前configured rate与108MHz目标”为两端建立显式范围并取得
+独占rate session，快照clock启停状态。随后按power on→设置并核对108MHz→
+开启clock→program VEC的顺序执行，使最后硬件写入仍是VEC enable。stop按
+VEC下电还原→clock安全禁用并恢复原频率/启停状态→恢复power顺序完成。
+start/stop任一阶段失败保留FAULT和已取得所有权；recover_close只向前清理，
+并可在clock或power恢复自身失败后重试。12份会话源码反向控制全部拒绝。
+
+完整video回归、Clean `--vec` ARM64 863步、强制14 API ELF零未解析、普通
+显式镜像无自动入口和默认镜像隔离均通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
+当前仍无VEC IRQ155、PV3/HVS组合、模式策略、复合电气/时序波形或真机验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -4388,3 +4388,12 @@ PAL-60、PAL-M、PAL-N和SECAM的普通/隔行配置、858/864行约束、BCM271
 反向控制全部拒绝；完整video回归、Clean `--vec` ARM64 845步、强制7 API ELF
 零未解析及默认/普通镜像隔离通过。尚无板级VEC资源/时钟/电源、PV3/HVS组合、
 复合显示波形或真机验收，`hardware_verified=false`，全部20类硬件仍未完成。
+
+Pi 4B VEC运行时回归（2026-12-23）：`test_raspi4b_vec_resources.c`以34个
+libfdt场景核对活动资源、窗口、IRQ155、clock15、power domain7、所有字段错误、
+disabled/absent和真实原厂DTB；`test_raspi4b_vec.c`核对16偏移白名单、
+power/clock/MMIO写入顺序、原频率与启停状态快照、108MHz精确确认、显式范围、
+start九类失败、stop漂移与各类失败、recover失败重试及中断拒绝。9份资源和
+12份会话源码反向控制全部拒绝；完整video回归、Clean `--vec` ARM64 863步、
+强制14 API ELF零未解析及默认/普通镜像隔离通过。尚无VEC IRQ、PV3/HVS、
+复合波形或真机验收，`hardware_verified=false`，全部20类硬件仍未完成。

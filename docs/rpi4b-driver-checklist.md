@@ -538,3 +538,10 @@ enable-last、持久写回读、健康快照还原与故障正向恢复；9份�
 video回归、Clean ARM64 845步及强制7 API ELF通过。尚无VEC资源/clock15/
 power7、PV3/HVS、复合波形或真机验收，全部20类硬件保持
 `hardware_verified=false`。
+
+Pi 4B VEC运行时补充（2026-12-23）：新增`RASPI4B_VEC_RESOURCES`与
+`RASPI4B_VEC`，验证活动VEC窗口/IRQ155/clock15/domain7，建立clock15有界
+rate与state所有权、power domain7快照和方向明确的启停/故障恢复；34个资源
+场景、9份资源及12份会话反向控制、完整video回归、Clean ARM64 863步和强制
+14 API ELF通过。尚无VEC IRQ、PV3/HVS、复合波形或真机验收，全部20类硬件
+保持`hardware_verified=false`。

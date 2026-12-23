@@ -513,3 +513,19 @@ pixel repetition。
 测试覆盖HDMI0/HDMI1/VEC普通、双时钟和隔行精确值；PixelValve源码反向
 控制由9份增至12份并全部拒绝。Clean `--dsi-pipeline` 894步、强制65 API ELF及默认/
 普通镜像隔离通过，尚无HDMI/VEC encoder或真机像素，`hardware_verified=false`。
+
+## Pi 4B VEC 运行时绑定
+
+默认关闭的`RASPI4B_VEC`现把VEC核心绑定到Pi 4B运行时资源、firmware clock 15
+显式rate session和power domain 7会话。start只读取得已声明limits，以当前
+configured rate与固定108MHz目标建立有界范围并独占clock 15，随后按电源开启、
+设置并确认108MHz、开启时钟、最后启用VEC的顺序执行；stop逆序恢复VEC、原
+频率/启停状态和原电源状态。故障保留所有权，recover_close仅向前清理并支持
+时钟或电源恢复重试。原生MMIO只允许修改VEC核心使用的寄存器，显式拒绝
+`DAC_TEST`及其余窗口。
+
+当前没有VEC中断、PV3/HVS链路组合、模式策略、输出电气测量或真机验收；
+`--vec`仅构建显式会话，不产生boot调用。完整video回归、Clean ARM64 863步、
+强制14 API ELF和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
+`hardware_verified=false`，全部20类硬件目标仍未完成。

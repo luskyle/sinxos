@@ -912,3 +912,5 @@ GPIO 自动场景运行 G1 的 `test_rpi4b_gpio.sh`；eMMC2 运行
 
 | PV-005 | A/H | PixelValve扩展全五路：PV2/HDMI0 2ppc/FIFO238/clock1，PV4/HDMI1 2ppc/FIFO32/clock1，PV3/VEC clock2/双时钟；支持隔行even/odd场、NTSC858 odd-first、even快照恢复，拒绝HDMI双时钟。板级绑定五profile和隔行/INTEN白名单；12份PV反向控制、完整video回归、Clean ARM64 894步及强制65API ELF通过；尚无HDMI/VEC encoder或真机验收。 |
 | VEC-001 | A/H | 新增默认关闭的BCM2711 VEC复合视频编码核心：接受八种上游TV模式，校验858/864行和垂直边界；保存十四个修改寄存器，按固定v6.6顺序配置reset、钳位、模式、BCM2711 DAC、定制子载波并在最后写VEC_EN，持久写回读。健康stop关闭CFG、DAC四路下电并还原；失败保留ACTIVE/FAULT供正向清理。9份反向控制、完整video回归、Clean `--vec` ARM64 845步、强制7API ELF及默认/普通镜像隔离通过；尚无VEC板级资源、clock15/power7、PV3/HVS、真机复合输出或硬件验收，`hardware_verified=false`。 |
+| VEC-002 | A/H | 新增RASPI4B_VEC_RESOURCES只读解析唯一VEC节点：disabled/absent不验证，active要求翻译为0xfec13000/0x1000、GIC SPI123 IRQ155、firmware clock15和/soc/power domain7；34场景含真实DTB，9份反向控制、完整video回归和Clean `--vec`通过；尚无会话/真机验收。 |
+| VEC-003 | A/H | 新增RASPI4B_VEC运行时会话：16偏移MMIO白名单、power domain7快照、clock15显式范围rate ownership、108MHz确认与state快照，power→rate→clock→VEC启用和VEC→clock→power逆序恢复，故障重试。12份反向控制、完整video回归、Clean ARM64 863步及强制14API ELF通过；尚无IRQ/PV3/HVS/波形或真机验收，`hardware_verified=false`。 |

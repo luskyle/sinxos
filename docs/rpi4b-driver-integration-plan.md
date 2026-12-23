@@ -3662,3 +3662,14 @@ PAL-60、PAL-M、PAL-N和SECAM，校验858/864行及垂直约束，快照十四�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-core-20261223-arm64`。
 尚无VEC DTB资源、clock 15/power domain 7事务、PV3/HVS组合、复合波形或真机
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 Pi 4B VEC运行时：新增`RASPI4B_VEC_RESOURCES`，只读核对
+`/soc/vec@7ec13000`的`0xfec13000/0x1000`、IRQ155、firmware clock15和
+`/soc/power` domain7；34个libfdt场景含原厂disabled DTB。新增`RASPI4B_VEC`，
+以advertised limits和108MHz目标建立显式clock range并取得独占所有权，保存
+power/clock原状态，按power→108MHz→clock→VEC启用，停止按VEC→clock→power
+逆序恢复，支持恢复失败重试；9份资源和12份会话反向控制全部拒绝。完整video
+回归、Clean `--vec` ARM64 863步及强制14 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
+尚无VEC IRQ、PV3/HVS组合、模式策略、复合波形或真机验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

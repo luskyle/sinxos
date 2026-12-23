@@ -11042,3 +11042,21 @@ BCM2711 DAC配置、可选定制子载波和DAC上电，最后写`VEC_CFG.VEC_EN
 当前仍缺VEC运行时DTB资源、firmware clock 15与power domain 7的显式事务、
 PV3/HVS组合、模式策略和复合输出电气/波形验证，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+2026-12-23 Pi 4B VEC运行时接入：`RASPI4B_VEC_RESOURCES`只读验证唯一
+`/soc/vec@7ec13000`的CPU窗口`0xfec13000/0x1000`、GIC SPI123/IRQ155、
+firmware clock15及`/soc/power` domain7；原厂disabled节点保持present/
+inactive。`RASPI4B_VEC`先验证八模式时序，再快照clock15启停状态和电源域原
+状态；没有根据未经验证的固件范围直接改频，而是读取advertised limits，以当时
+configured rate与108MHz目标建立有界范围并取得独占所有权。写入顺序为开启
+power domain7、设置并确认108MHz、开启clock15、最后启动VEC；停止先关闭并
+还原VEC，再恢复clock原频率/启停状态和power原状态。任一步失败保留FAULT与
+所有权，recover_close只向前清理并可重试clock或power恢复。
+
+主机模型覆盖34个资源场景、16偏移原生MMIO白名单、9类start失败、stop故障/
+漂移和recover重试；9份资源及12份会话反向控制全部拒绝。完整video回归、
+Clean `--vec` ARM64 863步、强制14 API ELF零未解析及默认镜像隔离通过；证据
+位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
+尚无VEC IRQ155、PV3/HVS链路组合、模式策略、真实复合电气/时序波形或真机
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
