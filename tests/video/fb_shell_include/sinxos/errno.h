@@ -6,3 +6,4 @@
 #define ERANGE 34
 #define EIO 5
 #define EACCES 13
+#define ENOTSUP 138

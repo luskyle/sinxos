@@ -5389,6 +5389,38 @@ fb_shell_mutations = {
         '      return reply(io, "open", g_last_error);',
         '      return reply(io, "open", g_last_error);',
     ),
+    'accept-reversed-colour-fields': (
+        '         g_var.blue.length == 8u && g_var.red.msb_right == 0u &&\n',
+        '         true &&\n',
+    ),
+    'accept-partial-alpha-field': (
+        '         (g_var.transp.length == 0u || g_var.transp.length == 8u) &&\n',
+        '         true &&\n',
+    ),
+    'ignore-component-range': (
+        '  if (digits == 0u || result > 255u ||\n'
+        '      (final ? *text != \'\\0\' : *text != \',\'))\n'
+        '    {\n'
+        '      return result > 255u ? -ERANGE : -EINVAL;\n'
+        '    }',
+        '  if (digits == 0u ||\n'
+        '      (final ? *text != \'\\0\' : *text != \',\'))\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }',
+    ),
+    'hardcode-red-bitfield': (
+        '  colour = (components[0] << g_var.red.offset) |\n',
+        '  colour = (components[0] << 16u) |\n',
+    ),
+    'require-alpha-when-absent': (
+        '  has_alpha = g_var.transp.length == 8u;\n',
+        '  has_alpha = true;\n',
+    ),
+    'skip-alpha-offset-range': (
+        '         (g_var.transp.length == 0u || g_var.transp.offset <= 24u);\n',
+        '         true;\n',
+    ),
 }
 for name, (old, new) in fb_shell_mutations.items():
     if fb_shell_source.count(old) != 1:
