@@ -4536,3 +4536,13 @@ ELF零未解析及默认镜像隔离通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-phy-session-20261223-arm64`。
 尚无调度器/控制器激活、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机
 显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI调度器测试阶段（2026-12-23）：新增端口0/1 VID_CTL偏移、同步极性、已有
+HDMI模式拒绝、HDMI_ACTIVE超时、调度器/VID_CTL写失败、部分快照恢复、中断
+上下文拒绝、活动状态保护和板级时序/PHY前置条件测试。完整video套件在
+ASan/UBSan下通过，5份调度器反向控制与11份板级反向控制全部被拒绝；
+Clean `--hdmi-observe` ARM64 859步、强制2 API ELF零未解析及默认镜像
+符号隔离通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
+尚无PixelValve/HVS组合、DDC/EDID、音频、KMS或真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

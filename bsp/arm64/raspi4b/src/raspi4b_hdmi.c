@@ -81,7 +81,9 @@ static int hdmi_native_read32(void *context, unsigned int window,
       offset == BCM2711_HDMI_TIMING_VERTB0 ||
       offset == BCM2711_HDMI_TIMING_VERTA1 ||
       offset == BCM2711_HDMI_TIMING_VERTB1 ||
-      offset == BCM2711_HDMI_TIMING_MISC));
+      offset == BCM2711_HDMI_TIMING_MISC ||
+      offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
+      offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1));
   if (!hdmi_session_valid(session) || !allowed ||
       base != session->base[window] || value == NULL)
     {
@@ -114,7 +116,9 @@ static int hdmi_native_write32(void *context, unsigned int window,
                    offset == BCM2711_HDMI_TIMING_VERTB0 ||
                    offset == BCM2711_HDMI_TIMING_VERTA1 ||
                    offset == BCM2711_HDMI_TIMING_VERTB1 ||
-                   offset == BCM2711_HDMI_TIMING_MISC)) ||
+                   offset == BCM2711_HDMI_TIMING_MISC ||
+                   offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
+                   offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1)) ||
                  (window == BCM2711_HDMI_WINDOW_DVP &&
                   offset == HDMI_CLOCK_STOP);
 
@@ -255,6 +259,11 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
 
     ret = bcm2711_hdmi_timing_session_initialize(&session->timing,
                                                  &timing_ops, port);
+    if (ret == 0)
+      {
+        ret = bcm2711_hdmi_scheduler_initialize(&session->scheduler,
+                                                &timing_ops, port);
+      }
   }
   if (ret == 0)
     {
@@ -429,6 +438,11 @@ int raspi4b_hdmi_reset(struct raspi4b_hdmi_s *session)
     {
       return -EBUSY;
     }
+  if (session->timing.applied || session->phy.applied ||
+      session->scheduler.enabled || session->scheduler.fault)
+    {
+      return session->scheduler.fault ? -EUCLEAN : -EBUSY;
+    }
 
   reset_error = hdmi_clock_open(session);
   if (reset_error < 0)
@@ -511,9 +525,13 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
     {
       return -EPERM;
     }
-  if (!session->fault)
+  if (!session->fault && !session->controller.fault &&
+      !session->timing.fault && !session->phy.fault &&
+      !session->scheduler.fault)
     {
-      return session->clock_initialized || session->clock_acquired ?
+      return session->clock_initialized || session->clock_acquired ||
+             session->timing.applied || session->phy.applied ||
+             session->scheduler.enabled ?
              -EBUSY : 0;
     }
   ret = 0;
@@ -528,6 +546,10 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
   if (ret == 0 && session->phy.fault)
     {
       ret = bcm2711_hdmi_phy_session_recover_close(&session->phy);
+    }
+  if (ret == 0 && session->scheduler.fault)
+    {
+      ret = bcm2711_hdmi_scheduler_recover_close(&session->scheduler);
     }
   if (ret == 0)
     {
@@ -562,6 +584,11 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
     {
       return -EBUSY;
     }
+  if (session->timing.applied || session->phy.applied ||
+      session->scheduler.enabled)
+    {
+      return -EBUSY;
+    }
   ret = bcm2711_hdmi_uninitialize(&session->controller);
   if (ret < 0)
     {
@@ -586,6 +613,8 @@ int raspi4b_hdmi_apply_timing(struct raspi4b_hdmi_s *session,
       return -EPERM;
     }
   if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault ||
       session->clock_initialized || session->clock_acquired)
     {
       return session->fault ? -EUCLEAN : -EBUSY;
@@ -623,6 +652,8 @@ int raspi4b_hdmi_restore_timing(struct raspi4b_hdmi_s *session)
       return -EPERM;
     }
   if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || session->scheduler.enabled ||
       session->clock_initialized || session->clock_acquired)
     {
       return session->fault ? -EUCLEAN : -EBUSY;
@@ -660,6 +691,8 @@ int raspi4b_hdmi_apply_phy(struct raspi4b_hdmi_s *session,
       return -EPERM;
     }
   if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || session->scheduler.enabled ||
       session->clock_initialized || session->clock_acquired)
     {
       return session->fault ? -EUCLEAN : -EBUSY;
@@ -696,6 +729,8 @@ int raspi4b_hdmi_restore_phy(struct raspi4b_hdmi_s *session)
       return -EPERM;
     }
   if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->scheduler.fault || session->scheduler.enabled ||
       session->clock_initialized || session->clock_acquired)
     {
       return session->fault ? -EUCLEAN : -EBUSY;
@@ -713,6 +748,94 @@ int raspi4b_hdmi_restore_phy(struct raspi4b_hdmi_s *session)
   if (restore_error < 0)
     {
       return hdmi_fault(session, restore_error);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_start_scheduler(struct raspi4b_hdmi_s *session,
+                                 bool hsync_positive,
+                                 bool vsync_positive)
+{
+  int apply_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  if (!session->timing.applied || !session->phy.applied ||
+      session->scheduler.enabled || session->scheduler.fault)
+    {
+      return session->timing.applied && session->phy.applied ?
+             -EBUSY : -EINVAL;
+    }
+  apply_error = hdmi_clock_open(session);
+  if (apply_error == 0)
+    {
+      apply_error = bcm2711_hdmi_scheduler_start(&session->scheduler,
+                                                 hsync_positive,
+                                                 vsync_positive);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (apply_error < 0)
+    {
+      return hdmi_fault(session, apply_error);
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hdmi_stop_scheduler(struct raspi4b_hdmi_s *session)
+{
+  int stop_error;
+  int cleanup;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault ||
+      session->timing.fault || session->phy.fault ||
+      session->clock_initialized || session->clock_acquired)
+    {
+      return session->fault ? -EUCLEAN : -EBUSY;
+    }
+  if (!session->scheduler.enabled)
+    {
+      return -EINVAL;
+    }
+  stop_error = hdmi_clock_open(session);
+  if (stop_error == 0)
+    {
+      stop_error = bcm2711_hdmi_scheduler_stop(&session->scheduler);
+    }
+  cleanup = hdmi_clock_close(session);
+  if (cleanup < 0)
+    {
+      return hdmi_fault(session, cleanup);
+    }
+  if (stop_error < 0)
+    {
+      return hdmi_fault(session, stop_error);
     }
   session->last_error = 0;
   return 0;

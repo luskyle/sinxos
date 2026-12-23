@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  ****************************************************************************/
 
+#include "sinxos/arch/irq.h"
 #include "sinxos/errno.h"
 #include "sinxos/string.h"
 
@@ -280,8 +281,13 @@ int bcm2711_hdmi_timing_session_apply(
         }
     }
   session->snapshot_valid = true;
-  session->target.scheduler =
-    scheduler | plan.scheduler_prepare | plan.scheduler_mode;
+  if ((scheduler & (HDMI_SCHEDULER_MODE_HDMI |
+                    BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE)) != 0u)
+    {
+      session->snapshot_valid = false;
+      return -EBUSY;
+    }
+  session->target.scheduler = scheduler | plan.scheduler_prepare;
   session->target.horza = plan.horza;
   session->target.horzb = plan.horzb;
   session->target.verta0 = plan.verta;
@@ -411,5 +417,362 @@ int bcm2711_hdmi_timing_session_uninitialize(
       return session->fault ? -EUCLEAN : -EBUSY;
     }
   memset(session, 0, sizeof(*session));
+  return 0;
+}
+
+static bool scheduler_linked(
+  const struct bcm2711_hdmi_scheduler_s *scheduler)
+{
+  return scheduler != NULL && scheduler->identity == scheduler &&
+         scheduler->ready && scheduler->port < 2u &&
+         scheduler->ops.read != NULL && scheduler->ops.write != NULL &&
+         scheduler->ops.barrier != NULL;
+}
+
+static int scheduler_fault(struct bcm2711_hdmi_scheduler_s *scheduler,
+                           int error)
+{
+  scheduler->fault = true;
+  scheduler->last_error = error;
+  return error;
+}
+
+static int scheduler_read(struct bcm2711_hdmi_scheduler_s *scheduler,
+                          uint32_t offset, uint32_t *value)
+{
+  int ret = scheduler->ops.read(scheduler->ops.context, offset, value);
+
+  if (ret > 0 || (ret == 0 && *value == UINT32_MAX))
+    {
+      ret = -EIO;
+    }
+  scheduler->ops.barrier(scheduler->ops.context);
+  return ret;
+}
+
+static int scheduler_write_verify(
+  struct bcm2711_hdmi_scheduler_s *scheduler, uint32_t offset,
+  uint32_t value)
+{
+  uint32_t actual;
+  int ret = scheduler->ops.write(scheduler->ops.context, offset, value);
+
+  if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  scheduler->ops.barrier(scheduler->ops.context);
+  if (ret == 0)
+    {
+      ret = scheduler_read(scheduler, offset, &actual);
+    }
+  return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;
+}
+
+static int scheduler_write_mode_verify(
+  struct bcm2711_hdmi_scheduler_s *scheduler, uint32_t offset,
+  uint32_t value)
+{
+  uint32_t actual;
+  int ret = scheduler->ops.write(scheduler->ops.context, offset, value);
+
+  if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  scheduler->ops.barrier(scheduler->ops.context);
+  if (ret == 0)
+    {
+      ret = scheduler_read(scheduler, offset, &actual);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return (actual & ~BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE) ==
+         (value & ~BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE) ? 0 : -EUCLEAN;
+}
+
+static int scheduler_disable_wait(struct bcm2711_hdmi_scheduler_s *scheduler,
+                                  uint32_t scheduler_control)
+{
+  uint32_t active;
+  unsigned int tries;
+  int ret;
+
+  ret = scheduler_write_mode_verify(
+    scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+    scheduler_control & ~BCM2711_HDMI_SCHEDULER_MODE_HDMI);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  for (tries = 0; tries < 1024u; tries++)
+    {
+      ret = scheduler_read(scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+                           &active);
+      if (ret < 0 ||
+          (active & BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE) == 0u)
+        {
+          break;
+        }
+    }
+  if (ret == 0 && tries == 1024u)
+    {
+      ret = -ETIMEDOUT;
+    }
+  return ret;
+}
+
+int bcm2711_hdmi_scheduler_initialize(
+  struct bcm2711_hdmi_scheduler_s *scheduler,
+  const struct bcm2711_hdmi_timing_ops_s *ops, unsigned int port)
+{
+  if (scheduler == NULL || ops == NULL || !ops->read || !ops->write ||
+      !ops->barrier || port >= 2u || scheduler->identity != NULL)
+    {
+      return -EINVAL;
+    }
+  memset(scheduler, 0, sizeof(*scheduler));
+  scheduler->ops = *ops;
+  scheduler->port = port;
+  scheduler->identity = scheduler;
+  scheduler->ready = true;
+  return 0;
+}
+
+int bcm2711_hdmi_scheduler_start(
+  struct bcm2711_hdmi_scheduler_s *scheduler,
+  bool hsync_positive, bool vsync_positive)
+{
+  uint32_t vid_ctl;
+  uint32_t scheduler_control;
+  uint32_t active;
+  unsigned int tries;
+  int ret;
+
+  if (!scheduler_linked(scheduler))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (scheduler->fault || scheduler->enabled)
+    {
+      return scheduler->fault ? -EUCLEAN : -EBUSY;
+    }
+  ret = scheduler_read(scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+                       &scheduler_control);
+  if (ret < 0)
+    {
+      return scheduler_fault(scheduler, ret);
+    }
+  ret = scheduler_read(scheduler, scheduler->port == 0u ?
+                       BCM2711_HDMI_TIMING_VID_CTL_HDMI0 :
+                       BCM2711_HDMI_TIMING_VID_CTL_HDMI1, &vid_ctl);
+  if (ret < 0)
+    {
+      return scheduler_fault(scheduler, ret);
+    }
+  if ((scheduler_control &
+       (BCM2711_HDMI_SCHEDULER_MODE_HDMI |
+        BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE)) != 0u)
+    {
+      return -EBUSY;
+    }
+  scheduler->saved_scheduler = scheduler_control;
+  scheduler->saved_vid_ctl = vid_ctl;
+  scheduler->snapshot_valid = true;
+  vid_ctl = BCM2711_HDMI_VID_CTL_ENABLE |
+            BCM2711_HDMI_VID_CTL_UNDERFLOW_ENABLE |
+            BCM2711_HDMI_VID_CTL_FRAME_RESET |
+            BCM2711_HDMI_VID_CTL_CLRRGB |
+            (vsync_positive ? 0u : BCM2711_HDMI_VID_CTL_VSYNC_LOW) |
+            (hsync_positive ? 0u : BCM2711_HDMI_VID_CTL_HSYNC_LOW);
+  scheduler->vid_ctl_owned = true;
+  ret = scheduler_write_verify(scheduler, scheduler->port == 0u ?
+                               BCM2711_HDMI_TIMING_VID_CTL_HDMI0 :
+                               BCM2711_HDMI_TIMING_VID_CTL_HDMI1, vid_ctl);
+  if (ret == 0)
+    {
+      ret = scheduler_write_verify(scheduler, scheduler->port == 0u ?
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI0 :
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI1,
+                                   vid_ctl & ~BCM2711_HDMI_VID_CTL_BLANKPIX);
+    }
+  if (ret == 0)
+    {
+      scheduler_control |= BCM2711_HDMI_SCHEDULER_MANUAL_FORMAT |
+                            BCM2711_HDMI_SCHEDULER_IGNORE_VSYNC |
+                            BCM2711_HDMI_SCHEDULER_MODE_HDMI;
+      scheduler->mode_owned = true;
+      ret = scheduler_write_mode_verify(scheduler,
+                                        BCM2711_HDMI_TIMING_SCHEDULER,
+                                        scheduler_control);
+    }
+  if (ret == 0)
+    {
+      for (tries = 0; tries < 1024u; tries++)
+        {
+          ret = scheduler_read(scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+                               &active);
+          if (ret < 0 || (active &
+                          BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE) != 0u)
+            {
+              break;
+            }
+        }
+      if (ret == 0 && tries == 1024u)
+        {
+          ret = -ETIMEDOUT;
+        }
+    }
+  if (ret < 0)
+    {
+      if (scheduler->snapshot_valid && scheduler->mode_owned)
+        {
+          (void)scheduler_write_mode_verify(
+            scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+            scheduler->saved_scheduler);
+        }
+      return scheduler_fault(scheduler, ret);
+    }
+  scheduler->enabled = true;
+  scheduler->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hdmi_scheduler_stop(struct bcm2711_hdmi_scheduler_s *scheduler)
+{
+  uint32_t value;
+  int ret;
+
+  if (!scheduler_linked(scheduler))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (scheduler->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!scheduler->enabled)
+    {
+      return -EINVAL;
+    }
+  ret = scheduler_read(scheduler, BCM2711_HDMI_TIMING_SCHEDULER, &value);
+  if (ret == 0)
+    {
+      ret = scheduler_disable_wait(scheduler, value);
+    }
+  if (ret == 0)
+    {
+      ret = scheduler_write_verify(scheduler,
+                                   BCM2711_HDMI_TIMING_SCHEDULER,
+                                   scheduler->saved_scheduler);
+    }
+  if (ret == 0)
+    {
+      ret = scheduler_write_verify(scheduler, scheduler->port == 0u ?
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI0 :
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI1,
+                                   scheduler->saved_vid_ctl);
+    }
+  if (ret < 0)
+    {
+      return scheduler_fault(scheduler, ret);
+    }
+  scheduler->enabled = false;
+  scheduler->snapshot_valid = false;
+  scheduler->vid_ctl_owned = false;
+  scheduler->mode_owned = false;
+  scheduler->saved_scheduler = 0u;
+  scheduler->saved_vid_ctl = 0u;
+  scheduler->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hdmi_scheduler_recover_close(
+  struct bcm2711_hdmi_scheduler_s *scheduler)
+{
+  uint32_t value;
+  int ret;
+
+  if (!scheduler_linked(scheduler))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!scheduler->fault)
+    {
+      return scheduler->enabled ? -EBUSY : 0;
+    }
+  if (!scheduler->snapshot_valid)
+    {
+      scheduler->enabled = false;
+      scheduler->vid_ctl_owned = false;
+      scheduler->mode_owned = false;
+      scheduler->fault = false;
+      scheduler->last_error = 0;
+      return 0;
+    }
+  ret = 0;
+  if (scheduler->mode_owned)
+    {
+      ret = scheduler_read(scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+                           &value);
+      if (ret == 0)
+        {
+          ret = scheduler_disable_wait(scheduler, value);
+        }
+      if (ret == 0)
+        {
+          ret = scheduler_write_verify(
+            scheduler, BCM2711_HDMI_TIMING_SCHEDULER,
+            scheduler->saved_scheduler);
+        }
+    }
+  if (ret == 0 && scheduler->vid_ctl_owned)
+    {
+      ret = scheduler_write_verify(scheduler, scheduler->port == 0u ?
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI0 :
+                                   BCM2711_HDMI_TIMING_VID_CTL_HDMI1,
+                                   scheduler->saved_vid_ctl);
+    }
+  if (ret < 0)
+    {
+      return scheduler_fault(scheduler, ret);
+    }
+  scheduler->enabled = false;
+  scheduler->snapshot_valid = false;
+  scheduler->vid_ctl_owned = false;
+  scheduler->mode_owned = false;
+  scheduler->saved_scheduler = 0u;
+  scheduler->saved_vid_ctl = 0u;
+  scheduler->fault = false;
+  scheduler->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hdmi_scheduler_uninitialize(
+  struct bcm2711_hdmi_scheduler_s *scheduler)
+{
+  if (!scheduler_linked(scheduler))
+    {
+      return -ENODEV;
+    }
+  if (scheduler->fault || scheduler->enabled)
+    {
+      return scheduler->fault ? -EUCLEAN : -EBUSY;
+    }
+  memset(scheduler, 0, sizeof(*scheduler));
   return 0;
 }

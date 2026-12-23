@@ -18,6 +18,7 @@ struct raspi4b_hdmi_s
   struct bcm2711_hdmi_s controller;
   struct bcm2711_hdmi_timing_session_s timing;
   struct bcm2711_hdmi_phy_session_s phy;
+  struct bcm2711_hdmi_scheduler_s scheduler;
   struct firmware_clock_state_session_s clock_session;
   struct firmware_clock_s firmware_clock;
   uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
@@ -65,3 +66,10 @@ int raspi4b_hdmi_restore_timing(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_apply_phy(struct raspi4b_hdmi_s *session,
                            uint32_t tmds_hz);
 int raspi4b_hdmi_restore_phy(struct raspi4b_hdmi_s *session);
+
+/* Enter or leave HDMI mode after timing and PHY have been prepared, while
+ * retaining exclusive clock13 ownership only for the register sequence. */
+int raspi4b_hdmi_start_scheduler(struct raspi4b_hdmi_s *session,
+                                 bool hsync_positive,
+                                 bool vsync_positive);
+int raspi4b_hdmi_stop_scheduler(struct raspi4b_hdmi_s *session);

@@ -11217,3 +11217,12 @@ powerdown、PLL/RM/lane编程并逐写回读；stop先隔离TX/PLL再恢复快�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-phy-session-20261223-arm64`。
 尚无调度器激活、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机显示验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI调度器阶段：时序会话只写格式准备位，新增调度器启停状态机在
+clock13所有权下写VID_CTL、清除BLANKPIX、设置MODE_HDMI、轮询HDMI_ACTIVE，
+停止时等待非活动并恢复快照；不完整快照不重放，活动期间保护timing/PHY恢复和
+close。完整video回归、5份调度器反向控制、11份板级反向控制、Clean
+`--hdmi-observe` ARM64 859步、强制2 API ELF零未解析及默认镜像符号隔离通过；
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
+尚无PixelValve/HVS像素通路、DDC/EDID、音频、KMS或真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

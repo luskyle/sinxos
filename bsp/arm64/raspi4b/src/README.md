@@ -786,3 +786,14 @@ ELF零未解析及默认镜像隔离通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-phy-session-20261223-arm64`。
 尚无调度器/控制器激活、PixelValve/HVS组合、DDC/EDID模式选择、音频、KMS或真机
 显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI调度器阶段（2026-12-23）：板级HDMI会话新增`BCM2711_HDMI_TIMING`调度器
+状态机与`raspi4b_hdmi_start_scheduler`/`stop_scheduler`，VID_CTL和调度器寄存器
+纳入clock13独占白名单。启动要求timing与PHY均已应用，失败保留FAULT；
+stop撤模式、等待HDMI_ACTIVE清零并恢复快照，recover按下游到时钟的顺序收尾。
+活动状态下的timing/PHY恢复和close返回忙，不丢弃所有权状态。5份调度器反向
+控制、11份板级反向控制、完整video回归、Clean `--hdmi-observe` ARM64 859步、
+强制2 API ELF零未解析及默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-scheduler-20261223-arm64`。
+尚无PixelValve/HVS像素通路、DDC/EDID、音频、KMS或真机显示验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

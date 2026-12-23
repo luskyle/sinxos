@@ -2230,6 +2230,34 @@ raspi4b_hdmi_mutations = {
         '  ret = firmware_clock_get_limits(&session->firmware_clock,\n'
         '                                  RASPI4B_HDMI_BVB_CLOCK_ID, &limits);',
     ),
+    'start-hdmi-scheduler-without-timing': (
+        'if (!session->timing.applied || !session->phy.applied ||\n'
+        '      session->scheduler.enabled || session->scheduler.fault)',
+        'if (session->scheduler.enabled || session->scheduler.fault)',
+    ),
+    'close-active-hdmi-session': (
+        '  if (session->timing.applied || session->phy.applied ||\n'
+        '      session->scheduler.enabled)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  ret = bcm2711_hdmi_uninitialize(&session->controller);',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }\n'
+        '  ret = bcm2711_hdmi_uninitialize(&session->controller);',
+    ),
+    'skip-hdmi-scheduler-recovery': (
+        '  if (ret == 0 && session->scheduler.fault)\n'
+        '    {\n'
+        '      ret = bcm2711_hdmi_scheduler_recover_close(&session->scheduler);\n'
+        '    }',
+        '  if (false && session->scheduler.fault)\n'
+        '    {\n'
+        '      ret = bcm2711_hdmi_scheduler_recover_close(&session->scheduler);\n'
+        '    }',
+    ),
 }
 for name, (old, new) in raspi4b_hdmi_mutations.items():
     if raspi4b_hdmi_source.count(old) != 1:
@@ -2774,8 +2802,7 @@ hdmi_timing_session_mutations = {
         '      session->applied = false;',
     ),
     'ignore-hdmi-timing-scheduler': (
-        'session->target.scheduler =\n'
-        '    scheduler | plan.scheduler_prepare | plan.scheduler_mode;',
+        'session->target.scheduler = scheduler | plan.scheduler_prepare;',
         'session->target.scheduler = scheduler;',
     ),
     'skip-hdmi-timing-misc-preserve': (
@@ -2809,6 +2836,74 @@ for name, (old, new) in hdmi_timing_session_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI timing session mutation was not rejected: {name}')
 print(f'HDMI timing session reverse controls rejected: {len(hdmi_timing_session_mutations)}')
+
+hdmi_scheduler_mutations = {
+    'accept-preexisting-hdmi-mode': (
+        'if ((scheduler_control &\n'
+        '       (BCM2711_HDMI_SCHEDULER_MODE_HDMI |\n'
+        '        BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE)) != 0u)',
+        'if (false)',
+    ),
+    'ignore-hdmi-scheduler-polarity': (
+        '(vsync_positive ? 0u : BCM2711_HDMI_VID_CTL_VSYNC_LOW) |\n'
+        '            (hsync_positive ? 0u : BCM2711_HDMI_VID_CTL_HSYNC_LOW);',
+        '(hsync_positive && false ? BCM2711_HDMI_VID_CTL_HSYNC_LOW : 0u) |\n'
+        '            (vsync_positive && false ? BCM2711_HDMI_VID_CTL_VSYNC_LOW : 0u);',
+    ),
+    'accept-missing-hdmi-active': (
+        '          if (ret < 0 || (active &\n'
+        '                          BCM2711_HDMI_SCHEDULER_HDMI_ACTIVE) != 0u)\n'
+        '            {\n'
+        '              break;\n'
+        '            }\n'
+        '        }\n'
+        '      if (ret == 0 && tries == 1024u)',
+        '          if (true)\n'
+        '            {\n'
+        '              break;\n'
+        '            }\n'
+        '        }\n'
+        '      if (ret == 0 && tries == 1024u)',
+    ),
+    'skip-hdmi-scheduler-vid-recovery': (
+        'if (ret == 0 && scheduler->vid_ctl_owned)',
+        'if (false && scheduler->vid_ctl_owned)',
+    ),
+    'accept-incomplete-hdmi-scheduler-snapshot': (
+        '  if (!scheduler->snapshot_valid)\n'
+        '    {\n'
+        '      scheduler->enabled = false;',
+        '  if (false)\n'
+        '    {\n'
+        '      scheduler->enabled = false;',
+    ),
+}
+for name, (old, new) in hdmi_scheduler_mutations.items():
+    if hdmi_timing_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI scheduler mutation anchor: {name}')
+    mutated = out / f'hdmi-scheduler-{name}.c'
+    binary = out / f'hdmi-scheduler-{name}'
+    mutated.write_text(hdmi_timing_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_timing.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI scheduler mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI scheduler mutation was not rejected: {name}')
+print(f'HDMI scheduler reverse controls rejected: {len(hdmi_scheduler_mutations)}')
 
 
 hdmi_phy_source = (root / 'drivers/gpu/bcm2711_hdmi_phy.c').read_text()
