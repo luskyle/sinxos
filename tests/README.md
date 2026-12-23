@@ -4405,3 +4405,11 @@ start/stop故障矩阵、分段恢复和恢复失败重试。11份组合源码�
 完整video回归、Clean `--vec-pipeline` ARM64 872步、强制25 API ELF零未解析
 及默认/普通镜像隔离通过。尚无PV3 IRQ/VSync、HPD/模式策略、复合波形或真机
 验收，`hardware_verified=false`，全部20类硬件仍未完成。
+
+VEC管线VSync回归（2026-12-23）：`test_raspi4b_vec_pipeline.c`新增完整链路
+活动后arm PV3 VFP_START、GIC IRQ138初始化/attach/enable顺序、事件take、
+pending阻止disarm、反向清理、stop先disarm、enable失败后的router fault与
+按VEC输出→PV3→HVS→VEC资源的前向恢复。组合反向控制累计18份均被拒绝；
+完整video回归、Clean `--vec-pipeline` ARM64 875步及强制28 API ELF零未解析
+通过。尚无真实GIC138/波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
+`hardware_verified=false`，全部20类硬件仍未完成。

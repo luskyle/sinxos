@@ -11075,3 +11075,17 @@ PV3→HVS顺序关闭，最后恢复VEC时钟/电源；故障恢复同一依赖�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
 当前仍无PV3 IRQ138/VSync、HPD/EDID模式策略、HDMI0/1、KMS、真实复合电气/
 时序波形或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 VEC管线PV3 VSync/IRQ138：`RASPI4B_VEC_PIPELINE`现在仅在HVS、
+PV3和VEC整条复合输出活动后可显式取得PV3 `VFP_START`事件并开放独占GIC
+IRQ138。事件owner保存INTEN并只启用/清除自有位，Pi 4B独占GIC绑定先attach
+handler再enable，任务上下文通过take读取并清除pending。存在未取事件时
+disarm返回EBUSY；健康停止先禁GIC、恢复INTEN并detach，再关闭VEC/PV3/HVS。
+故障恢复先屏蔽并解除VSync所有权，再按VEC输出→PV3→HVS→VEC时钟/电源的
+依赖顺序清理，后续调用可重试未完成阶段。
+
+组合源码反向控制累计18份全部拒绝，完整video回归、Clean `--vec-pipeline`
+ARM64 875步及强制28 API ELF零未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
+当前仍无真实GIC138/时序波形、page flip、HPD/EDID模式策略、HDMI0/1、KMS或
+真机复合输出验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

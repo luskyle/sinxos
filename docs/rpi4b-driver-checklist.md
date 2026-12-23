@@ -552,3 +552,9 @@ PV3→VEC/DAC顺序启动并逆序停止；映射surface接入整表面flush和B
 11份反向控制、完整video回归、Clean ARM64 872步及强制25 API ELF通过。尚无
 PV3 IRQ/VSync、HPD/模式策略、复合波形或真机验收，全部20类硬件保持
 `hardware_verified=false`。
+
+VEC管线VSync补充（2026-12-23）：PV3 VFP_START和独占GIC IRQ138现可显式
+arm/take/disarm，完整性、pending、关闭和故障清理顺序均在主机模型验证；组合
+反向控制累计18份、完整video回归、Clean ARM64 875步及强制28 API ELF通过。
+尚无真实GIC/波形、page flip或真机复合输出验收，全部20类硬件保持
+`hardware_verified=false`。

@@ -653,3 +653,14 @@ reversed alpha及尺寸不符均拒绝。完整video回归、11份组合源码�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
 仍无PV3 IRQ138/VSync、HPD/模式策略、复合波形或真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+VEC管线VSync阶段（2026-12-23）：`RASPI4B_VEC_PIPELINE`现可显式arm PV3
+`VFP_START`事件与独占GIC IRQ138。arm要求整条HVS/PV3/VEC链路活动，先保存
+INTEN并启用精确事件，再独占attach和开放GIC；存在未取事件时拒绝disarm。
+健康停止先关GIC、恢复INTEN并detach，再关闭VEC/PV3/HVS，避免ISR访问正在
+还原的PixelValve。故障恢复先屏蔽并解除VSync所有权，再按VEC输出→PV3→HVS→
+VEC时钟/电源顺序清理。18份组合源码反向控制全部拒绝；完整video回归、Clean
+`--vec-pipeline` ARM64 875步及强制28 API ELF零未解析通过。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
+尚未在真机验证GIC138、事件时序或page flip，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

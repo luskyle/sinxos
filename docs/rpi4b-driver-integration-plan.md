@@ -3684,3 +3684,13 @@ HVS→VEC资源分段恢复并可重试。11份组合反向控制、完整video�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
 尚无PV3 IRQ/VSync、HPD/模式策略、复合电气/时序波形或真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 VEC管线VSync：`RASPI4B_VEC_PIPELINE`接入PV3 `VFP_START`事件
+owner与独占GIC IRQ138，只有HVS/PV3/VEC全链路活动后才能arm；pending事件
+阻止disarm，停止先关GIC、恢复INTEN和detach，故障恢复先解除VSync所有权再
+执行VEC输出→PV3→HVS→VEC资源清理。组合源码反向控制累计18份全部拒绝；
+完整video回归、Clean `--vec-pipeline` ARM64 875步及强制28 API ELF零未解析
+通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
+尚无真实GIC138/时序波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

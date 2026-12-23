@@ -547,3 +547,18 @@ alpha映射HVS XRGB8888，enabled alpha映射ARGB8888，RGB和reversed alpha明�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
 当前仍无PV3 IRQ/VSync、模式选择、KMS、物理复合波形或真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## 复合管线的 PV3 VSync 所有权
+
+`RASPI4B_VEC_PIPELINE`现可显式arm `BCM2711_PIXELVALVE_EVENT_VFP_START`与
+PV3独占GIC IRQ138。arm前要求HVS、PV3和VEC整条链路活动，事件核心保存INTEN
+并启用W1C精确事件，Pi 4B绑定安装独占GIC handler后才开放中断；take消费
+task上下文事件，存在未取事件时disarm返回EBUSY。健康stop先禁GIC、核销并
+恢复INTEN、detach handler，再关闭VEC/PV3/HVS；故障恢复先屏蔽并解除VSync
+所有权，然后按输出到电源的依赖顺序清理。
+
+组合管线反向控制累计18份、完整video回归、Clean `--vec-pipeline` ARM64
+875步及强制28 API ELF零未解析通过；默认和普通显式镜像无自动入口。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
+尚无真实GIC138/时序波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
