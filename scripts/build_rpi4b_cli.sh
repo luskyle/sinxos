@@ -112,6 +112,7 @@ usage() {
   printf 'Use --pm-test to also run the PM watchdog/firmware power diagnostic.\n'
   printf 'Use --watchdog-test to verify PM watchdog start, feed, stop and restart.\n'
   printf 'Use --watchdog-reset-test to also verify an intentional watchdog reset.\n'
+  printf 'Use --watchdog-cli for a hardware image exposing a bounded watchdog shell session.\n'
   printf 'Use --sdio-test to probe the mmcnr SDHCI SDIO host on real hardware.\n'
   printf 'Use --sdio-cmd53-test to also verify a read-only CMD53 CCCR transfer on real hardware.\n'
   printf 'Use --sdio-data-test to verify CMD53 block reads, rejected-write recovery and 4-bit transfers.\n'
@@ -208,6 +209,7 @@ DMA=0
 PM_TEST=0
 WATCHDOG_TEST=0
 WATCHDOG_RESET_TEST=0
+WATCHDOG_CLI=0
 PM=0
 V3D=0
 V3D_TEST=0
@@ -394,6 +396,7 @@ while [[ $# -gt 0 ]]; do
     --pm-test) PM=1; PM_TEST=1; shift ;;
     --watchdog-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; shift ;;
     --watchdog-reset-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; WATCHDOG_RESET_TEST=1; shift ;;
+    --watchdog-cli) PM=1; WATCHDOG_CLI=1; shift ;;
     --sdio-test) SDIO_TEST=1; shift ;;
     --sdio-cmd53-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; shift ;;
     --sdio-data-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; shift ;;
@@ -545,6 +548,10 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_PHYSICAL_TEST}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${GENET_RGMII_TEST}" -eq 1 ]]; then
   printf '%s\n' '--genet-rgmii-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${WATCHDOG_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf '%s\n' '--watchdog-cli is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -eq 1 ) ]]; then
@@ -1765,6 +1772,14 @@ fi
 if [[ "${WATCHDOG_RESET_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-reset"
   CONFIG_LINES+=("CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST=y")
+fi
+if [[ "${WATCHDOG_CLI}" -eq 1 ]]; then
+  if [[ "${BUILD_DIR}" == *-pm ]]; then
+    BUILD_DIR="${BUILD_DIR%pm}watchdog-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-watchdog-cli"
+  fi
+  CONFIG_LINES+=("CONFIG_RASPI4B_WATCHDOG_CLI=y")
 fi
 if [[ "${SDIO_TEST}" -eq 1 ]]; then
   if [[ "${WIFI_RUNTIME_TEST}" -eq 1 ]]; then

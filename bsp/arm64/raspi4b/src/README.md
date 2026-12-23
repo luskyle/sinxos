@@ -125,6 +125,7 @@
 | `raspi4b_xhci_dma` | 共用纯 DTB DMA 窗口换算，拒绝零长度、窗口/CPU 溢出、负 offset 和越界；4242 个边界模型通过，不授予映射或 DMA 所有权 |
 | `raspi4b_usb_storage` | 默认关闭的显式只读会话 helper：匹配端口/VID/PID/config index/interface/LUN 与供电额度，组合实际配置解析/BOT/MSC/SCSI；首末块各读两次、逐字节比较及可选独立 CRC；现由独立 `--usb-storage-test` 启动入口编排，173 个实际 BSP/wire 场景和 ARM64 专用镜像通过；无块节点，未上板 |
 | `raspi4b_watchdog_test` | 通过 `/dev/watchdog0` 验证喂狗/停止/重启，可选故意超时复位 |
+| `raspi4b_watchdog_shell` | 默认关闭的`wdt status\|open\|timeout\|start\|feed\|stop\|close`显式命令：只操作`/dev/watchdog0`，timeout为1000..60000ms，feed最多16次，stop/close总是尝试关狗，启动不启动硬件看门狗 |
 | `raspi4b_exception_test` | 专用镜像中执行可恢复 BRK，检查异常返回和深度 |
 
 相关诊断、构建选项、许可来源、主机测试和真机验收限制见
@@ -986,3 +987,5 @@ I²S显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_I2S_CLI`�
 UART显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_UART_CLI`与`--uart-cli`专用构建。`uart status|open|config|write|read|flush|break|rts|modem|close|recover`只选择已注册的`/dev/ttyS2..5`，通过真实termios配置5..8位、校验、停止位、RTS/CTS与有界超时；每个读写执行一次最多128字节的传输，break为1..400ms，modem/RTS经现有TIOCM路径，错误不重放并通过显式restore/recover关闭。完整serial回归（新增shell单元及6项反向控制，原有PL011、IRQ、RX、字符设备、manager与boot组合）、配置隔离、清洁`--uart-cli`871步和默认844步ARM64构建、启用镜像含uart命令与manager入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cli-20261224-arm64`。尚无真实UART2..5排针/TTL电平、对端波特率/帧格式、GIC153中断、break/CTS/RTS物理信号、热插拔或长期故障恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SD块设备显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SD_CLI`与`--sd-cli`专用构建。`sd status|open ro|rw|read sector|write sector byte|close`通过真实`open_blockdriver`打开已注册的`/dev/mmcsd0`，先读geometry再按512字节扇区范围校验；只读会话始终可用，写入仅在`RASPI4B_SD_WRITE`下开放并继续受现有FAT数据分区写边界约束。命令不扫描、不自动切换写权限、不重放扇区，启动时不访问介质。完整storage回归（新增只读/写两种ABI的SD shell单元及反向控制）、配置隔离、清洁`--sd-cli`846步和默认844步ARM64构建、启用镜像含sd命令与块驱动入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-20261224-arm64`。尚无真实SD卡扇区读写、介质错误/热插拔、FAT分区边界真机验证、写回数据持久性或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Watchdog显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_WATCHDOG_CLI`与`--watchdog-cli`专用构建。`wdt status|open|timeout|start|feed|stop|close`只操作已注册的`/dev/watchdog0`；timeout限制1000..60000ms，feed为1..16次有界keepalive，stop/close始终尝试关狗，失败保留错误供显式关闭，启动时不访问或启动看门狗。完整watchdog回归（新增shell单元及4项反向控制，原有PM、设备、guard、共享期限与故障测试）、配置隔离、清洁`--watchdog-cli`853步和默认844步ARM64构建、启用镜像含wdt命令与PM/设备入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-20261224-arm64`。尚无真实看门狗超时复位、暂停/停止、硬件寄存器异常、长时间guard共存或复位后启动恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

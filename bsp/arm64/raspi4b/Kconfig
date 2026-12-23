@@ -2666,6 +2666,18 @@ config RASPI4B_WATCHDOG_RESET_SELFTEST
 	  and deliberately stop feeding it. Use the RAM hardware test runner
 	  with --expect-reset-after to check the reset and restore SD boot.
 
+config RASPI4B_WATCHDOG_CLI
+	bool "Expose an explicit Raspberry Pi 4B watchdog shell command"
+	depends on RASPI4B_PM
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'wdt status|open|timeout|start|feed|stop|close'. open
+	  selects /dev/watchdog0; timeout accepts 1000..60000 ms; feed performs
+	  1..16 bounded keepalives; stop and close always attempt to disarm the
+	  watchdog. No watchdog action occurs at boot and no permanent feed loop
+	  is provided.
+
 config RASPI4B_NET_SELFTEST
 	bool "Test network stack UDP socket initialization"
 	depends on NET && NET_IPv4 && NET_UDP && NETDEV_LATEINIT

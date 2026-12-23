@@ -1819,6 +1819,17 @@ if ! grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER=y' "${uart_cli_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --watchdog-cli \
+  >"${TMP_DIR}/watchdog-cli.log" 2>&1
+watchdog_cli_config="${TEST_ROOT}/_build/raspi4b-cli-watchdog-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${watchdog_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_WATCHDOG_CLI=y' "${watchdog_cli_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --watchdog-cli \
+     >"${TMP_DIR}/watchdog-cli-qemu.log" 2>&1; then
+  printf 'Watchdog CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sd-cli \
   >"${TMP_DIR}/sd-cli.log" 2>&1
 sd_cli_config="${TEST_ROOT}/_build/raspi4b-cli-sd-cli/seen.config"

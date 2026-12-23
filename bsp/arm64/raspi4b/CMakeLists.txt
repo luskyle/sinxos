@@ -1327,6 +1327,12 @@ if(CONFIG_RASPI4B_WATCHDOG_RESET_SELFTEST AND
    NOT CONFIG_RASPI4B_WATCHDOG_SELFTEST)
   message(FATAL_ERROR "Watchdog reset self-test requires RASPI4B_WATCHDOG_SELFTEST")
 endif()
+if(CONFIG_RASPI4B_WATCHDOG_CLI)
+  if(NOT CONFIG_RASPI4B_PM)
+    message(FATAL_ERROR "Watchdog shell command requires Pi 4B PM watchdog support")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_watchdog_shell.c)
+endif()
 if(CONFIG_RASPI4B_PM)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_BUILD_FLAT OR
      NOT CONFIG_ARCH_DCACHE OR NOT CONFIG_BCM2835_MAILBOX OR
