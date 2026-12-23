@@ -11089,3 +11089,11 @@ ARM64 875步及强制28 API ELF零未解析通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
 当前仍无真实GIC138/时序波形、page flip、HPD/EDID模式策略、HDMI0/1、KMS或
 真机复合输出验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HDMI运行时资源：新增只读`RASPI4B_HDMI_RESOURCES`，对HDMI0/HDMI1
+校验十个精确MMIO窗口、六条L2中断及L2/GIC父链、DVP reset与108MHz父时钟、
+firmware clock 13/14、27MHz固定时钟、每路DDC BSC/auto-i2c窗口与频率以及
+音频DMA描述符；原厂disabled节点保持present/inactive。24个libfdt场景、6份
+反向控制、完整video回归、Clean ARM64 845步及默认镜像零未解析通过。当前仍缺
+HDMI核心/PHY/L2 IRQ、HPD/EDID/DDC事务、音频、PixelValve/HVS组合、KMS或
+物理显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

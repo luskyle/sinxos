@@ -4413,3 +4413,10 @@ pending阻止disarm、反向清理、stop先disarm、enable失败后的router fa
 完整video回归、Clean `--vec-pipeline` ARM64 875步及强制28 API ELF零未解析
 通过。尚无真实GIC138/波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
 `hardware_verified=false`，全部20类硬件仍未完成。
+
+Pi 4B HDMI资源回归（2026-12-23）：`test_raspi4b_hdmi_resources.c`以24个
+libfdt场景验证HDMI0/HDMI1每路十个精确窗口、六条L2中断、L2/GIC parent、
+DVP reset/时钟、firmware clock 13/14、27MHz固定时钟、DDC窗口/频率和音频
+DMA描述符，并核对原厂disabled DTB。6份源码反向控制全部拒绝；完整video回归、
+Clean ARM64 `--hdmi-resources` 845步及默认镜像零未解析通过。尚无HDMI控制器、
+HPD/EDID/DDC、音频、KMS或真机显示验收，`hardware_verified=false`。

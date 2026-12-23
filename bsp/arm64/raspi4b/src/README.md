@@ -664,3 +664,9 @@ VEC时钟/电源顺序清理。18份组合源码反向控制全部拒绝；完�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
 尚未在真机验证GIC138、事件时序或page flip，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+HDMI资源阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_RESOURCES`，只读
+验证HDMI0/HDMI1十组窗口、L2中断父链、DVP reset/时钟、firmware clocks13/14、
+27MHz固定时钟、DDC窗口和音频DMA描述符；24场景含原厂disabled DTB，6份
+反向控制、完整video回归与Clean ARM64 845步通过。尚无HDMI控制器或真机输出，
+`hardware_verified=false`。

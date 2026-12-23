@@ -558,3 +558,7 @@ arm/take/disarm，完整性、pending、关闭和故障清理顺序均在主机�
 反向控制累计18份、完整video回归、Clean ARM64 875步及强制28 API ELF通过。
 尚无真实GIC/波形、page flip或真机复合输出验收，全部20类硬件保持
 `hardware_verified=false`。
+
+HDMI资源补充（2026-12-23）：新增`RASPI4B_HDMI_RESOURCES`，校验双HDMI十窗口、
+L2中断、时钟/reset、DDC和音频DMA；24场景、6反向控制、Clean ARM64 845步。
+尚无HDMI控制器/PHY/HPD或真机显示，全部20类硬件保持`hardware_verified=false`。

@@ -1643,6 +1643,12 @@ ELF链接通过且强制ELF未解析符号为空、普通镜像无入口。尚�
 termios/阻塞唤醒/poll/行规则、TX IRQ/DMA、UART PWM/调制或真机GIC/串口证据，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
+2026-12-23 HDMI资源：新增`RASPI4B_HDMI_RESOURCES`，只读核对HDMI0/HDMI1
+各十个窗口、L2六中断及GIC parent、DVP reset/108MHz父时钟、firmware clock
+13/14、27MHz固定时钟、DDC窗口和音频DMA描述符；24场景含真实disabled DTB，
+6份反向控制、完整video回归、Clean ARM64 845步及默认镜像通过。尚无HDMI
+控制器、PHY、HPD/EDID/DDC、音频、KMS或真机像素，`hardware_verified=false`。
+
 
 
 2026-12-22 UART2..5 late-init注册：新增默认关闭的
