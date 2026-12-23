@@ -229,6 +229,15 @@ config BCM2711_VEC
 	  retain ownership for forward-only recovery. No clock, power, interrupt or
 	  boot call is supplied.
 
+config BCM2711_HDMI_HPD
+	bool "BCM2711 HDMI HPD event ownership core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Latch only the two HDMI HPD-connected/HPD-removed edge events from an
+	  interrupt context, then observe HDMI state in thread context. Keep
+	  pending events on observation failure for explicit retry.
+
 config BCM2711_HDMI_L2
 	bool "BCM2711 HDMI shared L2 interrupt owner core"
 	depends on ARCH_ARM64

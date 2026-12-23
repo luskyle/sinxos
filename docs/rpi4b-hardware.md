@@ -11173,3 +11173,12 @@ ISR只清除并分发拥有线，mask漂移或分发失败锁存controller级故
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-20261223-arm64`。
 尚无HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS或
 真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI HPD事件：新增默认关闭的`BCM2711_HDMI_HPD`和
+`RASPI4B_HDMI_HPD`，在已拥有的L2租约上只解屏蔽HPD connected/removed两条线。
+中断上下文仅锁存事件，线程上下文通过clock13保护的HDMI观测完成hotplug读取和
+连接状态发布；失败保留pending和旧状态并锁存fault，恢复和close拒绝未清pending。
+6份反向控制、完整video回归、Clean `--hdmi-hpd` ARM64 861步、强制14符号ELF
+零未解析和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-hpd-20261223-arm64`。
+尚无真实HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS
+或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

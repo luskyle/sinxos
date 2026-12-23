@@ -127,7 +127,8 @@ static int set_mask(struct bcm2711_hdmi_l2_session_s *session, bool recover)
       return fault(l2, session, ret);
     }
   l2->current_mask = target;
-  session->masked = true;
+  session->unmasked &= ~owned;
+  session->masked = session->unmasked == 0u;
   return 0;
 }
 
@@ -224,6 +225,7 @@ int bcm2711_hdmi_l2_acquire(struct bcm2711_hdmi_l2_s *l2,
   session->controller = l2;
   session->port = port;
   session->active = true;
+  session->unmasked = 0u;
   session->masked = true;
   l2->session[port] = session;
   ret = read_register(l2, BCM2711_HDMI_L2_MASK_STATUS, &actual);
@@ -235,6 +237,118 @@ int bcm2711_hdmi_l2_acquire(struct bcm2711_hdmi_l2_s *l2,
     {
       return fault(l2, session, -EUCLEAN);
     }
+  return 0;
+}
+
+int bcm2711_hdmi_l2_mask_bits(struct bcm2711_hdmi_l2_session_s *session,
+                              uint32_t bits)
+{
+  struct bcm2711_hdmi_l2_s *l2;
+  uint32_t owned;
+  uint32_t value;
+  uint32_t target;
+  int ret;
+
+  if (!session_valid(session) || bits == 0u)
+    {
+      return !session_valid(session) ? -ENOENT : -EINVAL;
+    }
+  l2 = session->controller;
+  if (l2->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (l2->parent_enabled)
+    {
+      return -EBUSY;
+    }
+  owned = port_mask(session);
+  if ((bits & ~owned) != 0u)
+    {
+      return -EINVAL;
+    }
+  ret = read_register(l2, BCM2711_HDMI_L2_MASK_STATUS, &value);
+  if (ret < 0)
+    {
+      return fault(l2, session, ret);
+    }
+  if (value != l2->current_mask)
+    {
+      return fault(l2, session, -EUCLEAN);
+    }
+  target = value | bits;
+  if (target != value)
+    {
+      ret = write_register(l2, BCM2711_HDMI_L2_MASK_SET, bits);
+      if (ret < 0)
+        {
+          return fault(l2, session, ret);
+        }
+      ret = verify_mask(l2, target);
+      if (ret < 0)
+        {
+          return fault(l2, session, ret);
+        }
+    }
+  l2->current_mask = target;
+  session->unmasked &= ~bits;
+  session->masked = session->unmasked == 0u;
+  return 0;
+}
+
+int bcm2711_hdmi_l2_unmask_bits(struct bcm2711_hdmi_l2_session_s *session,
+                                uint32_t bits)
+{
+  struct bcm2711_hdmi_l2_s *l2;
+  uint32_t owned;
+  uint32_t value;
+  uint32_t target;
+  int ret;
+
+  if (!session_valid(session) || bits == 0u)
+    {
+      return !session_valid(session) ? -ENOENT : -EINVAL;
+    }
+  l2 = session->controller;
+  if (l2->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (l2->parent_enabled)
+    {
+      return -EBUSY;
+    }
+  owned = port_mask(session);
+  if ((bits & ~owned) != 0u)
+    {
+      return -EINVAL;
+    }
+  ret = read_register(l2, BCM2711_HDMI_L2_MASK_STATUS, &value);
+  if (ret < 0)
+    {
+      return fault(l2, session, ret);
+    }
+  if (value != l2->current_mask || (value & bits) != bits)
+    {
+      return fault(l2, session, -EUCLEAN);
+    }
+  target = value & ~bits;
+  if (target != value)
+    {
+      ret = write_register(l2, BCM2711_HDMI_L2_MASK_CLEAR, bits);
+      if (ret < 0)
+        {
+          return fault(l2, session, ret);
+        }
+      ret = verify_mask(l2, target);
+      if (ret < 0)
+        {
+          return fault(l2, session, ret);
+        }
+    }
+  l2->current_mask = target;
+  session->unmasked |= bits;
+  session->masked = session->unmasked == 0u;
   return 0;
 }
 
@@ -257,49 +371,11 @@ int bcm2711_hdmi_l2_mask(struct bcm2711_hdmi_l2_session_s *session)
 
 int bcm2711_hdmi_l2_unmask(struct bcm2711_hdmi_l2_session_s *session)
 {
-  struct bcm2711_hdmi_l2_s *l2;
-  uint32_t owned;
-  uint32_t value;
-  uint32_t target;
-  int ret;
-
   if (!session_valid(session))
     {
       return -ENOENT;
     }
-  l2 = session->controller;
-  if (l2->fault)
-    {
-      return -EUCLEAN;
-    }
-  if (l2->parent_enabled)
-    {
-      return -EBUSY;
-    }
-  owned = port_mask(session);
-  ret = read_register(l2, BCM2711_HDMI_L2_MASK_STATUS, &value);
-  if (ret < 0)
-    {
-      return fault(l2, session, ret);
-    }
-  if (value != l2->current_mask || (value & owned) != owned)
-    {
-      return fault(l2, session, -EUCLEAN);
-    }
-  ret = write_register(l2, BCM2711_HDMI_L2_MASK_CLEAR, owned);
-  if (ret < 0)
-    {
-      return fault(l2, session, ret);
-    }
-  target = value & ~owned;
-  ret = verify_mask(l2, target);
-  if (ret < 0)
-    {
-      return fault(l2, session, ret);
-    }
-  l2->current_mask = target;
-  session->masked = false;
-  return 0;
+  return bcm2711_hdmi_l2_unmask_bits(session, port_mask(session));
 }
 
 int bcm2711_hdmi_l2_clear(struct bcm2711_hdmi_l2_session_s *session)
@@ -341,7 +417,7 @@ int bcm2711_hdmi_l2_take(struct bcm2711_hdmi_l2_session_s *session,
     {
       return fault(l2, session, ret);
     }
-  observed = status & port_mask(session);
+  observed = status & session->unmasked;
   if (observed != 0u)
     {
       ret = write_register(l2, BCM2711_HDMI_L2_CLEAR, observed);
@@ -362,6 +438,7 @@ static void release_session(struct bcm2711_hdmi_l2_session_s *session)
   session->controller = NULL;
   session->port = 0u;
   session->active = false;
+  session->unmasked = 0u;
   session->masked = false;
 }
 
@@ -493,7 +570,7 @@ static int parent_isr(int irq, void *context, void *argument)
       struct bcm2711_hdmi_l2_session_s *session = l2->session[port];
       uint32_t pending;
 
-      if (session == NULL || session->masked)
+      if (session == NULL || session->unmasked == 0u)
         {
           continue;
         }
@@ -501,7 +578,7 @@ static int parent_isr(int irq, void *context, void *argument)
         {
           spurious_port = port + 1u;
         }
-      pending = status & g_port_mask[port];
+      pending = status & session->unmasked;
       if (pending == 0u)
         {
           continue;
@@ -609,13 +686,13 @@ int bcm2711_hdmi_l2_parent_enable(struct bcm2711_hdmi_l2_s *l2)
     }
   for (port = 0; port < BCM2711_HDMI_L2_PORTS; port++)
     {
-      if (l2->session[port] != NULL && !l2->session[port]->masked)
+      if (l2->session[port] != NULL && l2->session[port]->unmasked != 0u)
         {
           if (l2->session[port]->dispatch == NULL)
             {
               return -EINVAL;
             }
-          active |= g_port_mask[port];
+          active |= l2->session[port]->unmasked;
         }
     }
   if (active == 0u)

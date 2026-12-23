@@ -285,6 +285,17 @@ config RASPI4B_HDMI_OBSERVE
 	  retain clock ownership for recover_close. No clock14, external reset,
 	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
 
+config RASPI4B_HDMI_HPD
+	bool "Own Pi 4B HDMI HPD event sources"
+	depends on RASPI4B_HDMI_L2 && RASPI4B_HDMI_OBSERVE
+	depends on BCM2711_HDMI_HPD && ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Expose only the two HPD lines in the owned HDMI L2 session, latch
+	  connected/removed edges and perform clock13-protected HDMI observation
+	  in thread context. No normal HDMI/CEC line is unmasked.
+
 config RASPI4B_HDMI_L2
 	bool "Own Pi 4B HDMI L2 interrupt lines"
 	depends on RASPI4B_HDMI_RESOURCES && BCM2711_HDMI_L2

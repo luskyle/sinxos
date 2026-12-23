@@ -48,6 +48,7 @@ struct bcm2711_hdmi_l2_session_s
   bcm2711_hdmi_l2_dispatch_t dispatch;
   void *dispatch_context;
   unsigned int port;
+  uint32_t unmasked;
   bool active;
   bool masked;
 };
@@ -80,6 +81,12 @@ int bcm2711_hdmi_l2_acquire(struct bcm2711_hdmi_l2_s *l2,
  * MASK_CLEAR register. Every change has a barrier and readback check. */
 int bcm2711_hdmi_l2_mask(struct bcm2711_hdmi_l2_session_s *session);
 int bcm2711_hdmi_l2_unmask(struct bcm2711_hdmi_l2_session_s *session);
+/* Expose only selected lines owned by this port (for example the two HPD
+ * sources) without enabling CEC or wakeup lines. */
+int bcm2711_hdmi_l2_mask_bits(struct bcm2711_hdmi_l2_session_s *session,
+                              uint32_t bits);
+int bcm2711_hdmi_l2_unmask_bits(struct bcm2711_hdmi_l2_session_s *session,
+                                uint32_t bits);
 /* The source must be quiescent. Clear and verify only pending bits belonging to
  * this session; another controller's pending or mask bits are never changed. */
 int bcm2711_hdmi_l2_clear(struct bcm2711_hdmi_l2_session_s *session);

@@ -3768,3 +3768,13 @@ video回归、Clean `--hdmi-l2` ARM64 847步、强制32符号ELF零未解析及�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-20261223-arm64`。
 尚无HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS或
 真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI HPD事件阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_HPD`与
+`RASPI4B_HDMI_HPD`，只暴露L2的HDMI0/1 HPD两条子线。ISR只锁存
+connected/removed事件，线程上下文通过clock13保护的HDMI观测读取hotplug并发布
+连接状态；观测失败保留pending和旧状态并锁存fault，恢复/close按显式顺序清理。
+6份反向控制、完整video回归、Clean `--hdmi-hpd` ARM64 861步、强制14符号ELF
+零未解析和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-hpd-20261223-arm64`。
+尚无实际HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS
+或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

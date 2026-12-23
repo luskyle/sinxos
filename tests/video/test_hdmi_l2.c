@@ -389,6 +389,7 @@ static void parent_isr_dispatch(void)
   assert(bcm2711_hdmi_l2_parent_attach(&l2, &g_gic_ops, NULL) == 0);
   assert(bcm2711_hdmi_l2_unmask(&zero) == 0);
   assert(bcm2711_hdmi_l2_parent_enable(&l2) == 0);
+  g_model.status |= 0x400u;
   assert(g_handler != NULL && g_handler_argument == &l2);
   assert(g_handler(128, NULL, g_handler_argument) == 0);
   assert(g_dispatch_count == 1 && g_last_pending == 0x1u);

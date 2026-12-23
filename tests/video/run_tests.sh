@@ -21,6 +21,8 @@ hdmi_clocks_binary="$(mktemp)"
 hdmi_dvp_binary="$(mktemp)"
 hdmi_l2_binary="$(mktemp)"
 hdmi_l2_bsp_binary="$(mktemp)"
+hdmi_hpd_binary="$(mktemp)"
+hdmi_hpd_bsp_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -65,6 +67,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_dvp_binary}" \
   "${hdmi_l2_binary}" \
   "${hdmi_l2_bsp_binary}" \
+  "${hdmi_hpd_binary}" \
+  "${hdmi_hpd_bsp_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -436,6 +440,20 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_raspi4b_hdmi_l2.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_l2.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_l2.c" -o "${hdmi_l2_bsp_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_hpd.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_hpd.c" -o "${hdmi_hpd_binary}"
+"${hdmi_hpd_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_hpd.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_hpd.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_hpd.c" -o "${hdmi_hpd_bsp_binary}"
+"${hdmi_hpd_bsp_binary}"
 "${hdmi_l2_bsp_binary}"
 "${hdmi_dvp_binary}"
 "${hdmi_clocks_binary}"
@@ -2447,8 +2465,24 @@ hdmi_l2_parent_mutations = {
         'if (false)',
     ),
     'dispatch-masked-l2-tenant': (
-        'if (session == NULL || session->masked)',
-        'if (session == NULL)',
+        '      if (session == NULL || session->unmasked == 0u)\n'
+        '        {\n'
+        '          continue;\n'
+        '        }\n'
+        '      if (spurious_port == 0u)\n'
+        '        {\n'
+        '          spurious_port = port + 1u;\n'
+        '        }\n'
+        '      pending = status & session->unmasked;',
+        '      if (session == NULL)\n'
+        '        {\n'
+        '          continue;\n'
+        '        }\n'
+        '      if (spurious_port == 0u)\n'
+        '        {\n'
+        '          spurious_port = port + 1u;\n'
+        '        }\n'
+        '      pending = status & g_port_mask[port];',
     ),
     'ignore-l2-parent-mask-drift': (
         'if (mask != l2->current_mask)',
@@ -2525,6 +2559,97 @@ print(
     f'HDMI L2 parent reverse controls rejected: '
     f'{len(hdmi_l2_parent_mutations)}'
 )
+
+
+hdmi_hpd_source = (root / 'drivers/gpu/bcm2711_hdmi_hpd.c').read_text()
+hdmi_hpd_mutations = {
+    'accept-unknown-hpd-event': (
+        'if (events == 0u || (events & ~BCM2711_HDMI_HPD_EVENT_ALL) != 0u)',
+        'if (events == 0u)',
+    ),
+    'service-hpd-from-interrupt-context': (
+        '  if (up_interrupt_context())\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }\n'
+        '  if (hpd->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  consume = (events == 0u ? hpd->pending : events) & hpd->pending;',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }\n'
+        '  if (hpd->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  consume = (events == 0u ? hpd->pending : events) & hpd->pending;',
+    ),
+    'consume-hpd-before-observe': (
+        '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      hpd_fault(hpd, ret);\n'
+        '      return ret;\n'
+        '    }',
+        '  hpd->pending &= ~consume;\n'
+        '  ret = hpd->ops.observe(hpd->ops.context, &local_hotplug, &local_connected);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      hpd_fault(hpd, ret);\n'
+        '      return ret;\n'
+        '    }',
+    ),
+    'publish-all-ones-hpd': (
+        'if (local_hotplug == UINT32_MAX)\n'
+        '    {\n'
+        '      hpd_fault(hpd, -EUCLEAN);\n'
+        '      return -EUCLEAN;\n'
+        '    }',
+        'if (false)\n'
+        '    {\n'
+        '      hpd_fault(hpd, -EUCLEAN);\n'
+        '      return -EUCLEAN;\n'
+        '    }',
+    ),
+    'clear-hpd-pending-on-recovery-before-clock': (
+        'hpd->pending = 0u;\n'
+        '  hpd->observed = 0u;',
+        'hpd->observed = 0u;',
+    ),
+    'accept-hpd-uninitialized-pending': (
+        'if (hpd->pending != 0u || hpd->fault)',
+        'if (hpd->fault)',
+    ),
+}
+for name, (old, new) in hdmi_hpd_mutations.items():
+    if hdmi_hpd_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI HPD mutation anchor: {name}')
+    mutated = out / f'hdmi-hpd-{name}.c'
+    binary = out / f'hdmi-hpd-{name}'
+    mutated.write_text(hdmi_hpd_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_hpd.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI HPD mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI HPD mutation was not rejected: {name}')
+print(f'HDMI HPD reverse controls rejected: {len(hdmi_hpd_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'
