@@ -1067,8 +1067,23 @@ if [[ "${HDMI_CLOCKS}" -eq 1 ]]; then
 fi
 if [[ "${HDMI_AUDIO}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-audio"
-  CONFIG_LINES+=("CONFIG_BCM2835_DMA=y"
-                 "CONFIG_BCM2711_HDMI_AUDIO=y")
+  CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_RESOURCES=y"
+                 "CONFIG_BCM2711_HDMI=y"
+                 "CONFIG_BCM2711_HDMI_TIMING=y"
+                 "CONFIG_BCM2711_HDMI_PHY=y"
+                 "CONFIG_BCM2711_HDMI_DDC=y"
+                 "CONFIG_BCM2711_HDMI_AUDIO=y"
+                 "CONFIG_RASPBERRYPI_EDID=y"
+                 "CONFIG_RASPI4B_HDMI_OBSERVE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y"
+                 "CONFIG_BCM2835_DMA=y")
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"

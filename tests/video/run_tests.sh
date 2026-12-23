@@ -2395,16 +2395,16 @@ raspi4b_hdmi_mutations = {
     ),
     'close-active-hdmi-session': (
         '  if (session->timing.applied || session->phy.applied ||\n'
-        '      session->scheduler.enabled)\n'
+        '      session->scheduler.enabled || session->audio.applied)\n'
         '    {\n'
         '      return -EBUSY;\n'
         '    }\n'
-        '  ret = bcm2711_hdmi_uninitialize(&session->controller);',
+        '  ret = bcm2711_hdmi_audio_session_uninitialize(&session->audio);',
         '  if (false)\n'
         '    {\n'
         '      return -EBUSY;\n'
         '    }\n'
-        '  ret = bcm2711_hdmi_uninitialize(&session->controller);',
+        '  ret = bcm2711_hdmi_audio_session_uninitialize(&session->audio);',
     ),
     'skip-hdmi-scheduler-recovery': (
         '  if (ret == 0 && session->scheduler.fault)\n'

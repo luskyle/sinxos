@@ -633,6 +633,7 @@ static void test_initialize(void)
   config.port = 2u;
   assert(raspi4b_hdmi_pipeline_initialize(&pipeline, &config) == -EINVAL);
   config = make_config(0u);
+  memset(&pipeline, 0, sizeof(pipeline));
   g_fail = FAIL_HDMI_INIT;
   assert(raspi4b_hdmi_pipeline_initialize(&pipeline, &config) == -EIO);
   reset_model();

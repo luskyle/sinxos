@@ -772,3 +772,15 @@ HDMI资源解析明确暴露audio DMA DREQ，`raspi4b_hdmi_submit_audio_dma`把
 尚无真实连续音频流、DREQ握手时序、DMA中断、MAI FIFO underflow/overflow、
 InfoFrame接收端、音频节点或真机播放验收，`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+HDMI音频生命周期阶段（2026-12-23）：`RASPI4B_HDMI_PIPELINE`和板级HDMI会话现在
+常驻持有一个`BCM2711_HDMI_AUDIO`会话，apply后保持寄存器快照与所有权直到显式
+stop；`raspi4b_hdmi_stop_audio`负责恢复host寄存器，重复apply返回忙，未stop
+不能关闭HDMI会话，故障由板级recover_close先清理音频寄存器再关闭其余组件。
+新增板级生命周期、重复apply、中断拒绝和stop后close测试，修复临时会话
+`uninitialize`误报忙的问题；强制DMA/InfoFrame/音频入口ELF零未解析。完整video
+回归、Clean `--hdmi-audio` ARM64 864步、强制2 API生命周期ELF零未解析和默认
+镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-lifecycle-20261223-arm64`。
+尚无真实MAI持续音频流、DMA中断、I2S/音频节点、HDMI接收端解析或真机播放验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

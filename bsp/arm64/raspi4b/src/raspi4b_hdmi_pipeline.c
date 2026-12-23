@@ -32,7 +32,8 @@ static bool pipeline_component_fault(
 {
   return pipeline->hdmi.fault || pipeline->hdmi.controller.fault ||
          pipeline->hdmi.timing.fault || pipeline->hdmi.phy.fault ||
-         pipeline->hdmi.scheduler.fault || pipeline->clocks.fault ||
+         pipeline->hdmi.scheduler.fault || pipeline->hdmi.audio.fault ||
+         pipeline->clocks.fault ||
          pipeline->hvs.fault || pipeline->hvs.controller.fault ||
          pipeline->pixelvalve.controller.fault;
 }

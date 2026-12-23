@@ -21,6 +21,7 @@ struct raspi4b_hdmi_s
   struct bcm2711_hdmi_timing_session_s timing;
   struct bcm2711_hdmi_phy_session_s phy;
   struct bcm2711_hdmi_scheduler_s scheduler;
+  struct bcm2711_hdmi_audio_session_s audio;
   struct firmware_clock_state_session_s clock_session;
   struct firmware_clock_s firmware_clock;
   uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
@@ -125,6 +126,7 @@ int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
 int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
                              uint32_t pixel_hz, uint32_t sample_rate,
                              uint32_t channels);
+int raspi4b_hdmi_stop_audio(struct raspi4b_hdmi_s *session);
 int raspi4b_hdmi_apply_audio_infoframe(
   struct raspi4b_hdmi_s *session,
   const struct bcm2711_hdmi_audio_infoframe_s *frame,

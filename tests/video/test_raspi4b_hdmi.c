@@ -70,8 +70,8 @@ static bool is_audio_reg(uint32_t off)
   return off == 0x10u || off == 0x14u || off == 0x18u ||
          off == 0x20u || off == 0x30u || off == 0x34u ||
          off == 0x38u || off == 0x40u || off == 0x9cu ||
-         off == 0xa0u || off == 0xb8u || off == 0xc8u ||
-         off == 0xccu || off == 0xd0u;
+         off == 0xa0u || off == 0xb8u || off == 0xbcu ||
+         off == 0xc4u || off == 0xc8u || off == 0xccu || off == 0xd0u;
 }
 
 static void event(enum event_e value)
@@ -226,7 +226,13 @@ uint32_t getreg32(unsigned long address)
     }
   if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
     {
-      return g_audio_regs[(address - hd) / 4u];
+      uint32_t off = address - hd;
+      uint32_t value = g_audio_regs[off / 4u];
+      if (off == BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS && g_packet_started)
+        {
+          value |= (UINT32_C(1) << BCM2711_HDMI_AUDIO_INFOFRAME_PACKET);
+        }
+      return value;
     }
   if (address == hdmi)
     {
@@ -427,7 +433,13 @@ void putreg32(uint32_t value, unsigned long address)
     }
   else if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
     {
-      g_audio_regs[(address - hd) / 4u] = value;
+      uint32_t off = address - hd;
+      g_audio_regs[off / 4u] = value;
+      if (off == BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG)
+        {
+          g_packet_started = (value &
+                              (UINT32_C(1) << BCM2711_HDMI_AUDIO_INFOFRAME_PACKET)) != 0u;
+        }
     }
   else if (address == hd)
     {
@@ -1127,6 +1139,8 @@ static void test_ddc_edid_read(void)
   }
   bind_ok(&session);
   assert(raspi4b_hdmi_read_edid(&session, &edid) == -EBADMSG);
+  assert(raspi4b_hdmi_stop_audio(&session) == 0);
+  assert(!session.audio.applied);
   assert(raspi4b_hdmi_close(&session) == 0);
 
   reset_model();
@@ -1172,17 +1186,14 @@ static void test_ddc_edid_read(void)
 static void test_hdmi_audio_apply(void)
 {
   struct raspi4b_hdmi_s session;
-  int ret;
 
   reset_model();
   bind_ok(&session);
-  ret = raspi4b_hdmi_apply_audio(&session, 148500000u, 48000u, 2u);
-  if (ret != 0)
-    {
-      return;
-    }
-  assert(!session.fault);
+  assert(raspi4b_hdmi_apply_audio(&session, 148500000u, 48000u, 2u) == 0);
+  assert(!session.fault && session.audio.applied);
   assert(g_audio_regs[0x10u / 4u] != 0u);
+  assert(raspi4b_hdmi_apply_audio(&session, 148500000u, 48000u, 2u) ==
+         -EBUSY);
   {
     struct bcm2711_hdmi_audio_infoframe_s frame;
     assert(bcm2711_hdmi_audio_infoframe_build(2u, 0u, 1u, 1u, 2u,
@@ -1197,7 +1208,7 @@ static void test_hdmi_audio_apply(void)
     memset(dma_source, 0, sizeof(dma_source));
     memset(g_dma_regs, 0, sizeof(g_dma_regs));
     assert(bcm2835_dma_channel_initialize(&dma_channel, TEST_DMA_BASE,
-                                          0x100u, 5u, false) == 0);
+                                          0x100u, 0u, false) == 0);
     assert(raspi4b_hdmi_submit_audio_dma(
       &session, &dma_channel, &dma_cb, UINT32_C(0xc0000300),
       dma_source, UINT32_C(0xc0000200), sizeof(dma_source), 1000u) == 0);
@@ -1210,6 +1221,8 @@ static void test_hdmi_audio_apply(void)
       -EPERM);
     g_interrupt = false;
   }
+  assert(raspi4b_hdmi_stop_audio(&session) == 0);
+  assert(!session.audio.applied);
   assert(raspi4b_hdmi_close(&session) == 0);
 
   reset_model();
