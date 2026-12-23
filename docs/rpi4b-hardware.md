@@ -11137,3 +11137,10 @@ BVB→HSM逆序关闭、恢复原频率/状态与release；失败保留所有权
 尚无DVP shared clock gate/reset所有权、clock27、PHY、L2 IRQ、HPD/DDC/EDID、
 音频、PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部
 20类硬件目标仍未完成。
+
+2026-12-23 HDMI HSM/BVB时钟阶段证据：代码提交`28839cdd`，完整video回归、
+Clean `--hdmi-clocks` ARM64 856步、强制11 API ELF零未解析及默认镜像隔离通过。
+证据目录`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-clocks-20261223-arm64`
+含构建日志、测试日志、强制ELF、符号/未解析列表、原始镜像和`SHA256SUMS`。
+尚未完成shared DVP clock gate/reset、clock27、PHY、L2 IRQ、HPD/DDC/EDID、
+音频、组合或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
