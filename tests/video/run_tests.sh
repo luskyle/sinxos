@@ -1831,6 +1831,41 @@ vec_pipeline_mutations = {
         '    {\n'
         '      ret = raspi4b_hvs_stop(&pipeline->hvs);',
     ),
+    'arm-vsync-before-pipeline-active': (
+        'if (pipeline->vsync_armed || !pipeline->hvs_started ||\n'
+        '      !pipeline->pixelvalve_started || !pipeline->vec_enabled)',
+        'if (pipeline->vsync_armed || false)',
+    ),
+    'omit-vsync-gic-enable': (
+        'ret = raspi4b_pixelvalve_irq_enable(&pipeline->vsync_irq);',
+        'ret = 0;',
+    ),
+    'disarm-vsync-with-pending-event': (
+        'if (pipeline->vsync_events.pending != 0u)',
+        'if (false && pipeline->vsync_events.pending != 0u)',
+    ),
+    'omit-vsync-gic-disable': (
+        'ret = raspi4b_pixelvalve_irq_disable(&pipeline->vsync_irq);',
+        'ret = 0;',
+    ),
+    'omit-vsync-fault-recovery': (
+        'if (pipeline->vsync_armed || pipeline->vsync_irq.router.fault)',
+        'if (false && (pipeline->vsync_armed ||\n'
+        '                  pipeline->vsync_irq.router.fault))',
+    ),
+    'stop-without-vsync-disarm': (
+        '  if (pipeline->vsync_armed)\n'
+        '    {\n'
+        '      ret = raspi4b_vec_pipeline_disarm_vsync(pipeline);',
+        '  if (false && pipeline->vsync_armed)\n'
+        '    {\n'
+        '      ret = raspi4b_vec_pipeline_disarm_vsync(pipeline);',
+    ),
+    'take-vsync-always-empty': (
+        '  value = raspi4b_pixelvalve_irq_take(\n'
+        '    &pipeline->vsync_irq, pipeline->pixelvalve.port, mask);',
+        '  value = mask & 0u;',
+    ),
 }
 for name, (old, new) in vec_pipeline_mutations.items():
     if vec_pipeline_source.count(old) != 1:

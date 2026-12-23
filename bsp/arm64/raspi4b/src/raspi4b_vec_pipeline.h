@@ -9,6 +9,7 @@
 
 #include "raspi4b_hvs.h"
 #include "raspi4b_pixelvalve.h"
+#include "raspi4b_pixelvalve_irq.h"
 #include "raspi4b_vec.h"
 
 struct raspi4b_vec_pipeline_config_s
@@ -23,6 +24,8 @@ struct raspi4b_vec_pipeline_s
   struct raspi4b_hvs_s hvs;
   struct raspi4b_pixelvalve_s pixelvalve;
   struct raspi4b_vec_s vec;
+  struct bcm2711_pixelvalve_events_s vsync_events;
+  struct raspi4b_pixelvalve_irq_s vsync_irq;
   int last_error;
   bool ready;
   bool fault;
@@ -30,6 +33,7 @@ struct raspi4b_vec_pipeline_s
   bool vec_prepared;
   bool pixelvalve_started;
   bool vec_enabled;
+  bool vsync_armed;
 };
 
 /* Bind HVS output1/channel1, PV3/VEC timing and the VEC runtime session.
@@ -55,6 +59,16 @@ int raspi4b_vec_pipeline_start_surface(
   struct bcm2835_framebuffer_surface_s *surface,
   enum bcm2711_vec_mode_e mode,
   const struct bcm2711_vec_timing_s *timing);
+
+/* After a fully active composite pipeline, own PV3 VFP_START and enable its
+ * exclusive GIC IRQ138 line. Stop and recovery always disarm VSync before
+ * disabling VEC or PV3. */
+int raspi4b_vec_pipeline_arm_vsync(
+  struct raspi4b_vec_pipeline_s *pipeline);
+int raspi4b_vec_pipeline_disarm_vsync(
+  struct raspi4b_vec_pipeline_s *pipeline);
+uint32_t raspi4b_vec_pipeline_take_vsync(
+  struct raspi4b_vec_pipeline_s *pipeline, uint32_t mask);
 
 /* Healthy stop disables VEC, PV3 and HVS in that order, then releases VEC
  * clock/power ownership. */

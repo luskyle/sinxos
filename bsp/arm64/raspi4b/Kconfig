@@ -293,6 +293,7 @@ config RASPI4B_VEC
 config RASPI4B_VEC_PIPELINE
 	bool "Compose Pi 4B HVS, PV3 and VEC composite output"
 	depends on RASPI4B_HVS && RASPI4B_PIXELVALVE && RASPI4B_VEC
+	depends on RASPI4B_PIXELVALVE_IRQ
 	depends on BCM2835_FRAMEBUFFER_SURFACE
 	depends on ARCH_ARM64 && BUILD_FLAT
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
@@ -303,8 +304,9 @@ config RASPI4B_VEC_PIPELINE
 	  prepares VEC power/clock without enabling its DAC, starts PV3 timing and
 	  enables the VEC encoder/DAC last. Stop reverses those stages before
 	  releasing VEC clock/power. The optional surface adapter flushes the entire
-	  mapped DMA range first and currently accepts only BGR byte order. No IRQ,
-	  mode policy, boot call or physical-output claim is supplied.
+	  mapped DMA range first and currently accepts only BGR byte order. Optional
+	  VFP_START ownership uses exclusive PV3 GIC IRQ138. No mode policy, boot
+	  call or physical-output claim is supplied.
 
 config RASPI4B_PIXELVALVE_RESOURCES
 	bool "Validate Pi 4B PixelValve runtime DTB resources"

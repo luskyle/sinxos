@@ -943,6 +943,9 @@ if [[ "${VEC_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-vec-pipeline"
   CONFIG_LINES+=("CONFIG_BCM2835_FRAMEBUFFER=y"
                  "CONFIG_BCM2835_FRAMEBUFFER_SURFACE=y"
+                 "CONFIG_BCM2711_PIXELVALVE_EVENTS=y"
+                 "CONFIG_BCM2711_PIXELVALVE_IRQ=y"
+                 "CONFIG_RASPI4B_PIXELVALVE_IRQ=y"
                  "CONFIG_RASPI4B_VEC_PIPELINE=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then

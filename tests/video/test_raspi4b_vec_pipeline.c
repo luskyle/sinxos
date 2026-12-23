@@ -27,6 +27,18 @@ enum event_e
   EV_VEC_RECOVER,
   EV_PV_RECOVER,
   EV_HVS_RECOVER,
+  EV_VSYNC_EVENTS_INIT,
+  EV_VSYNC_IRQ_INIT,
+  EV_VSYNC_ARM,
+  EV_VSYNC_ATTACH,
+  EV_VSYNC_ENABLE,
+  EV_VSYNC_DISABLE,
+  EV_VSYNC_EVENTS_DISARM,
+  EV_VSYNC_DETACH,
+  EV_VSYNC_EVENTS_UNINIT,
+  EV_VSYNC_IRQ_CLOSE,
+  EV_VSYNC_IRQ_RECOVER,
+  EV_VSYNC_EVENTS_RECOVER,
   EV_VEC_CLOSE,
   EV_PV_CLOSE,
   EV_HVS_CLOSE
@@ -69,6 +81,10 @@ static enum bcm2711_hvs_format_e g_fb_format;
 static uint32_t g_fb_dma;
 static uint32_t g_fb_width;
 static uint32_t g_fb_height;
+static uint32_t g_vsync_pending;
+static bool g_fail_vsync_enable;
+static bool g_fail_vsync_disable;
+static struct bcm2711_pixelvalve_events_s *g_vsync_events;
 
 static void event(enum event_e value)
 {
@@ -378,6 +394,159 @@ int raspi4b_vec_close(struct raspi4b_vec_s *session)
   return 0;
 }
 
+int bcm2711_pixelvalve_events_initialize(
+  struct bcm2711_pixelvalve_events_s *events,
+  struct bcm2711_pixelvalve_s *pixelvalve, uint32_t mask)
+{
+  event(EV_VSYNC_EVENTS_INIT);
+  memset(events, 0, sizeof(*events));
+  events->identity = events;
+  events->pixelvalve = pixelvalve;
+  events->owned_events = mask;
+  events->ready = true;
+  g_vsync_events = events;
+  return 0;
+}
+
+int bcm2711_pixelvalve_events_arm(
+  struct bcm2711_pixelvalve_events_s *events)
+{
+  event(EV_VSYNC_ARM);
+  assert(events->identity == events && events->ready);
+  events->armed = true;
+  return 0;
+}
+
+int bcm2711_pixelvalve_events_disarm(
+  struct bcm2711_pixelvalve_events_s *events)
+{
+  event(EV_VSYNC_EVENTS_DISARM);
+  assert(events->armed);
+  events->armed = false;
+  return 0;
+}
+
+int bcm2711_pixelvalve_events_recover_close(
+  struct bcm2711_pixelvalve_events_s *events)
+{
+  event(EV_VSYNC_EVENTS_RECOVER);
+  events->armed = false;
+  events->fault = false;
+  return 0;
+}
+
+int bcm2711_pixelvalve_events_uninitialize(
+  struct bcm2711_pixelvalve_events_s *events)
+{
+  event(EV_VSYNC_EVENTS_UNINIT);
+  if (events->armed || events->pending != 0u)
+    {
+      return -EBUSY;
+    }
+  memset(events, 0, sizeof(*events));
+  return 0;
+}
+
+uint32_t bcm2711_pixelvalve_events_take(
+  struct bcm2711_pixelvalve_events_s *events, uint32_t mask)
+{
+  uint32_t value = events->pending & mask;
+  events->pending &= ~mask;
+  return value;
+}
+
+int raspi4b_pixelvalve_irq_initialize(
+  struct raspi4b_pixelvalve_irq_s *owner)
+{
+  event(EV_VSYNC_IRQ_INIT);
+  memset(owner, 0, sizeof(*owner));
+  owner->identity = owner;
+  owner->ready = true;
+  owner->router.identity = &owner->router;
+  owner->router.ready = true;
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_attach(
+  struct raspi4b_pixelvalve_irq_s *owner,
+  const struct raspi4b_pixelvalve_s *session,
+  struct bcm2711_pixelvalve_events_s *events)
+{
+  event(EV_VSYNC_ATTACH);
+  assert(owner != NULL && session != NULL && session->port == 3u &&
+         events->pixelvalve == &session->controller);
+  owner->router.active_ports |= UINT32_C(1) << 3;
+  g_vsync_events = events;
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_enable(struct raspi4b_pixelvalve_irq_s *owner)
+{
+  event(EV_VSYNC_ENABLE);
+  if (g_fail_vsync_enable)
+    {
+      g_fail_vsync_enable = false;
+      owner->router.fault = true;
+      owner->router.last_error = -EIO;
+      return -EIO;
+    }
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_disable(struct raspi4b_pixelvalve_irq_s *owner)
+{
+  event(EV_VSYNC_DISABLE);
+  if (g_fail_vsync_disable)
+    {
+      g_fail_vsync_disable = false;
+      owner->router.fault = true;
+      owner->router.last_error = -EIO;
+      return -EIO;
+    }
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_detach(
+  struct raspi4b_pixelvalve_irq_s *owner,
+  const struct raspi4b_pixelvalve_s *session)
+{
+  event(EV_VSYNC_DETACH);
+  assert(session != NULL && session->port == 3u);
+  owner->router.active_ports = 0u;
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_close(struct raspi4b_pixelvalve_irq_s *owner)
+{
+  event(EV_VSYNC_IRQ_CLOSE);
+  memset(owner, 0, sizeof(*owner));
+  return 0;
+}
+
+int raspi4b_pixelvalve_irq_recover_close(
+  struct raspi4b_pixelvalve_irq_s *owner)
+{
+  event(EV_VSYNC_IRQ_RECOVER);
+  owner->router.fault = false;
+  owner->router.active_ports = 0u;
+  return 0;
+}
+
+uint32_t raspi4b_pixelvalve_irq_take(
+  struct raspi4b_pixelvalve_irq_s *owner, unsigned int port, uint32_t mask)
+{
+  uint32_t value = g_vsync_pending & mask;
+
+  assert(port == 3u);
+  g_vsync_pending &= ~mask;
+  if (g_vsync_events != NULL)
+    {
+      value |= bcm2711_pixelvalve_events_take(g_vsync_events, mask);
+    }
+  (void)owner;
+  return value;
+}
+
 int bcm2835_framebuffer_surface_flush_all(
   struct bcm2835_framebuffer_surface_s *surface)
 {
@@ -429,6 +598,10 @@ static void reset_model(void)
   g_fb_dma = 0u;
   g_fb_width = 0u;
   g_fb_height = 0u;
+  g_vsync_pending = 0u;
+  g_fail_vsync_enable = false;
+  g_fail_vsync_disable = false;
+  g_vsync_events = NULL;
 }
 
 static void initialize_ok(struct raspi4b_vec_pipeline_s *pipeline)
@@ -737,6 +910,89 @@ static void test_interrupt_and_close_failures(void)
   assert(g_event_count == 0u);
 }
 
+static void test_vsync_lifecycle(void)
+{
+  struct bcm2711_vec_timing_s timing = make_timing(false);
+  struct bcm2711_hvs_framebuffer_s framebuffer = make_framebuffer(false);
+  struct raspi4b_vec_pipeline_s pipeline;
+  static const enum event_e arm_events[] =
+  {
+    EV_VSYNC_EVENTS_INIT, EV_VSYNC_IRQ_INIT, EV_VSYNC_ARM,
+    EV_VSYNC_ATTACH, EV_VSYNC_ENABLE
+  };
+  static const enum event_e disarm_events[] =
+  {
+    EV_VSYNC_DISABLE, EV_VSYNC_EVENTS_DISARM, EV_VSYNC_DETACH,
+    EV_VSYNC_EVENTS_UNINIT, EV_VSYNC_IRQ_CLOSE
+  };
+  static const enum event_e recover_events[] =
+  {
+    EV_VSYNC_IRQ_RECOVER, EV_VSYNC_EVENTS_RECOVER,
+    EV_VSYNC_EVENTS_UNINIT, EV_VEC_RECOVER_OUTPUT, EV_PV_RECOVER,
+    EV_HVS_RECOVER, EV_VEC_RECOVER
+  };
+  unsigned int index;
+
+  initialize_ok(&pipeline);
+  assert(raspi4b_vec_pipeline_arm_vsync(&pipeline) == -EBUSY);
+  assert(g_event_count == 0u);
+  assert(raspi4b_vec_pipeline_start(&pipeline, &framebuffer,
+                                    BCM2711_VEC_NTSC, &timing) == 0);
+  clear_events();
+  assert(raspi4b_vec_pipeline_arm_vsync(&pipeline) == 0);
+  assert(pipeline.vsync_armed && g_event_count == 5u);
+  for (index = 0; index < 5u; index++)
+    {
+      assert(g_events[index] == arm_events[index]);
+    }
+  assert(raspi4b_vec_pipeline_arm_vsync(&pipeline) == -EBUSY);
+  g_vsync_pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_vec_pipeline_take_vsync(
+           &pipeline, BCM2711_PIXELVALVE_EVENT_VFP_START) ==
+         BCM2711_PIXELVALVE_EVENT_VFP_START);
+  assert(g_vsync_pending == 0u);
+  g_vsync_pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  pipeline.vsync_events.pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_vec_pipeline_disarm_vsync(&pipeline) == -EBUSY);
+  assert(pipeline.vsync_armed && !pipeline.fault);
+  assert(raspi4b_vec_pipeline_take_vsync(
+           &pipeline, BCM2711_PIXELVALVE_EVENT_ALL) ==
+         BCM2711_PIXELVALVE_EVENT_VFP_START);
+  assert(pipeline.vsync_events.pending == 0u);
+  clear_events();
+  assert(raspi4b_vec_pipeline_disarm_vsync(&pipeline) == 0);
+  assert(!pipeline.vsync_armed && g_event_count == 5u);
+  for (index = 0; index < 5u; index++)
+    {
+      assert(g_events[index] == disarm_events[index]);
+    }
+
+  clear_events();
+  assert(raspi4b_vec_pipeline_arm_vsync(&pipeline) == 0);
+  clear_events();
+  assert(raspi4b_vec_pipeline_stop(&pipeline) == 0);
+  assert(g_event_count == 9u && g_events[0] == EV_VSYNC_DISABLE &&
+         g_events[4] == EV_VSYNC_IRQ_CLOSE &&
+         g_events[5] == EV_VEC_DISABLE && g_events[8] == EV_VEC_RELEASE);
+
+  initialize_ok(&pipeline);
+  assert(raspi4b_vec_pipeline_start(&pipeline, &framebuffer,
+                                    BCM2711_VEC_NTSC, &timing) == 0);
+  clear_events();
+  g_fail_vsync_enable = true;
+  assert(raspi4b_vec_pipeline_arm_vsync(&pipeline) == -EIO);
+  assert(pipeline.fault && pipeline.vsync_armed &&
+         pipeline.vsync_irq.router.fault);
+  clear_events();
+  assert(raspi4b_vec_pipeline_recover_close(&pipeline) == 0);
+  assert(g_event_count == 7u);
+  for (index = 0; index < 7u; index++)
+    {
+      assert(g_events[index] == recover_events[index]);
+    }
+  assert(pipeline.identity == NULL);
+}
+
 int main(void)
 {
   reset_model();
@@ -746,6 +1002,7 @@ int main(void)
   test_start_failure_recovery();
   test_stop_failures();
   test_interrupt_and_close_failures();
+  test_vsync_lifecycle();
   puts("Pi 4B HVS/PV3/VEC pipeline tests passed.");
   return 0;
 }
