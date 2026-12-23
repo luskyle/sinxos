@@ -12,6 +12,7 @@
 
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
 #include "drivers/gpu/bcm2711_hdmi_ddc.h"
+#include "drivers/gpu/bcm2711_hdmi_audio.h"
 #include "drivers/video/raspberrypi_edid.h"
 
 #include "raspi4b_clock.h"
@@ -107,6 +108,31 @@ static unsigned int hdmi_ddc_window(uint32_t offset)
   return offset == 0x26cu ? HDMI_DDC_AUTO_WINDOW : HDMI_DDC_BSC_WINDOW;
 }
 
+static bool hdmi_audio_offset_allowed(uint32_t offset)
+{
+  switch (offset)
+    {
+      case BCM2711_HDMI_AUDIO_MAI_CTL_HDMI0:
+      case BCM2711_HDMI_AUDIO_MAI_THR_HDMI0:
+      case BCM2711_HDMI_AUDIO_MAI_FMT_HDMI0:
+      case BCM2711_HDMI_AUDIO_MAI_SMP_HDMI0:
+      case BCM2711_HDMI_AUDIO_MAI_CTL_HDMI1:
+      case BCM2711_HDMI_AUDIO_MAI_THR_HDMI1:
+      case BCM2711_HDMI_AUDIO_MAI_FMT_HDMI1:
+      case BCM2711_HDMI_AUDIO_MAI_SMP_HDMI1:
+      case BCM2711_HDMI_AUDIO_CHANNEL_MAP:
+      case BCM2711_HDMI_AUDIO_MAI_CONFIG:
+      case BCM2711_HDMI_AUDIO_PACKET_CONFIG:
+      case BCM2711_HDMI_AUDIO_CRP_CFG:
+      case BCM2711_HDMI_AUDIO_CTS0:
+      case BCM2711_HDMI_AUDIO_CTS1:
+        return true;
+
+      default:
+        return false;
+    }
+}
+
 static int hdmi_native_read32(void *context, unsigned int window,
                               uintptr_t base, uint32_t offset, uint32_t *value)
 {
@@ -135,7 +161,8 @@ static int hdmi_native_read32(void *context, unsigned int window,
       offset == BCM2711_HDMI_TIMING_VERTB1 ||
       offset == BCM2711_HDMI_TIMING_MISC ||
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
-      offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1));
+      offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1 ||
+      hdmi_audio_offset_allowed(offset)));
   if (!hdmi_session_valid(session) || !allowed ||
       (window == HDMI_DDC_BSC_WINDOW ?
        (base != session->ddc_bsc_base ||
@@ -181,7 +208,8 @@ static int hdmi_native_write32(void *context, unsigned int window,
                    offset == BCM2711_HDMI_TIMING_VERTB1 ||
                    offset == BCM2711_HDMI_TIMING_MISC ||
                    offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
-                   offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1)) ||
+                   offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1 ||
+                   hdmi_audio_offset_allowed(offset))) ||
                  (window == BCM2711_HDMI_WINDOW_DVP &&
                   offset == HDMI_CLOCK_STOP);
 
@@ -1178,6 +1206,25 @@ static void hdmi_ddc_relax(void *context)
   up_udelay(1u);
 }
 
+static int hdmi_audio_read(void *context, uint32_t offset, uint32_t *value)
+{
+  struct raspi4b_hdmi_s *session = context;
+
+  return hdmi_native_read32(session, BCM2711_HDMI_WINDOW_HD, session->base[BCM2711_HDMI_WINDOW_HD], offset, value);
+}
+
+static int hdmi_audio_write(void *context, uint32_t offset, uint32_t value)
+{
+  struct raspi4b_hdmi_s *session = context;
+
+  return hdmi_native_write32(session, BCM2711_HDMI_WINDOW_HD, session->base[BCM2711_HDMI_WINDOW_HD], offset, value);
+}
+
+static void hdmi_audio_barrier(void *context)
+{
+  hdmi_native_barrier(context);
+}
+
 int raspi4b_hdmi_read_edid_block(struct raspi4b_hdmi_s *session,
                                  unsigned int block,
                                  uint8_t output[128])
@@ -1296,4 +1343,59 @@ int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
     }
   *edid = candidate;
   return 0;
+}
+
+
+int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
+                             uint32_t pixel_hz, uint32_t sample_rate,
+                             uint32_t channels)
+{
+  struct bcm2711_hdmi_audio_session_s audio;
+  struct bcm2711_hdmi_audio_ops_s ops =
+  {
+    hdmi_audio_read, hdmi_audio_write, hdmi_audio_barrier, session
+  };
+  uint32_t clock_hz;
+  int ret;
+
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  memset(&audio, 0, sizeof(audio));
+  ret = bcm2711_hdmi_audio_session_initialize(&audio, &ops, session->port);
+  if (ret == 0)
+    {
+      ret = firmware_clock_get_rate(&session->firmware_clock,
+                                    RASPI4B_HDMI_CLOCK_ID, &clock_hz);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_audio_session_apply(&audio, pixel_hz, clock_hz,
+                                             sample_rate, channels);
+    }
+  if (ret < 0 && audio.fault)
+    {
+      int cleanup = bcm2711_hdmi_audio_session_recover_close(&audio);
+      if (cleanup < 0)
+        {
+          ret = hdmi_fault(session, cleanup);
+        }
+    }
+  {
+    int cleanup = bcm2711_hdmi_audio_session_uninitialize(&audio);
+    if (cleanup < 0 && ret >= 0)
+      {
+        ret = hdmi_fault(session, cleanup);
+      }
+  }
+  return ret;
 }

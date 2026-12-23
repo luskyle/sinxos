@@ -120,3 +120,6 @@ int raspi4b_hdmi_read_edid_block(struct raspi4b_hdmi_s *session,
                                  uint8_t output[128]);
 int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
                            struct raspberrypi_edid_s *edid);
+int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
+                             uint32_t pixel_hz, uint32_t sample_rate,
+                             uint32_t channels);

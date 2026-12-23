@@ -1051,3 +1051,15 @@ DDC/EDID测试，覆盖block 2 segment、多块、额外块拒绝、NOACK、超�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-ddc-edid-20261223-arm64`。
 尚无真实显示器DDC/Sr/STOP/clock-stretch/热插拔、扩展块模式策略、音频、KMS、
 boot模式选择和真机像素验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI MAI音频阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_AUDIO`，按Linux v6.6
+VC5 HDMI路径计算PCM MAI控制/格式/阈值、通道映射、Audio Packet、CTS/N与CRP配置，
+并提供HDMI0/1 HD窗口寄存器的快照、逐写回读、恢复和故障清理会话；板级
+`raspi4b_hdmi_apply_audio`通过clock13配置速率、释放auto-I2C之外的资源并
+只开放音频寄存器白名单。新增规划/会话/板级测试，覆盖48k/44.1k、2/5/8声道、
+非法参数、寄存器故障恢复和中断拒绝。完整video回归、配置隔离、Clean
+`--hdmi-audio` ARM64 845步、强制6 API ELF零未解析和默认镜像符号隔离通过；
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-20261223-arm64`。
+尚无真实HDMI音频DMA、infoframe/声道电气输出、音频驱动节点、时钟持续租约、音频
+编解码和真机播放验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

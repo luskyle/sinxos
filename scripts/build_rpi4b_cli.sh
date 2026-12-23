@@ -187,6 +187,7 @@ HDMI_L2=0
 HDMI_HPD=0
 HDMI_TIMING=0
 HDMI_PIPELINE=0
+HDMI_AUDIO=0
 HDMI_PHY=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
@@ -359,6 +360,7 @@ while [[ $# -gt 0 ]]; do
     --hdmi-timing) HDMI_TIMING=1; shift ;;
     --hdmi-phy) HDMI_PHY=1; shift ;;
     --hdmi-pipeline) HDMI_PIPELINE=1; shift ;;
+    --hdmi-audio) HDMI_AUDIO=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -544,6 +546,10 @@ if [[ "${V3D}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf '%s\n' '--hdmi-pipeline is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${HDMI_AUDIO}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf '%s\n' '--hdmi-audio is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${RPIVID_TEST}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1058,6 +1064,10 @@ if [[ "${HDMI_CLOCKS}" -eq 1 ]]; then
                    "CONFIG_FIRMWARE_RESET=y"
                    "CONFIG_BCM2711_CPRMAN=y")
   fi
+fi
+if [[ "${HDMI_AUDIO}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-audio"
+  CONFIG_LINES+=("CONFIG_BCM2711_HDMI_AUDIO=y")
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"

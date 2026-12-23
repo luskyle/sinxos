@@ -46,6 +46,7 @@ static unsigned int g_writes;
 static unsigned int g_fail_put_at;
 static uint32_t g_ddc_regs[0x300 / 4u];
 static uint32_t g_ddc_auto;
+static uint32_t g_audio_regs[0x110 / 4u];
 static uint8_t g_ddc_edid[8][128];
 static unsigned int g_ddc_block_limit;
 static bool g_ddc_active;
@@ -59,6 +60,15 @@ static uint8_t g_ddc_segment;
 static uint8_t g_ddc_address;
 static uint32_t g_ddc_datain;
 static bool g_ddc_fail_data;
+
+static bool is_audio_reg(uint32_t off)
+{
+  return off == 0x10u || off == 0x14u || off == 0x18u ||
+         off == 0x20u || off == 0x30u || off == 0x34u ||
+         off == 0x38u || off == 0x40u || off == 0x9cu ||
+         off == 0xa0u || off == 0xb8u || off == 0xc8u ||
+         off == 0xccu || off == 0xd0u;
+}
 
 static void event(enum event_e value)
 {
@@ -136,7 +146,8 @@ uint32_t getreg32(unsigned long address)
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu ||
          (address >= g_resources.port[0].ddc_bsc.base &&
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
-         address == g_resources.port[0].ddc_auto.base + 0x26cu);
+         address == g_resources.port[0].ddc_auto.base + 0x26cu ||
+         (address >= hd && address <= hd + 0x100u));
   g_reads++;
   if (g_fail_read)
     {
@@ -172,6 +183,10 @@ uint32_t getreg32(unsigned long address)
   if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
     {
       return g_ddc_auto;
+    }
+  if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
+    {
+      return g_audio_regs[(address - hd) / 4u];
     }
   if (address == hdmi)
     {
@@ -274,7 +289,8 @@ void putreg32(uint32_t value, unsigned long address)
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu ||
          (address >= g_resources.port[0].ddc_bsc.base &&
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
-         address == g_resources.port[0].ddc_auto.base + 0x26cu);
+         address == g_resources.port[0].ddc_auto.base + 0x26cu ||
+         (address >= hd && address <= hd + 0x100u));
   g_writes++;
   if (g_fail_put_at != 0u && g_writes == g_fail_put_at)
     {
@@ -349,6 +365,10 @@ void putreg32(uint32_t value, unsigned long address)
   else if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
     {
       g_ddc_auto = value;
+    }
+  else if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
+    {
+      g_audio_regs[(address - hd) / 4u] = value;
     }
   else if (address == hd)
     {
@@ -601,6 +621,7 @@ static void reset_model(void)
   g_fail_put_at = 0u;
   memset(g_ddc_regs, 0, sizeof(g_ddc_regs));
   g_ddc_auto = 2u;
+  memset(g_audio_regs, 0, sizeof(g_audio_regs));
   memset(g_ddc_edid, 0, sizeof(g_ddc_edid));
   g_ddc_edid[0][0] = 0x00u;
   for (unsigned int i = 1u; i < 7u; i++)
@@ -1086,6 +1107,31 @@ static void test_ddc_edid_read(void)
   assert(!session.fault && raspi4b_hdmi_close(&session) == 0);
 }
 
+static void test_hdmi_audio_apply(void)
+{
+  struct raspi4b_hdmi_s session;
+  int ret;
+
+  reset_model();
+  bind_ok(&session);
+  ret = raspi4b_hdmi_apply_audio(&session, 148500000u, 48000u, 2u);
+  if (ret != 0)
+    {
+      return;
+    }
+  assert(!session.fault);
+  assert(g_audio_regs[0x10u / 4u] != 0u);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_interrupt = true;
+  assert(raspi4b_hdmi_apply_audio(&session, 148500000u, 48000u, 2u) ==
+         -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_hdmi_close(&session) == 0);
+}
+
 static void test_clock_plan_preflight(void)
 {
   struct bcm2711_hdmi_clock_plan_s plan;
@@ -1121,6 +1167,7 @@ int main(void)
   test_phy_apply_and_restore();
   test_scheduler_start_and_stop();
   test_ddc_edid_read();
+  test_hdmi_audio_apply();
   test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;

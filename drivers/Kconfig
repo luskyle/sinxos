@@ -247,6 +247,16 @@ config BCM2711_HDMI_TIMING
 	  VID_CTL and scheduler values from one display mode, with strict field
 	  width and timing-order validation. No MMIO, clock, PHY or boot action.
 
+config BCM2711_HDMI_AUDIO
+	bool "BCM2711 HDMI MAI audio planning and register session"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Derive VC5 HDMI MAI/CTS/N/CRP and channel-map values for PCM HDMI
+	  audio and provide a snapshot/apply/restore session over the HDMI0/1
+	  HD-window audio registers. No DMA engine, clock ownership, ALSA node or
+	  boot call is supplied.
+
 config BCM2711_HDMI_DDC
 	bool "BCM2711 HDMI DDC EDID block reader"
 	depends on ARCH_ARM64 && BCM2711_HDMI_TIMING

@@ -27,6 +27,7 @@ hdmi_hpd_bsp_binary="$(mktemp)"
 hdmi_timing_binary="$(mktemp)"
 hdmi_phy_binary="$(mktemp)"
 hdmi_ddc_binary="$(mktemp)"
+hdmi_audio_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -78,6 +79,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_timing_binary}" \
   "${hdmi_phy_binary}" \
   "${hdmi_ddc_binary}" \
+  "${hdmi_audio_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -424,6 +426,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi_timing.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_phy.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_ddc.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_audio.c" \
   "${root}/drivers/video/raspberrypi_edid.c" \
   -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
@@ -493,11 +496,17 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi_ddc.c" -o "${hdmi_ddc_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_audio.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_audio.c" -o "${hdmi_audio_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
   "${root}/tests/video/test_edid_timing.c" \
   "${root}/drivers/video/edid_timing.c" -o "${edid_timing_binary}"
 "${hdmi_phy_binary}"
 "${hdmi_ddc_binary}"
+"${hdmi_audio_binary}"
 "${edid_timing_binary}"
 "${hdmi_timing_binary}"
 "${hdmi_hpd_bsp_binary}"
@@ -2406,6 +2415,7 @@ for name, (old, new) in raspi4b_hdmi_mutations.items():
             str(root / 'drivers/gpu/bcm2711_hdmi_timing.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_phy.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_ddc.c'),
+            str(root / 'drivers/gpu/bcm2711_hdmi_audio.c'),
             str(root / 'drivers/video/raspberrypi_edid.c'),
             '-o', str(binary),
         ],
