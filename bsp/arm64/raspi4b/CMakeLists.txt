@@ -681,6 +681,22 @@ if(CONFIG_RASPI4B_HDMI_CEC_PROTOCOL)
   target_sources(board PRIVATE src/raspi4b_hdmi_cec_protocol.c)
 endif()
 
+if(CONFIG_RASPI4B_HDMI_CEC_CLI)
+  if(NOT CONFIG_RASPI4B_HDMI_CEC_SERVICE OR NOT CONFIG_RASPI4B_HDMI_CEC_DEV OR
+     NOT CONFIG_ARCH_ARM64 OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B HDMI CEC CLI requires service, device and single-core ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi_cec_shell.c)
+endif()
+
+if(CONFIG_RASPI4B_HDMI_CEC_SERVICE)
+  if(NOT CONFIG_RASPI4B_HDMI_CEC_DEV OR NOT CONFIG_RASPI4B_HDMI_L2 OR
+     NOT CONFIG_BCM2711_HDMI_CEC_DEV OR NOT CONFIG_ARCH_ARM64 OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B HDMI CEC service requires device, L2 and single-core ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi_cec_service.c)
+endif()
+
 if(CONFIG_RASPI4B_HDMI_CEC_DEV)
   if(NOT CONFIG_RASPI4B_HDMI_CEC_RUNTIME OR NOT CONFIG_BCM2711_HDMI_CEC_DEV OR
      NOT CONFIG_ARCH_ARM64 OR CONFIG_DISABLE_PSEUDOFS_OPERATIONS)

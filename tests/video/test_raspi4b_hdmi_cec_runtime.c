@@ -33,8 +33,12 @@ static uint32_t g_control;
 static uint32_t g_rx;
 static int g_l2_start_result;
 static int g_l2_stop_result;
+static int g_l2_recover_result;
+static unsigned int g_l2_session_start_calls;
+static unsigned int g_l2_session_stop_calls;
 static unsigned int g_l2_start_calls;
 static unsigned int g_l2_stop_calls;
+static unsigned int g_l2_recover_calls;
 static bcm2711_hdmi_l2_dispatch_t g_dispatch;
 static void *g_dispatch_context;
 static int g_parent_result;
@@ -170,13 +174,48 @@ int raspi4b_hdmi_l2_controller_parent_recover_close(
   return 0;
 }
 
+int raspi4b_hdmi_l2_start(struct raspi4b_hdmi_l2_s *session)
+{
+  g_l2_session_start_calls++;
+  if (g_l2_start_result == 0)
+    {
+      session->session.active = true;
+      session->session.port = session->port;
+    }
+  return g_l2_start_result;
+}
+
+int raspi4b_hdmi_l2_stop(struct raspi4b_hdmi_l2_s *session)
+{
+  g_l2_session_stop_calls++;
+  if (g_l2_stop_result == 0 && session->session.active)
+    {
+      session->session.active = false;
+    }
+  return g_l2_stop_result;
+}
+
+int raspi4b_hdmi_l2_recover_close(struct raspi4b_hdmi_l2_s *session)
+{
+  g_l2_recover_calls++;
+  if (g_l2_recover_result == 0)
+    {
+      session->fault = false;
+      session->session.active = false;
+    }
+  return g_l2_recover_result;
+}
+
 int raspi4b_hdmi_l2_client_start(struct raspi4b_hdmi_l2_s *session,
                                  unsigned int client,
                                  bcm2711_hdmi_l2_dispatch_t dispatch,
                                  void *context)
 {
-  (void)session;
   assert(client == RASPI4B_HDMI_L2_CLIENT_CEC);
+  if (!session->session.active)
+    {
+      return -EBUSY;
+    }
   g_l2_start_calls++;
   if (g_l2_start_result == 0)
     {
@@ -189,8 +228,11 @@ int raspi4b_hdmi_l2_client_start(struct raspi4b_hdmi_l2_s *session,
 int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
                                 unsigned int client)
 {
-  (void)session;
   assert(client == RASPI4B_HDMI_L2_CLIENT_CEC);
+  if (!session->session.active)
+    {
+      return -EINVAL;
+    }
   g_l2_stop_calls++;
   if (g_l2_stop_result == 0)
     {
@@ -251,8 +293,12 @@ static void reset(void)
   g_rx = 0u;
   g_l2_start_result = 0;
   g_l2_stop_result = 0;
+  g_l2_recover_result = 0;
+  g_l2_session_start_calls = 0u;
+  g_l2_session_stop_calls = 0u;
   g_l2_start_calls = 0u;
   g_l2_stop_calls = 0u;
+  g_l2_recover_calls = 0u;
   g_dispatch = NULL;
   g_dispatch_context = NULL;
   g_parent_result = 0;
@@ -309,6 +355,7 @@ static void test_lifecycle(void)
   assert(raspi4b_hdmi_cec_runtime_start(&runtime, 15u) == -EINVAL);
   assert(raspi4b_hdmi_cec_runtime_start(&runtime, 4u) == 0);
   assert(g_enable_calls == 1u && g_address_calls == 1u);
+  assert(g_l2_session_start_calls == 1u && l2.session.active);
   assert(raspi4b_hdmi_cec_runtime_transmit(&runtime,
     (uint8_t[]){ 0x10u, 0x82u }, 2u, 1u) == -EINVAL);
   assert(g_parent_acquire == 1u && g_parent_disarm == 1u &&
@@ -347,6 +394,7 @@ static void test_lifecycle(void)
          received[1] == 0x82u);
   assert(raspi4b_hdmi_cec_runtime_stop(&runtime) == 0);
   assert(g_l2_stop_calls == 1u && g_parent_release == 1u);
+  assert(g_l2_session_stop_calls == 1u && !l2.session.active);
   assert(g_stop_calls == 1u && !runtime.session_enabled);
   assert(raspi4b_hdmi_cec_runtime_close(&runtime) == 0);
 }

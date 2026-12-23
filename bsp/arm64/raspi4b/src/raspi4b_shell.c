@@ -98,6 +98,9 @@
 #ifdef CONFIG_RASPI4B_EDID_CLI
 #  include "raspi4b_edid_shell.h"
 #endif
+#ifdef CONFIG_RASPI4B_HDMI_CEC_CLI
+#  include "raspi4b_hdmi_cec_shell.h"
+#endif
 
 #ifdef CONFIG_RASPI4B_TIMER_SELFTEST
 int raspi4b_timer_selftest(unsigned long long *elapsed_us);
@@ -675,8 +678,8 @@ int sinxos_shell_main(int argc, char *argv[])
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
     defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
-    defined(CONFIG_RASPI4B_EDID_CLI)
-  struct sinxos_shell_command_s extra_commands[8];
+    defined(CONFIG_RASPI4B_EDID_CLI) || defined(CONFIG_RASPI4B_HDMI_CEC_CLI)
+  struct sinxos_shell_command_s extra_commands[9];
   unsigned int extra_count = 0;
 #  ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
   extra_commands[extra_count++] = g_raspi4b_hid_command;
@@ -702,6 +705,9 @@ int sinxos_shell_main(int argc, char *argv[])
 #  ifdef CONFIG_RASPI4B_EDID_CLI
   extra_commands[extra_count++] = g_raspi4b_edid_command;
 #  endif
+#  ifdef CONFIG_RASPI4B_HDMI_CEC_CLI
+  extra_commands[extra_count++] = g_raspi4b_hdmi_cec_command;
+#  endif
 #endif
   const struct sinxos_shell_io_s io =
   {
@@ -713,7 +719,7 @@ int sinxos_shell_main(int argc, char *argv[])
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
     defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
-    defined(CONFIG_RASPI4B_EDID_CLI)
+    defined(CONFIG_RASPI4B_EDID_CLI) || defined(CONFIG_RASPI4B_HDMI_CEC_CLI)
     .commands = extra_commands,
     .command_count = extra_count,
 #endif

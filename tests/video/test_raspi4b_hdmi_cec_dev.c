@@ -103,6 +103,18 @@ int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
 {
   (void)session; (void)client; return 0;
 }
+int raspi4b_hdmi_l2_start(struct raspi4b_hdmi_l2_s *session)
+{
+  session->session.active = true; return 0;
+}
+int raspi4b_hdmi_l2_stop(struct raspi4b_hdmi_l2_s *session)
+{
+  session->session.active = false; return 0;
+}
+int raspi4b_hdmi_l2_recover_close(struct raspi4b_hdmi_l2_s *session)
+{
+  session->session.active = false; session->fault = false; return 0;
+}
 
 int main(void)
 {

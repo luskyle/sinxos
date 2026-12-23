@@ -38,6 +38,8 @@ raspi4b_hdmi_cec_protocol_binary="$(mktemp)"
 raspi4b_hdmi_cec_runtime_binary="$(mktemp)"
 raspi4b_hdmi_cec_dev_binary="$(mktemp)"
 raspi4b_hdmi_cec_board_dev_binary="$(mktemp)"
+raspi4b_hdmi_cec_service_binary="$(mktemp)"
+raspi4b_hdmi_cec_shell_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -100,6 +102,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_cec_runtime_binary}" \
   "${raspi4b_hdmi_cec_dev_binary}" \
   "${raspi4b_hdmi_cec_board_dev_binary}" \
+  "${raspi4b_hdmi_cec_service_binary}" \
+  "${raspi4b_hdmi_cec_shell_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -611,6 +615,23 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi_cec_irq.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_cec_protocol.c" \
   -o "${raspi4b_hdmi_cec_board_dev_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/media" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_cec_service.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_service.c" \
+  -o "${raspi4b_hdmi_cec_service_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/cec/shell_include" \
+  -I"${root}/tests/firmware/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}/bsp/arm64/raspi4b/src" -I"${root}" \
+  "${root}/tests/video/test_raspi4b_hdmi_cec_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_shell.c" \
+  -o "${raspi4b_hdmi_cec_shell_binary}"
+"${raspi4b_hdmi_cec_service_binary}"
+"${raspi4b_hdmi_cec_shell_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
@@ -4652,6 +4673,149 @@ for name, (old, new) in hdmi_cec_runtime_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI CEC runtime mutation not rejected: {name}')
 print(f'HDMI CEC runtime reverse controls rejected: {len(hdmi_cec_runtime_mutations)}')
+
+hdmi_cec_service_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_service.c'
+).read_text()
+hdmi_cec_service_mutations = {
+    'skip-cec-service-runtime-close': (
+        '  if (service->runtime.identity != NULL)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_cec_runtime_close(&service->runtime);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return service_fail(service, ret);\n'
+        '        }',
+        '  if (service->runtime.identity != NULL)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return service_fail(service, ret);\n'
+        '        }',
+    ),
+    'accept-cec-service-close-in-irq': (
+        'int raspi4b_hdmi_cec_service_close(\n'
+        '  struct raspi4b_hdmi_cec_service_s *service)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (!service_valid(service))\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }\n'
+        '  if (up_interrupt_context())\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }\n'
+        '  if (service->device.identity != NULL)',
+        'int raspi4b_hdmi_cec_service_close(\n'
+        '  struct raspi4b_hdmi_cec_service_s *service)\n'
+        '{\n'
+        '  int ret;\n'
+        '\n'
+        '  if (!service_valid(service))\n'
+        '    {\n'
+        '      return -ENODEV;\n'
+        '    }\n'
+        '  if (up_interrupt_context())\n'
+        '    {\n'
+        '      (void)-EPERM;\n'
+        '    }\n'
+        '  if (service->device.identity != NULL)',
+    ),
+}
+for name, (old, new) in hdmi_cec_service_mutations.items():
+    if hdmi_cec_service_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI CEC service mutation anchor: {name}')
+    mutated = out / f'hdmi-cec-service-{name}.c'
+    binary = out / f'hdmi-cec-service-{name}'
+    mutated.write_text(hdmi_cec_service_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'), '-I', str(root / 'drivers/media'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_cec_service.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI CEC service mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI CEC service mutation was not rejected: {name}')
+print(
+    f'HDMI CEC service reverse controls rejected: '
+    f'{len(hdmi_cec_service_mutations)}'
+)
+
+hdmi_cec_shell_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_cec_shell.c'
+).read_text()
+hdmi_cec_shell_mutations = {
+    'skip-cec-shell-open-cleanup': (
+        '      int cleanup = cec_close();\n\n'
+        '      if (cleanup < 0)\n'
+        '        {\n'
+        '          ret = cleanup;\n'
+        '        }',
+        '      (void)cec_close();',
+    ),
+    'skip-cec-shell-recover-close': (
+        '          int cleanup = cec_close();\n\n'
+        '          if (ret == 0)\n'
+        '            {\n'
+        '              ret = cleanup;\n'
+        '            }\n'
+        '          else if (cleanup < 0)\n'
+        '            {\n'
+        '              ret = cleanup;\n'
+        '            }',
+        '          if (ret == 0)\n'
+        '            {\n'
+        '              ret = 0;\n'
+        '            }',
+    ),
+}
+for name, (old, new) in hdmi_cec_shell_mutations.items():
+    if hdmi_cec_shell_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI CEC shell mutation anchor: {name}')
+    mutated = out / f'hdmi-cec-shell-{name}.c'
+    binary = out / f'hdmi-cec-shell-{name}'
+    mutated.write_text(hdmi_cec_shell_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/cec/shell_include'),
+            '-I', str(root / 'tests/firmware/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_cec_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI CEC shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI CEC shell mutation was not rejected: {name}')
+print(
+    f'HDMI CEC shell reverse controls rejected: '
+    f'{len(hdmi_cec_shell_mutations)}'
+)
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \

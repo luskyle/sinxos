@@ -22,6 +22,7 @@ struct raspi4b_hdmi_cec_runtime_s
   bool logical_address_set;
   int last_error;
   bool ready;
+  bool l2_started;
   bool session_enabled;
   bool started;
   bool fault;

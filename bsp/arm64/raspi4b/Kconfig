@@ -325,6 +325,16 @@ config RASPI4B_HDMI_CEC_RUNTIME
 	  and GIC128 parent lease, event core, protocol queue and stop/recover.
 	  No boot call or OS node is registered.
 
+config RASPI4B_HDMI_CEC_SERVICE
+	bool "Compose Pi 4B HDMI CEC board resources"
+	depends on RASPI4B_HDMI_CEC_DEV && RASPI4B_HDMI_L2
+	depends on BCM2711_HDMI_CEC_DEV && ARCH_ARM64 && !SMP
+	default n
+	help
+	  Parse the active HDMI0 DTB and compose HDMI, L2, CEC runtime and
+	  character-device objects without accessing hardware at initialization.
+	  A caller must explicitly open and start /dev/cec0.
+
 config RASPI4B_HDMI_CEC_DEV
 	bool "Expose Pi 4B HDMI CEC as an exclusive character device"
 	depends on RASPI4B_HDMI_CEC_RUNTIME && BCM2711_HDMI_CEC_DEV
@@ -357,6 +367,16 @@ config RASPI4B_HDMI_HPD
 	  Expose only the two HPD lines in the owned HDMI L2 session, latch
 	  connected/removed edges and perform clock13-protected HDMI observation
 	  in thread context. No normal HDMI/CEC line is unmasked.
+
+config RASPI4B_HDMI_CEC_CLI
+	bool "Expose an explicit Pi 4B HDMI CEC shell command"
+	depends on RASPI4B_HDMI_CEC_SERVICE && RASPI4B_HDMI_CEC_DEV
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Add only the explicit cec shell command. Boot performs no CEC access;
+	  open binds resources and start enables hardware. The command supports
+	  address, frame send/receive, close and recovery.
 
 config RASPI4B_HDMI_L2
 	bool "Own Pi 4B HDMI L2 interrupt lines"

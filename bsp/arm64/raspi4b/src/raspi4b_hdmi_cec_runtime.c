@@ -77,6 +77,9 @@ int raspi4b_hdmi_cec_runtime_start(
       return -EPERM;
     }
   if (runtime->fault || runtime->started || runtime->session_enabled ||
+      runtime->l2_started || runtime->l2->fault ||
+      runtime->l2->session.active ||
+      runtime->l2->controller->controller.fault ||
       runtime->hdmi->clock_initialized || runtime->hdmi->clock_acquired ||
       runtime->hdmi->cec.enabled || runtime->hdmi->cec.snapshot_valid)
     {
@@ -91,6 +94,14 @@ int raspi4b_hdmi_cec_runtime_start(
   runtime->logical_address = logical_address;
   runtime->logical_address_set = true;
   ret = raspi4b_hdmi_cec_set_logical_address(runtime->hdmi, logical_address);
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_l2_start(runtime->l2);
+      if (ret == 0)
+        {
+          runtime->l2_started = true;
+        }
+    }
   if (ret == 0)
     {
       ret = raspi4b_hdmi_cec_protocol_start(&runtime->protocol);
@@ -250,6 +261,12 @@ int raspi4b_hdmi_cec_runtime_stop(
       return ret;
     }
   runtime->started = false;
+  ret = raspi4b_hdmi_l2_stop(runtime->l2);
+  if (ret < 0)
+    {
+      return runtime_fault(runtime, ret);
+    }
+  runtime->l2_started = false;
   ret = raspi4b_hdmi_cec_stop(runtime->hdmi);
   if (ret < 0)
     {
@@ -275,7 +292,8 @@ int raspi4b_hdmi_cec_runtime_recover_close(
     }
   if (!runtime->fault)
     {
-      return runtime->started || runtime->session_enabled ? -EBUSY : 0;
+      return runtime->started || runtime->session_enabled ||
+             runtime->l2_started ? -EBUSY : 0;
     }
   if (runtime->protocol.fault || runtime->irq.fault ||
       runtime->protocol.protocol.fault)
@@ -295,6 +313,28 @@ int raspi4b_hdmi_cec_runtime_recover_close(
         }
     }
   runtime->started = false;
+  if (runtime->l2_started || runtime->l2->session.active ||
+      runtime->l2->fault || runtime->l2->controller->controller.fault)
+    {
+      if (runtime->l2->fault || runtime->l2->controller->controller.fault)
+        {
+          ret = raspi4b_hdmi_l2_recover_close(runtime->l2);
+        }
+      else if (runtime->l2->session.active)
+        {
+          ret = raspi4b_hdmi_l2_stop(runtime->l2);
+        }
+      else
+        {
+          ret = 0;
+        }
+      if (ret < 0)
+        {
+          runtime->last_error = ret;
+          return ret;
+        }
+      runtime->l2_started = false;
+    }
   if (runtime->hdmi->cec.fault || runtime->hdmi->fault ||
       runtime->hdmi->controller.fault)
     {
@@ -335,7 +375,8 @@ int raspi4b_hdmi_cec_runtime_close(
     {
       return -EPERM;
     }
-  if (runtime->fault || runtime->started || runtime->session_enabled)
+  if (runtime->fault || runtime->started || runtime->session_enabled ||
+      runtime->l2_started)
     {
       return runtime->fault ? -EUCLEAN : -EBUSY;
     }
