@@ -542,6 +542,10 @@ if [[ "${V3D}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf '%s\n' '--v3d is only supported on real hardware.' >&2
   exit 2
 fi
+if [[ "${HDMI_PIPELINE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf '%s\n' '--hdmi-pipeline is only supported on real hardware.' >&2
+  exit 2
+fi
 if [[ "${RPIVID_TEST}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf '%s\n' '--rpivid-test is only supported on real hardware.' >&2
   exit 2
@@ -1016,6 +1020,7 @@ if [[ "${HDMI_HPD}" -eq 1 ]]; then
                  "CONFIG_BCM2711_HDMI=y"
                  "CONFIG_BCM2711_HDMI_TIMING=y"
                  "CONFIG_BCM2711_HDMI_PHY=y"
+                 "CONFIG_BCM2711_HDMI_DDC=y"
                  "CONFIG_RASPI4B_HDMI_OBSERVE=y"
                  "CONFIG_RASPI4B_FIRMWARE=y"
                  "CONFIG_BCM2835_MAILBOX=y"
@@ -1076,6 +1081,9 @@ if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
                  "CONFIG_BCM2711_HDMI=y"
                  "CONFIG_BCM2711_HDMI_TIMING=y"
                  "CONFIG_BCM2711_HDMI_PHY=y"
+                 "CONFIG_BCM2711_HDMI_DDC=y"
+                 "CONFIG_RASPBERRYPI_EDID=y"
+                 "CONFIG_RASPBERRYPI_EDID_TIMING=y"
                  "CONFIG_RASPI4B_HDMI_OBSERVE=y"
                  "CONFIG_RASPI4B_HDMI_CLOCKS=y"
                  "CONFIG_BCM2835_FRAMEBUFFER=y")

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "raspi4b_hdmi.h"
+#include "drivers/video/raspberrypi_edid.h"
 
 enum event_e { EV_CLOCK_INIT, EV_CLOCK_ACQUIRE, EV_CLOCK_SET, EV_CLOCK_RATE,
                EV_READ_REV, EV_READ_HPD, EV_CLOCK_RESTORE, EV_CLOCK_RECOVER };
@@ -30,6 +31,7 @@ static unsigned int g_phy_writes;
 static bool g_fail_timing_read;
 static bool g_enabled;
 static bool g_interrupt;
+static uint64_t g_now_us;
 static bool g_fail_init;
 static bool g_fail_acquire;
 static bool g_fail_set;
@@ -42,6 +44,21 @@ static enum event_e g_events[64];
 static unsigned int g_reads;
 static unsigned int g_writes;
 static unsigned int g_fail_put_at;
+static uint32_t g_ddc_regs[0x300 / 4u];
+static uint32_t g_ddc_auto;
+static uint8_t g_ddc_edid[8][128];
+static unsigned int g_ddc_block_limit;
+static bool g_ddc_active;
+static bool g_ddc_read_active;
+static bool g_ddc_complete;
+static bool g_ddc_complete_on_read;
+static bool g_ddc_nack;
+static bool g_ddc_fault_restore;
+static uint32_t g_ddc_pointer;
+static uint8_t g_ddc_segment;
+static uint8_t g_ddc_address;
+static uint32_t g_ddc_datain;
+static bool g_ddc_fail_data;
 
 static void event(enum event_e value)
 {
@@ -54,6 +71,11 @@ bool up_interrupt_context(void)
   return g_interrupt;
 }
 
+void up_udelay(unsigned int microseconds)
+{
+  g_now_us += microseconds;
+}
+
 const char *fdt_get(void)
 {
   return (const char *)1;
@@ -62,6 +84,23 @@ const char *fdt_get(void)
 uint32_t fdt_get_size(void)
 {
   return 0u;
+}
+
+int bcm2835_mailbox_property(uintptr_t mailbox_base,
+                             uint32_t mailbox_bus_address, uint32_t tag,
+                             uint32_t *value, unsigned int value_words,
+                             unsigned int *response_words)
+{
+  (void)mailbox_base;
+  (void)mailbox_bus_address;
+  (void)tag;
+  (void)value;
+  (void)value_words;
+  if (response_words != NULL)
+    {
+      *response_words = 0u;
+    }
+  return -ENODEV;
 }
 
 uint32_t getreg32(unsigned long address)
@@ -94,11 +133,45 @@ uint32_t getreg32(unsigned long address)
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x5cu ||
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base ||
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u ||
-         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu);
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu ||
+         (address >= g_resources.port[0].ddc_bsc.base &&
+          address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
+         address == g_resources.port[0].ddc_auto.base + 0x26cu);
   g_reads++;
   if (g_fail_read)
     {
       return UINT32_MAX;
+    }
+  if (address == g_resources.port[0].ddc_bsc.base + 0x2cu)
+    {
+      if (g_ddc_fail_data)
+        {
+          return 0u;
+        }
+      if (g_ddc_complete)
+        {
+          if (g_ddc_complete_on_read)
+            {
+              g_ddc_complete_on_read = false;
+              return g_ddc_nack ? 6u : 2u;
+            }
+          g_ddc_complete_on_read = true;
+        }
+      return g_ddc_regs[0x2cu / 4u];
+    }
+  if (address >= g_resources.port[0].ddc_bsc.base &&
+      address < g_resources.port[0].ddc_bsc.base + 0x54u)
+    {
+      uint32_t off = address - g_resources.port[0].ddc_bsc.base;
+      if (g_ddc_fault_restore && off == 0x50u && !g_ddc_active)
+        {
+          return g_ddc_regs[off / 4u] ^ UINT32_C(0x40);
+        }
+      return g_ddc_regs[off / 4u];
+    }
+  if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
+    {
+      return g_ddc_auto;
     }
   if (address == hdmi)
     {
@@ -198,13 +271,86 @@ void putreg32(uint32_t value, unsigned long address)
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_PHY].base + 0x5cu ||
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base ||
          address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x18u ||
-         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu);
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_RM].base + 0x1cu ||
+         (address >= g_resources.port[0].ddc_bsc.base &&
+          address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
+         address == g_resources.port[0].ddc_auto.base + 0x26cu);
   g_writes++;
   if (g_fail_put_at != 0u && g_writes == g_fail_put_at)
     {
       return;
     }
-  if (address == hd)
+  if (address >= g_resources.port[0].ddc_bsc.base &&
+      address < g_resources.port[0].ddc_bsc.base + 0x54u)
+    {
+      uint32_t off = address - g_resources.port[0].ddc_bsc.base;
+      g_ddc_regs[off / 4u] = value;
+      if (off == 0x00u)
+        {
+          g_ddc_address = (uint8_t)value;
+        }
+      else if (off == 0x04u)
+        {
+          g_ddc_datain = value;
+        }
+      else if (off == 0x2cu && (value & 1u) != 0u)
+        {
+          g_ddc_active = true;
+          g_ddc_read_active = (g_ddc_regs[0x28u / 4u] & 1u) != 0u;
+          if (g_ddc_read_active)
+            {
+              g_ddc_nack = (g_ddc_pointer / 128u) >= g_ddc_block_limit &&
+                           g_ddc_pointer >= 128u;
+              for (unsigned int word = 0; word < 8u; word++)
+                {
+                  uint32_t packed = 0u;
+                  for (unsigned int byte = 0; byte < 4u; byte++)
+                    {
+                      unsigned int pos = g_ddc_pointer + word * 4u + byte;
+                      unsigned int block = pos / 128u;
+                      if (block < g_ddc_block_limit)
+                        {
+                          packed |= (uint32_t)g_ddc_edid[block][pos % 128u] <<
+                                    (byte * 8u);
+                        }
+                    }
+                  g_ddc_regs[0x30u / 4u + word] = packed;
+                }
+              g_ddc_pointer += 32u;
+            }
+          else if (g_ddc_address == (0x30u << 1))
+            {
+              g_ddc_segment = (uint8_t)g_ddc_datain;
+            }
+          else if (g_ddc_address == (0x50u << 1) &&
+                   g_ddc_regs[0x24u / 4u] == 1u)
+            {
+              g_ddc_pointer = ((uint32_t)g_ddc_segment << 8) |
+                              (g_ddc_datain & 0xffu);
+            }
+          if (value == 0u)
+            {
+              g_ddc_complete = false;
+              g_ddc_complete_on_read = false;
+            }
+          else
+            {
+              g_ddc_complete = true;
+              g_ddc_complete_on_read = false;
+            }
+        }
+      else if (off == 0x2cu)
+        {
+          g_ddc_active = false;
+          g_ddc_complete = false;
+          g_ddc_complete_on_read = false;
+        }
+    }
+  else if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
+    {
+      g_ddc_auto = value;
+    }
+  else if (address == hd)
     {
       g_hd_control = value;
     }
@@ -420,6 +566,10 @@ static void reset_model(void)
     }
   g_resources.port[0].window[0].base = UINT32_C(0xfef00700);
   g_resources.port[0].window[0].size = 0x300u;
+  g_resources.port[0].ddc_bsc.base = UINT32_C(0xfef20500);
+  g_resources.port[0].ddc_bsc.size = 0x54u;
+  g_resources.port[0].ddc_auto.base = UINT32_C(0xfef21500);
+  g_resources.port[0].ddc_auto.size = 0x270u;
   g_clock.mailbox_base = UINT32_C(0xfe00b880);
   g_clock.mailbox_bus_address = UINT32_C(0xfe00b880);
   g_rev = UINT32_C(0x27110001);
@@ -449,6 +599,54 @@ static void reset_model(void)
   g_reads = 0u;
   g_writes = 0u;
   g_fail_put_at = 0u;
+  memset(g_ddc_regs, 0, sizeof(g_ddc_regs));
+  g_ddc_auto = 2u;
+  memset(g_ddc_edid, 0, sizeof(g_ddc_edid));
+  g_ddc_edid[0][0] = 0x00u;
+  for (unsigned int i = 1u; i < 7u; i++)
+    {
+      g_ddc_edid[0][i] = 0xffu;
+    }
+  g_ddc_edid[0][7] = 0x00u;
+  g_ddc_edid[0][8] = 0x4cu;
+  g_ddc_edid[0][9] = 0x2du;
+  g_ddc_edid[0][10] = 0x34u;
+  g_ddc_edid[0][11] = 0x12u;
+  g_ddc_edid[0][12] = 0x44u;
+  g_ddc_edid[0][13] = 0x33u;
+  g_ddc_edid[0][14] = 0x22u;
+  g_ddc_edid[0][15] = 0x11u;
+  g_ddc_edid[0][18] = 1u;
+  g_ddc_edid[0][19] = 4u;
+  g_ddc_edid[0][20] = 0xa5u;
+  g_ddc_edid[0][21] = 52u;
+  g_ddc_edid[0][22] = 30u;
+  for (unsigned int block = 1u; block < 8u; block++)
+    {
+      g_ddc_edid[block][0] = 0x02u;
+      g_ddc_edid[block][1] = (uint8_t)block;
+    }
+  for (unsigned int block = 0; block < 8u; block++)
+    {
+      uint8_t sum = 0u;
+      for (unsigned int i = 0; i < 127u; i++)
+        {
+          sum = (uint8_t)(sum + g_ddc_edid[block][i]);
+        }
+      g_ddc_edid[block][127] = (uint8_t)(0u - sum);
+    }
+  g_ddc_block_limit = 1u;
+  g_ddc_active = false;
+  g_ddc_read_active = false;
+  g_ddc_pointer = 0u;
+  g_ddc_segment = 0u;
+  g_ddc_address = 0u;
+  g_ddc_datain = 0u;
+  g_ddc_fail_data = false;
+  g_ddc_complete = false;
+  g_ddc_complete_on_read = false;
+  g_ddc_nack = false;
+  g_ddc_fault_restore = false;
 }
 
 static void bind_ok(struct raspi4b_hdmi_s *session)
@@ -767,6 +965,127 @@ static void test_scheduler_start_and_stop(void)
   assert(raspi4b_hdmi_close(&session) == 0);
 }
 
+static void test_ddc_edid_read(void)
+{
+  struct raspi4b_hdmi_s session;
+  struct raspberrypi_edid_s edid;
+  uint8_t block[128];
+  unsigned int writes;
+
+  reset_model();
+  bind_ok(&session);
+  assert(raspi4b_hdmi_read_edid_block(&session, 0u, block) == 0);
+  assert(memcmp(block, g_ddc_edid[0], sizeof(block)) == 0);
+  assert(g_ddc_pointer == 128u && !g_ddc_active && !session.fault);
+  assert(g_ddc_auto == 2u && g_ddc_regs[0x28u / 4u] == 0u);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  g_ddc_block_limit = 2u;
+  g_ddc_edid[0][126] = 1u;
+  g_ddc_edid[1][0] = 0x02u;
+  g_ddc_edid[1][1] = 0x01u;
+  for (unsigned int block_index = 0; block_index < 2u; block_index++)
+    {
+      uint8_t sum = 0u;
+      for (unsigned int i = 0; i < 127u; i++)
+        {
+          sum = (uint8_t)(sum + g_ddc_edid[block_index][i]);
+        }
+      g_ddc_edid[block_index][127] = (uint8_t)(0u - sum);
+    }
+  bind_ok(&session);
+  memset(&edid, 0, sizeof(edid));
+  assert(raspi4b_hdmi_read_edid(&session, &edid) == 0);
+  assert(edid.blocks == 2u &&
+         memcmp(edid.data, g_ddc_edid[0], 128u) == 0 &&
+         memcmp(&edid.data[128], g_ddc_edid[1], 128u) == 0);
+  assert(edid.info.manufacturer_id == 0x4c2du &&
+         edid.info.product_code == 0x1234u &&
+         edid.info.serial_number == 0x11223344u &&
+         edid.info.version_major == 1u && edid.info.version_minor == 4u &&
+         edid.info.extension_count == 1u && edid.info.input_type == 0xa5u &&
+         edid.info.digital_input && edid.info.width_cm == 52u &&
+         edid.info.height_cm == 30u);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  g_ddc_block_limit = 1u;
+  g_ddc_edid[0][126] = 1u;
+  g_ddc_edid[1][0] = 0x02u;
+  {
+    uint8_t sum = 0u;
+    for (unsigned int i = 0; i < 127u; i++)
+      {
+        sum = (uint8_t)(sum + g_ddc_edid[0][i]);
+      }
+    g_ddc_edid[0][127] = (uint8_t)(0u - sum);
+  }
+  bind_ok(&session);
+  assert(raspi4b_hdmi_read_edid(&session, &edid) == -EREMOTEIO);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  g_ddc_block_limit = 2u;
+  g_ddc_edid[0][126] = 0u;
+  bind_ok(&session);
+  assert(raspi4b_hdmi_read_edid(&session, &edid) == -E2BIG);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  g_ddc_edid[0][0] = 1u;
+  {
+    uint8_t sum = 0u;
+    for (unsigned int i = 0; i < 127u; i++)
+      {
+        sum = (uint8_t)(sum + g_ddc_edid[0][i]);
+      }
+    g_ddc_edid[0][127] = (uint8_t)(0u - sum);
+  }
+  bind_ok(&session);
+  assert(raspi4b_hdmi_read_edid(&session, &edid) == -EBADMSG);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_interrupt = true;
+  assert(raspi4b_hdmi_read_edid_block(&session, 0u, block) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_ddc_fail_data = true;
+  assert(raspi4b_hdmi_read_edid_block(&session, 0u, block) ==
+         -ETIMEDOUT);
+  assert(!session.fault);
+  g_ddc_fail_data = false;
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(!session.fault && raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  writes = g_writes;
+  g_fail_put_at = writes + 3u;
+  assert(raspi4b_hdmi_read_edid_block(&session, 0u, block) == -EUCLEAN);
+  assert(!session.fault);
+  g_fail_put_at = 0u;
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(!session.fault && raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_ddc_fail_data = true;
+  g_ddc_fault_restore = true;
+  assert(raspi4b_hdmi_read_edid_block(&session, 0u, block) ==
+         -EUCLEAN);
+  assert(session.fault && session.last_error == -EUCLEAN);
+  g_ddc_fail_data = false;
+  g_ddc_fault_restore = false;
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(!session.fault && raspi4b_hdmi_close(&session) == 0);
+}
+
 static void test_clock_plan_preflight(void)
 {
   struct bcm2711_hdmi_clock_plan_s plan;
@@ -801,6 +1120,7 @@ int main(void)
   test_timing_apply_and_restore();
   test_phy_apply_and_restore();
   test_scheduler_start_and_stop();
+  test_ddc_edid_read();
   test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;

@@ -87,6 +87,39 @@ static int validate_base(struct raspberrypi_edid_info_s *info,
   return 0;
 }
 
+int raspberrypi_edid_validate(
+  const struct raspberrypi_edid_s *edid,
+  struct raspberrypi_edid_info_s *info)
+{
+  struct raspberrypi_edid_info_s parsed;
+  unsigned int index;
+
+  if (edid == NULL || edid->blocks == 0u ||
+      edid->blocks > RASPBERRYPI_EDID_MAX_BLOCKS)
+    {
+      return -EINVAL;
+    }
+  if (validate_base(&parsed, edid->data) < 0 ||
+      edid->data[126] + 1u > RASPBERRYPI_EDID_MAX_BLOCKS ||
+      edid->blocks != (unsigned int)edid->data[126] + 1u)
+    {
+      return -EBADMSG;
+    }
+  for (index = 1u; index < edid->blocks; index++)
+    {
+      if (!checksum_valid(edid->data +
+                          index * RASPBERRYPI_EDID_BLOCK_SIZE))
+        {
+          return -EBADMSG;
+        }
+    }
+  if (info != NULL)
+    {
+      *info = parsed;
+    }
+  return 0;
+}
+
 int raspberrypi_edid_read(uintptr_t mailbox_base,
                           uint32_t mailbox_bus_address,
                           struct raspberrypi_edid_s *edid)

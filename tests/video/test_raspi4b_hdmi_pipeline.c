@@ -75,6 +75,8 @@ static uint32_t g_hvs_channel;
 static unsigned int g_pv_port;
 static unsigned int g_hdmi_port;
 static uint32_t g_pixel;
+static bool g_fail_edid_read;
+static bool g_fail_edid_timing;
 
 static void event(enum event_e value)
 {
@@ -198,6 +200,37 @@ int raspi4b_hdmi_clocks_close(struct raspi4b_hdmi_clocks_s *clocks)
 {
   event(EV_CLOCK_CLOSE);
   memset(clocks, 0, sizeof(*clocks));
+  return 0;
+}
+
+int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
+                           struct raspberrypi_edid_s *edid)
+{
+  (void)session;
+  (void)edid;
+  return g_fail_edid_read ? -EIO :
+         edid == NULL ? -EINVAL : 0;
+}
+
+int raspberrypi_edid_preferred_timing(
+  const struct raspberrypi_edid_s *edid, uint32_t *pixel_hz,
+  struct bcm2711_hdmi_timing_s *timing)
+{
+  if (edid == NULL || pixel_hz == NULL || timing == NULL ||
+      g_fail_edid_timing)
+    {
+      return -EINVAL;
+    }
+  memset(timing, 0, sizeof(*timing));
+  timing->hdisplay = 640u;
+  timing->hsync_start = 656u;
+  timing->hsync_end = 752u;
+  timing->htotal = 800u;
+  timing->vdisplay = 480u;
+  timing->vsync_start = 490u;
+  timing->vsync_end = 492u;
+  timing->vtotal = 525u;
+  *pixel_hz = 25000000u;
   return 0;
 }
 
@@ -768,6 +801,34 @@ static void test_surface_and_validation(void)
   assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
 }
 
+static void test_edid_start(void)
+{
+  struct raspi4b_hdmi_pipeline_s pipeline;
+  struct raspberrypi_edid_s edid;
+  struct bcm2711_hvs_framebuffer_s framebuffer = make_framebuffer();
+
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  g_fail_edid_read = true;
+  assert(raspi4b_hdmi_pipeline_start_edid(
+    &pipeline, &framebuffer, &edid) == -EIO);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+  g_fail_edid_read = false;
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  g_fail_edid_timing = true;
+  assert(raspi4b_hdmi_pipeline_start_edid(
+    &pipeline, &framebuffer, &edid) == -EINVAL);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+  g_fail_edid_timing = false;
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  assert(raspi4b_hdmi_pipeline_start_edid(
+    &pipeline, &framebuffer, &edid) == 0);
+  assert(raspi4b_hdmi_pipeline_stop(&pipeline) == 0);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+}
+
 static void test_interrupt_and_close(void)
 {
   struct raspi4b_hdmi_pipeline_s pipeline;
@@ -792,6 +853,7 @@ int main(void)
   test_failure_recovery();
   test_stop_failure_recovery();
   test_surface_and_validation();
+  test_edid_start();
   test_interrupt_and_close();
   puts("Pi 4B HVS/PV/HDMI pipeline tests passed.");
   return 0;

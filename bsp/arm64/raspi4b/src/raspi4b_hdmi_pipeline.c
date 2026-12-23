@@ -257,6 +257,32 @@ int raspi4b_hdmi_pipeline_start_surface(
                                      pixel_hz);
 }
 
+int raspi4b_hdmi_pipeline_start_edid(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  struct raspberrypi_edid_s *edid)
+{
+  struct bcm2711_hdmi_timing_s timing;
+  uint32_t pixel_hz;
+  int ret;
+
+  if (!pipeline_valid(pipeline) || framebuffer == NULL || edid == NULL)
+    {
+      return -EINVAL;
+    }
+  ret = raspi4b_hdmi_read_edid(&pipeline->hdmi, edid);
+  if (ret == 0)
+    {
+      ret = raspberrypi_edid_preferred_timing(edid, &pixel_hz, &timing);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_pipeline_start(pipeline, framebuffer, &timing,
+                                        pixel_hz);
+    }
+  return ret;
+}
+
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline)
 {
   int ret;

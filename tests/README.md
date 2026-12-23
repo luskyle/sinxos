@@ -4556,3 +4556,18 @@ Clean `--hdmi-pipeline` ARM64 869步、强制6 API ELF零未解析及默认镜�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-pipeline-20261223-arm64`。
 尚无DDC/EDID、音频、KMS或真机显示验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+HDMI DDC/EDID阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_DDC`和
+`RASPBERRYPI_EDID_TIMING`。HDMI板级会话接入HDMI专属BSC/auto-I2C窗口，快照
+BSC控制状态、释放auto-I2C、以97.5kHz读取0x50 EDID，支持32字节FIFO分段、
+E-DDC segment 0x30和0x54字节寄存器白名单；失败保留fault并由recover_close
+清理，清理失败继续保留板级故障。E-DDC读取的完整EDID现在会填充解析后的
+`raspberrypi_edid_info_s`，pipeline新增`raspi4b_hdmi_pipeline_start_edid`入口
+读取EDID、解析首个详细时序并启动输出。新增DDC核心、EDID timing与板级
+DDC/EDID测试，覆盖block 2 segment、多块、额外块拒绝、NOACK、超时、恢复失败
+和pipeline EDID入口。完整video回归、4份DDC反向控制、Clean
+`--hdmi-pipeline` ARM64构建、强制7 API ELF零未解析和默认镜像符号隔离通过；
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-ddc-edid-20261223-arm64`。
+尚无真实显示器DDC/Sr/STOP/clock-stretch/热插拔、扩展块模式策略、音频、KMS、
+boot模式选择和真机像素验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

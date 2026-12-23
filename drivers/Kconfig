@@ -247,6 +247,16 @@ config BCM2711_HDMI_TIMING
 	  VID_CTL and scheduler values from one display mode, with strict field
 	  width and timing-order validation. No MMIO, clock, PHY or boot action.
 
+config BCM2711_HDMI_DDC
+	bool "BCM2711 HDMI DDC EDID block reader"
+	depends on ARCH_ARM64 && BCM2711_HDMI_TIMING
+	default n
+	help
+	  Use the HDMI-specific BSC/auto-I2C windows to read one 128-byte
+	  EDID block from address 0x50. The reader snapshots controller state,
+	  releases auto-I2C, performs bounded polling and restores state on
+	  completion. No mode selection, display update or boot call is supplied.
+
 config BCM2711_HDMI_HPD
 	bool "BCM2711 HDMI HPD event ownership core"
 	depends on ARCH_ARM64
@@ -744,6 +754,15 @@ config RASPBERRYPI_EDID
 	  validate the block/status response, EDID header, checksums, version and
 	  manufacturer ID, and publish parsed basic fields only after every block
 	  succeeds. No HDMI mode, HPD, framebuffer or display state is changed.
+
+config RASPBERRYPI_EDID_TIMING
+	bool "Decode Raspberry Pi EDID preferred timing"
+	depends on RASPBERRYPI_EDID && BCM2711_HDMI_TIMING
+	default n
+	help
+	  Decode the first valid Detailed Timing Descriptor in EDID block zero
+	  into BCM2711 HDMI timing fields. No mode selection, register write or
+	  display update is performed.
 
 config BCM2835_FRAMEBUFFER_SURFACE
 	bool "Bound CPU framebuffer surface with raw 32-bit pixel operations"

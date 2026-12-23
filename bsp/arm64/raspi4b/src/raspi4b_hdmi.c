@@ -11,6 +11,8 @@
 #include "sinxos/string.h"
 
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
+#include "drivers/gpu/bcm2711_hdmi_ddc.h"
+#include "drivers/video/raspberrypi_edid.h"
 
 #include "raspi4b_clock.h"
 #include "raspi4b_hdmi.h"
@@ -20,6 +22,9 @@
 #define HDMI_HOTPLUG  0x1a8u
 #define HDMI_DVP_CTL  0x000u
 #define HDMI_CLOCK_STOP 0x0bcu
+#define HDMI_DDC_AUTO_RELEASE (UINT32_C(1) << 1)
+#define HDMI_DDC_BSC_WINDOW BCM2711_HDMI_WINDOW_COUNT
+#define HDMI_DDC_AUTO_WINDOW (BCM2711_HDMI_WINDOW_COUNT + 1u)
 
 static bool hdmi_session_valid(const struct raspi4b_hdmi_s *session)
 {
@@ -60,6 +65,48 @@ static bool hdmi_rm_offset_allowed(uint32_t offset)
   return offset == 0x000u || offset == 0x018u || offset == 0x01cu;
 }
 
+static bool hdmi_ddc_bsc_offset_allowed(uint32_t offset)
+{
+  switch (offset)
+    {
+      case 0x000u:
+      case 0x004u:
+      case 0x008u:
+      case 0x00cu:
+      case 0x010u:
+      case 0x014u:
+      case 0x018u:
+      case 0x01cu:
+      case 0x020u:
+      case 0x024u:
+      case 0x028u:
+      case 0x02cu:
+      case 0x030u:
+      case 0x034u:
+      case 0x038u:
+      case 0x03cu:
+      case 0x040u:
+      case 0x044u:
+      case 0x048u:
+      case 0x04cu:
+      case 0x050u:
+        return true;
+
+      default:
+        return false;
+    }
+}
+
+static bool hdmi_ddc_auto_offset_allowed(uint32_t offset)
+{
+  return offset == 0x26cu;
+}
+
+static unsigned int hdmi_ddc_window(uint32_t offset)
+{
+  return offset == 0x26cu ? HDMI_DDC_AUTO_WINDOW : HDMI_DDC_BSC_WINDOW;
+}
+
 static int hdmi_native_read32(void *context, unsigned int window,
                               uintptr_t base, uint32_t offset, uint32_t *value)
 {
@@ -74,6 +121,10 @@ static int hdmi_native_read32(void *context, unsigned int window,
     (window == BCM2711_HDMI_WINDOW_DVP && offset == HDMI_CLOCK_STOP) ||
     (window == BCM2711_HDMI_WINDOW_PHY && hdmi_phy_offset_allowed(offset)) ||
     (window == BCM2711_HDMI_WINDOW_RM && hdmi_rm_offset_allowed(offset)) ||
+    (window == hdmi_ddc_window(offset) &&
+     (window == HDMI_DDC_AUTO_WINDOW ?
+      hdmi_ddc_auto_offset_allowed(offset) :
+      hdmi_ddc_bsc_offset_allowed(offset))) ||
     (window == BCM2711_HDMI_WINDOW_HD &&
      (offset == BCM2711_HDMI_TIMING_SCHEDULER ||
       offset == BCM2711_HDMI_TIMING_HORZA ||
@@ -86,7 +137,14 @@ static int hdmi_native_read32(void *context, unsigned int window,
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1));
   if (!hdmi_session_valid(session) || !allowed ||
-      base != session->base[window] || value == NULL)
+      (window == HDMI_DDC_BSC_WINDOW ?
+       (base != session->ddc_bsc_base ||
+        session->ddc_bsc_size < 0x54u) :
+       window == HDMI_DDC_AUTO_WINDOW ?
+       (base != session->ddc_auto_base ||
+        session->ddc_auto_size < 0x270u) :
+       base != session->base[window]) ||
+      value == NULL)
     {
       return -EINVAL;
     }
@@ -108,6 +166,10 @@ static int hdmi_native_write32(void *context, unsigned int window,
                   hdmi_phy_offset_allowed(offset)) ||
                  (window == BCM2711_HDMI_WINDOW_RM &&
                   hdmi_rm_offset_allowed(offset)) ||
+                 (window == hdmi_ddc_window(offset) &&
+                  (window == HDMI_DDC_AUTO_WINDOW ?
+                   hdmi_ddc_auto_offset_allowed(offset) :
+                   hdmi_ddc_bsc_offset_allowed(offset))) ||
                  (window == BCM2711_HDMI_WINDOW_HD &&
                   (offset == HDMI_DVP_CTL ||
                    offset == BCM2711_HDMI_TIMING_SCHEDULER ||
@@ -124,7 +186,13 @@ static int hdmi_native_write32(void *context, unsigned int window,
                   offset == HDMI_CLOCK_STOP);
 
   if (!hdmi_session_valid(session) || !allowed ||
-      base != session->base[window])
+      (window == HDMI_DDC_BSC_WINDOW ?
+       (base != session->ddc_bsc_base ||
+        session->ddc_bsc_size < 0x54u) :
+       window == HDMI_DDC_AUTO_WINDOW ?
+       (base != session->ddc_auto_base ||
+        session->ddc_auto_size < 0x270u) :
+       base != session->base[window]))
     {
       return -EINVAL;
     }
@@ -247,6 +315,10 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
   session->port = port;
   memcpy(session->base, bases, sizeof(bases));
   memcpy(session->size, sizes, sizeof(sizes));
+  session->ddc_bsc_base = resource->ddc_bsc.base;
+  session->ddc_bsc_size = resource->ddc_bsc.size;
+  session->ddc_auto_base = resource->ddc_auto.base;
+  session->ddc_auto_size = resource->ddc_auto.size;
   ops.context = session;
   ret = bcm2711_hdmi_initialize(&session->controller, &ops, port,
                                 session->base, session->size);
@@ -1046,4 +1118,182 @@ int raspi4b_hdmi_recover_scheduler_owned(
       return -EBUSY;
     }
   return bcm2711_hdmi_scheduler_recover_close(&session->scheduler);
+}
+
+struct hdmi_ddc_context_s
+{
+  struct raspi4b_hdmi_s *session;
+};
+
+static int hdmi_ddc_read(void *context, uint32_t offset, uint32_t *value)
+{
+  struct hdmi_ddc_context_s *ddc = context;
+  struct raspi4b_hdmi_s *session = ddc->session;
+  uintptr_t base = offset == 0x26cu ? session->ddc_auto_base :
+                                      session->ddc_bsc_base;
+  unsigned int window = hdmi_ddc_window(offset);
+
+  return hdmi_native_read32(session, window, base, offset, value);
+}
+
+static int hdmi_ddc_write(void *context, uint32_t offset,
+                          uint32_t value)
+{
+  struct hdmi_ddc_context_s *ddc = context;
+  struct raspi4b_hdmi_s *session = ddc->session;
+  uintptr_t base = offset == 0x26cu ? session->ddc_auto_base :
+                                      session->ddc_bsc_base;
+  unsigned int window = hdmi_ddc_window(offset);
+
+  return hdmi_native_write32(session, window, base, offset, value);
+}
+
+static void hdmi_ddc_barrier(void *context)
+{
+  hdmi_native_barrier(context);
+}
+
+static uint64_t hdmi_ddc_now(void *context)
+{
+  (void)context;
+#if defined(__aarch64__)
+  uint64_t count;
+  uint64_t frequency;
+  __asm__ volatile ("mrs %0, cntvct_el0" : "=r" (count));
+  __asm__ volatile ("mrs %0, cntfrq_el0" : "=r" (frequency));
+  if (frequency == 0u)
+    {
+      return 0u;
+    }
+  return (count / frequency) * 1000000u +
+         ((count % frequency) * 1000000u) / frequency;
+#else
+  return 0u;
+#endif
+}
+
+static void hdmi_ddc_relax(void *context)
+{
+  (void)context;
+  up_udelay(1u);
+}
+
+int raspi4b_hdmi_read_edid_block(struct raspi4b_hdmi_s *session,
+                                 unsigned int block,
+                                 uint8_t output[128])
+{
+  struct hdmi_ddc_context_s context;
+  struct bcm2711_hdmi_ddc_ops_s ops;
+  struct bcm2711_hdmi_ddc_s ddc;
+  int ret;
+
+  if (!hdmi_session_valid(session) || output == NULL || block > 7u)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  context.session = session;
+  ops.read = hdmi_ddc_read;
+  ops.write = hdmi_ddc_write;
+  ops.barrier = hdmi_ddc_barrier;
+  ops.now_us = hdmi_ddc_now;
+  ops.relax = hdmi_ddc_relax;
+  ops.context = &context;
+  memset(&ddc, 0, sizeof(ddc));
+  ret = bcm2711_hdmi_ddc_initialize(&ddc, &ops, 128u);
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_ddc_read_edid_block(&ddc, block, output);
+    }
+  if (ret < 0 && ddc.fault)
+    {
+      int cleanup = bcm2711_hdmi_ddc_recover_close(&ddc);
+      if (cleanup < 0)
+        {
+          ret = hdmi_fault(session, cleanup);
+        }
+    }
+  {
+    int cleanup = bcm2711_hdmi_ddc_uninitialize(&ddc);
+    if (cleanup < 0)
+      {
+        ret = hdmi_fault(session, cleanup);
+      }
+  }
+  return ret;
+}
+
+int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
+                           struct raspberrypi_edid_s *edid)
+{
+  struct raspberrypi_edid_s candidate;
+  uint8_t extra[RASPBERRYPI_EDID_BLOCK_SIZE];
+  unsigned int index;
+  int ret;
+
+  if (!hdmi_session_valid(session) || edid == NULL)
+    {
+      return !hdmi_session_valid(session) ? -ENODEV : -EINVAL;
+    }
+  memset(&candidate, 0, sizeof(candidate));
+  ret = raspi4b_hdmi_read_edid_block(session, 0u, candidate.data);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (candidate.data[0] != 0u || candidate.data[1] != 0xffu ||
+      candidate.data[7] != 0u || candidate.data[18] != 1u ||
+      candidate.data[126] + 1u > RASPBERRYPI_EDID_MAX_BLOCKS)
+    {
+      return -EBADMSG;
+    }
+  candidate.blocks = 1u;
+  for (index = 1u; index <= candidate.data[126]; index++)
+    {
+      uint8_t sum = 0u;
+      ret = raspi4b_hdmi_read_edid_block(session, index,
+                                         candidate.data +
+                                         index *
+                                         RASPBERRYPI_EDID_BLOCK_SIZE);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      for (unsigned int byte = 0u; byte < RASPBERRYPI_EDID_BLOCK_SIZE;
+           byte++)
+        {
+          sum = (uint8_t)(sum +
+                          candidate.data[index *
+                                         RASPBERRYPI_EDID_BLOCK_SIZE + byte]);
+        }
+      if (sum != 0u)
+        {
+          return -EBADMSG;
+        }
+      candidate.blocks++;
+    }
+  ret = raspi4b_hdmi_read_edid_block(session, candidate.data[126] + 1u,
+                                     extra);
+  if (ret == 0)
+    {
+      return -E2BIG;
+    }
+  if (ret != -EREMOTEIO && ret != -ENODEV)
+    {
+      return ret;
+    }
+  ret = raspberrypi_edid_validate(&candidate, &candidate.info);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  *edid = candidate;
+  return 0;
 }

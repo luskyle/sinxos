@@ -11,6 +11,7 @@
 #include "raspi4b_hdmi_clocks.h"
 #include "raspi4b_hvs.h"
 #include "raspi4b_pixelvalve.h"
+#include "drivers/video/edid_timing.h"
 
 struct raspi4b_hdmi_pipeline_config_s
 {
@@ -54,6 +55,13 @@ int raspi4b_hdmi_pipeline_start_surface(
   struct raspi4b_hdmi_pipeline_s *pipeline,
   struct bcm2835_framebuffer_surface_s *surface,
   const struct bcm2711_hdmi_timing_s *timing, uint32_t pixel_hz);
+
+/* Read EDID from HDMI DDC, derive the first valid Detailed Timing Descriptor
+ * and start the same explicit pipeline. */
+int raspi4b_hdmi_pipeline_start_edid(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  struct raspberrypi_edid_s *edid);
 
 /* Stop scheduler, PV, PHY, timing, HVS and finally restore HDMI clocks. */
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline);

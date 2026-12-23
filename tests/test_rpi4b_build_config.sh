@@ -1845,10 +1845,25 @@ fi
 edid_cli_config="${TEST_ROOT}/_build/raspi4b-cli-edid-cli/seen.config"
 if ! grep -Fxq 'CONFIG_RASPI4B_EDID_CLI=y' "${edid_cli_config}" ||
    ! grep -Fxq 'CONFIG_RASPBERRYPI_EDID=y' "${edid_cli_config}" ||
+   grep -Fxq 'CONFIG_RASPBERRYPI_EDID_TIMING=y' "${edid_cli_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_EDID_CLI=y' "${qemu_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --edid-cli \
      >"${TMP_DIR}/edid-cli-qemu.log" 2>&1; then
   printf 'EDID CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --hdmi-pipeline \
+  >"${TMP_DIR}/hdmi-pipeline.log" 2>&1
+hdmi_pipeline_config="${TEST_ROOT}/_build/raspi4b-cli-hdmi-pipeline/sinxos.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_HDMI_PIPELINE=y' "${hdmi_pipeline_config}" ||
+   ! grep -Fxq 'CONFIG_BCM2711_HDMI_DDC=y' "${hdmi_pipeline_config}" ||
+   ! grep -Fxq 'CONFIG_RASPBERRYPI_EDID=y' "${hdmi_pipeline_config}" ||
+   ! grep -Fxq 'CONFIG_RASPBERRYPI_EDID_TIMING=y' "${hdmi_pipeline_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_HDMI_PIPELINE=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --hdmi-pipeline \
+     >"${TMP_DIR}/hdmi-pipeline-qemu.log" 2>&1; then
+  printf 'HDMI pipeline DDC/EDID configuration was not isolated.\n' >&2
   exit 1
 fi
 

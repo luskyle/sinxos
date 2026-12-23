@@ -26,6 +26,8 @@ hdmi_hpd_binary="$(mktemp)"
 hdmi_hpd_bsp_binary="$(mktemp)"
 hdmi_timing_binary="$(mktemp)"
 hdmi_phy_binary="$(mktemp)"
+hdmi_ddc_binary="$(mktemp)"
+edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -75,6 +77,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_hpd_bsp_binary}" \
   "${hdmi_timing_binary}" \
   "${hdmi_phy_binary}" \
+  "${hdmi_ddc_binary}" \
+  "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -419,6 +423,8 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_timing.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_phy.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_ddc.c" \
+  "${root}/drivers/video/raspberrypi_edid.c" \
   -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -480,7 +486,19 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/drivers/gpu" \
   "${root}/tests/video/test_hdmi_phy.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_phy.c" -o "${hdmi_phy_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_ddc.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_ddc.c" -o "${hdmi_ddc_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
+  "${root}/tests/video/test_edid_timing.c" \
+  "${root}/drivers/video/edid_timing.c" -o "${edid_timing_binary}"
 "${hdmi_phy_binary}"
+"${hdmi_ddc_binary}"
+"${edid_timing_binary}"
 "${hdmi_timing_binary}"
 "${hdmi_hpd_bsp_binary}"
 "${hdmi_l2_bsp_binary}"
@@ -2285,9 +2303,23 @@ raspi4b_hdmi_mutations = {
     ),
     'allow-unlisted-hdmi-offset': (
         'if (!hdmi_session_valid(session) || !allowed ||\n'
-        '      base != session->base[window] || value == NULL)',
+        '      (window == HDMI_DDC_BSC_WINDOW ?\n'
+        '       (base != session->ddc_bsc_base ||\n'
+        '        session->ddc_bsc_size < 0x54u) :\n'
+        '       window == HDMI_DDC_AUTO_WINDOW ?\n'
+        '       (base != session->ddc_auto_base ||\n'
+        '        session->ddc_auto_size < 0x270u) :\n'
+        '       base != session->base[window]) ||\n'
+        '      value == NULL)',
         'if (!hdmi_session_valid(session) ||\n'
-        '      base != session->base[window] || value == NULL)',
+        '      (window == HDMI_DDC_BSC_WINDOW ?\n'
+        '       (base != session->ddc_bsc_base ||\n'
+        '        session->ddc_bsc_size < 0x54u) :\n'
+        '       window == HDMI_DDC_AUTO_WINDOW ?\n'
+        '       (base != session->ddc_auto_base ||\n'
+        '        session->ddc_auto_size < 0x270u) :\n'
+        '       base != session->base[window]) ||\n'
+        '      value == NULL)',
     ),
     'skip-hdmi-clock-enable': (
         'ret = firmware_clock_state_session_set(&session->clock_session, true);',
@@ -2373,6 +2405,8 @@ for name, (old, new) in raspi4b_hdmi_mutations.items():
             str(root / 'drivers/gpu/bcm2711_hdmi.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_timing.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_phy.c'),
+            str(root / 'drivers/gpu/bcm2711_hdmi_ddc.c'),
+            str(root / 'drivers/video/raspberrypi_edid.c'),
             '-o', str(binary),
         ],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -2999,6 +3033,114 @@ for name, (old, new) in hdmi_scheduler_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI scheduler mutation was not rejected: {name}')
 print(f'HDMI scheduler reverse controls rejected: {len(hdmi_scheduler_mutations)}')
+
+hdmi_ddc_source = (root / 'drivers/gpu/bcm2711_hdmi_ddc.c').read_text()
+hdmi_ddc_mutations = {
+    'skip-hdmi-ddc-auto-release': (
+        'ret = ddc_write(ddc, DDC_AUTO_CTRL0, DDC_AUTO_RELEASE);',
+        'ret = 0;',
+    ),
+    'skip-hdmi-ddc-noack-check': (
+        'if ((value & DDC_EN_NOACK) != 0u)\n'
+        '            {\n'
+        '              return -EREMOTEIO;\n'
+        '            }',
+        'if (false && (value & DDC_EN_NOACK) != 0u)\n'
+        '            {\n'
+        '              return -EREMOTEIO;\n'
+        '            }',
+    ),
+    'skip-hdmi-ddc-timeout': (
+        'static int ddc_wait_idle(struct bcm2711_hdmi_ddc_s *ddc)\n'
+        '{\n'
+        '  uint64_t start = ddc->ops.now_us(ddc->ops.context);\n'
+        '  unsigned int polls;\n'
+        '\n'
+        '  for (polls = 0; polls < ddc->poll_limit; polls++)\n'
+        '    {\n'
+        '      uint32_t value;\n'
+        '      int ret = ddc_read(ddc, DDC_ENABLE, &value);\n'
+        '\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return ret;\n'
+        '        }\n'
+        '      if ((value & DDC_EN_DONE) == 0u)\n'
+        '        {\n'
+        '          return 0;\n'
+        '        }\n'
+        '      if (ddc->ops.now_us(ddc->ops.context) - start >= DDC_TIMEOUT_US)\n'
+        '        {\n'
+        '          return -ETIMEDOUT;\n'
+        '        }\n'
+        '      ddc->ops.relax(ddc->ops.context);\n'
+        '    }\n'
+        '  return -ETIMEDOUT;\n'
+        '}\n'
+        '\n'
+        'static int ddc_complete',
+        'static int ddc_wait_idle(struct bcm2711_hdmi_ddc_s *ddc)\n'
+        '{\n'
+        '  uint64_t start = ddc->ops.now_us(ddc->ops.context);\n'
+        '  unsigned int polls;\n'
+        '\n'
+        '  for (polls = 0; polls < ddc->poll_limit; polls++)\n'
+        '    {\n'
+        '      uint32_t value;\n'
+        '      int ret = ddc_read(ddc, DDC_ENABLE, &value);\n'
+        '\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return ret;\n'
+        '        }\n'
+        '      if ((value & DDC_EN_DONE) == 0u)\n'
+        '        {\n'
+        '          return 0;\n'
+        '        }\n'
+        '      if (start >= UINT64_MAX)\n'
+        '        {\n'
+        '          return -ETIMEDOUT;\n'
+        '        }\n'
+        '      ddc->ops.relax(ddc->ops.context);\n'
+        '    }\n'
+        '  return 0;\n'
+        '}\n'
+        '\n'
+        'static int ddc_complete',
+    ),
+    'use-wrong-hdmi-ddc-address': (
+        '(uint32_t)command->address << 1 |\n'
+        '                      (command->read ? 1u : 0u)',
+        '((uint32_t)command->address << 1) | 1u |\n'
+        '                      (command->read ? 1u : 0u)',
+    ),
+}
+for name, (old, new) in hdmi_ddc_mutations.items():
+    if hdmi_ddc_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI DDC mutation anchor: {name}')
+    mutated = out / f'hdmi-ddc-{name}.c'
+    binary = out / f'hdmi-ddc-{name}'
+    mutated.write_text(hdmi_ddc_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_ddc.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI DDC mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI DDC mutation was not rejected: {name}')
+print(f'HDMI DDC reverse controls rejected: {len(hdmi_ddc_mutations)}')
 
 
 hdmi_phy_source = (root / 'drivers/gpu/bcm2711_hdmi_phy.c').read_text()

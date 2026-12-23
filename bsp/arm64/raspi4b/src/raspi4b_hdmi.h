@@ -23,6 +23,10 @@ struct raspi4b_hdmi_s
   struct firmware_clock_s firmware_clock;
   uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
   size_t size[BCM2711_HDMI_WINDOW_COUNT];
+  uintptr_t ddc_bsc_base;
+  size_t ddc_bsc_size;
+  uintptr_t ddc_auto_base;
+  size_t ddc_auto_size;
   unsigned int port;
   int last_error;
   bool ready;
@@ -32,6 +36,8 @@ struct raspi4b_hdmi_s
 };
 
 struct raspi4b_hdmi_clocks_s;
+struct bcm2711_hdmi_ddc_s;
+struct raspberrypi_edid_s;
 
 int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
                       const struct raspi4b_hdmi_resources_s *resources,
@@ -106,3 +112,11 @@ int raspi4b_hdmi_recover_phy_owned(
 int raspi4b_hdmi_recover_scheduler_owned(
   struct raspi4b_hdmi_s *session,
   const struct raspi4b_hdmi_clocks_s *clocks);
+
+/* Read one DDC EDID block using the validated HDMI-specific BSC windows.
+ * This operation does not acquire HDMI clocks or change display state. */
+int raspi4b_hdmi_read_edid_block(struct raspi4b_hdmi_s *session,
+                                 unsigned int block,
+                                 uint8_t output[128]);
+int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
+                           struct raspberrypi_edid_s *edid);

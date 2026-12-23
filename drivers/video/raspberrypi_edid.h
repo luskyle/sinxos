@@ -52,3 +52,10 @@ struct raspberrypi_edid_s
 int raspberrypi_edid_read(uintptr_t mailbox_base,
                           uint32_t mailbox_bus_address,
                           struct raspberrypi_edid_s *edid);
+
+/* Validate an already-read EDID image, including its base header/checksum,
+ * extension count and every extension checksum. If info is non-NULL, publish
+ * the parsed base metadata only after validation succeeds. */
+int raspberrypi_edid_validate(
+  const struct raspberrypi_edid_s *edid,
+  struct raspberrypi_edid_info_s *info);
