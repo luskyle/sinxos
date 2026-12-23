@@ -712,3 +712,14 @@ v6.6 reset-simple没有reset_us，reset明确返回ENOTSUP而不伪造脉冲成�
 尚无真实外设DVP reset脉冲、clock27、PHY、L2 IRQ、HPD/DDC/EDID、音频、
 PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+HDMI L2边界阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_L2`与
+`RASPI4B_HDMI_L2`。核心只接管同一`0xfef00100/0x30` edge-L2中尚未屏蔽的
+HDMI0六线或HDMI1六线，mask/clear分别使用write-one寄存器，只修改本端口位并
+做barrier/回读；外部mask漂移或清除未屏蔽线时锁存FAULT并保留租约。板级会话
+从已校验的HDMI资源取得共享窗口与线列表，不触碰其他26条L2线。6份反向控制、
+完整video回归、Clean `--hdmi-l2` ARM64 847步、强制20 API ELF零未解析及
+默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-20261223-arm64`。
+尚无GIC父中断attach/enable、HPD事件策略、PHY、DDC/EDID、音频、PixelValve/
+HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

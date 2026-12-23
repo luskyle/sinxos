@@ -285,6 +285,18 @@ config RASPI4B_HDMI_OBSERVE
 	  retain clock ownership for recover_close. No clock14, external reset,
 	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
 
+config RASPI4B_HDMI_L2
+	bool "Own Pi 4B HDMI L2 interrupt lines"
+	depends on RASPI4B_HDMI_RESOURCES && BCM2711_HDMI_L2
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind the validated 0xfef00100/0x30 edge-L2 controller and grant each
+	  active HDMI port its six-line lease. Only already-masked lines are
+	  admitted; clear only owned pending bits and verify every mask write.
+	  Failures retain the lease for recover_close.
+
 config RASPI4B_HDMI_DVP
 	bool "Own shared Pi 4B HDMI DVP clock gates"
 	depends on BCM2711_DVP && ARCH_ARM64 && BUILD_FLAT

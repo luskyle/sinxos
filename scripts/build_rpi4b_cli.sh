@@ -85,6 +85,7 @@ usage() {
   printf 'Use --hdmi-observe to build the explicit clock-owned HDMI revision/HPD observer without boot access.\n'
   printf 'Use --hdmi-clocks to build the explicit HDMI HSM/BVB clock ownership session without boot access.\n'
   printf 'Use --hdmi-dvp to build explicit HDMI0/1 DVP gate leases without boot access.\n'
+  printf 'Use --hdmi-l2 to build explicit HDMI0/1 shared L2 owner sessions without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
@@ -178,6 +179,7 @@ HDMI_CORE=0
 HDMI_OBSERVE=0
 HDMI_CLOCKS=0
 HDMI_DVP=0
+HDMI_L2=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
 THERMAL=0
@@ -344,6 +346,7 @@ while [[ $# -gt 0 ]]; do
     --hdmi-observe) HDMI_RESOURCES=1; HDMI_CORE=1; HDMI_OBSERVE=1; shift ;;
     --hdmi-clocks) HDMI_CORE=1; HDMI_CLOCKS=1; shift ;;
     --hdmi-dvp) HDMI_DVP=1; shift ;;
+    --hdmi-l2) HDMI_L2=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -984,6 +987,12 @@ if [[ "${HDMI_OBSERVE}" -eq 1 ]]; then
                    "CONFIG_FIRMWARE_RESET=y"
                    "CONFIG_BCM2711_CPRMAN=y")
   fi
+fi
+if [[ "${HDMI_L2}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-l2"
+  CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_RESOURCES=y"
+                 "CONFIG_BCM2711_HDMI_L2=y"
+                 "CONFIG_RASPI4B_HDMI_L2=y")
 fi
 if [[ "${HDMI_DVP}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-dvp"

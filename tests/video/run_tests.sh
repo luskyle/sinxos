@@ -19,6 +19,8 @@ hdmi_core_binary="$(mktemp)"
 raspi4b_hdmi_binary="$(mktemp)"
 hdmi_clocks_binary="$(mktemp)"
 hdmi_dvp_binary="$(mktemp)"
+hdmi_l2_binary="$(mktemp)"
+hdmi_l2_bsp_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -61,6 +63,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_binary}" \
   "${hdmi_clocks_binary}" \
   "${hdmi_dvp_binary}" \
+  "${hdmi_l2_binary}" \
+  "${hdmi_l2_bsp_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -419,6 +423,20 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/video/test_raspi4b_hdmi_dvp.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_dvp.c" \
   "${root}/drivers/clock/bcm2711_dvp.c" -o "${hdmi_dvp_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_l2.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_l2.c" -o "${hdmi_l2_binary}"
+"${hdmi_l2_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${root}/drivers/gpu" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_hdmi_l2.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_l2.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_l2.c" -o "${hdmi_l2_bsp_binary}"
+"${hdmi_l2_bsp_binary}"
 "${hdmi_dvp_binary}"
 "${hdmi_clocks_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -2326,6 +2344,96 @@ for name, (old, new) in hdmi_dvp_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI DVP mutation was not rejected: {name}')
 print(f'HDMI DVP reverse controls rejected: {len(hdmi_dvp_mutations)}')
+
+
+hdmi_l2_source = (root / 'drivers/gpu/bcm2711_hdmi_l2.c').read_text()
+hdmi_l2_mutations = {
+    'allow-hdmi-l2-unmasked-acquire': (
+        '  if ((l2->current_mask & owned) != owned)\n'
+        '    {\n'
+        '      return -EBUSY;',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;',
+    ),
+    'clear-other-hdmi-l2-lines': (
+        'pending &= owned;',
+        'pending = pending | port_mask(session);',
+    ),
+    'ignore-hdmi-l2-mask-readback': (
+        '      ret = write_register(l2, BCM2711_HDMI_L2_MASK_SET, owned);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return fault(l2, session, ret);\n'
+        '        }\n'
+        '    }\n'
+        '  ret = verify_mask(l2, target);\n'
+        '  if (ret < 0)\n'
+        '    {\n'
+        '      return fault(l2, session, ret);\n'
+        '    }',
+        '      ret = write_register(l2, BCM2711_HDMI_L2_MASK_SET, owned);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return fault(l2, session, ret);\n'
+        '        }\n'
+        '    }\n'
+        '  ret = 0;',
+    ),
+    'skip-hdmi-l2-clear-before-release': (
+        '  ret = set_mask(session, false);\n'
+        '  if (ret == 0)\n'
+        '    {\n'
+        '      ret = clear_masked(session);\n'
+        '    }',
+        '  ret = set_mask(session, false);\n'
+        '  if (ret == 0)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '    }',
+    ),
+    'ignore-hdmi-l2-other-port-drift': (
+        '  if (((value ^ l2->current_mask) & ~owned) != 0u ||\n'
+        '      (!recover && value != l2->current_mask))',
+        '  if ((((value ^ l2->current_mask) & ~owned) != 0u && recover) ||\n'
+        '      (!recover && value != l2->current_mask && false))',
+    ),
+    'clear-unmasked-hdmi-l2': (
+        '  if ((l2->current_mask & owned) != owned)\n'
+        '    {\n'
+        '      return -EPERM;',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EPERM;',
+    ),
+}
+for name, (old, new) in hdmi_l2_mutations.items():
+    if hdmi_l2_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI L2 mutation anchor: {name}')
+    mutated = out / f'hdmi-l2-{name}.c'
+    binary = out / f'hdmi-l2-{name}'
+    mutated.write_text(hdmi_l2_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_l2.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI L2 mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI L2 mutation was not rejected: {name}')
+print(f'HDMI L2 reverse controls rejected: {len(hdmi_l2_mutations)}')
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

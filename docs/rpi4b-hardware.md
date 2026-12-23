@@ -11155,3 +11155,12 @@ BSP测试、6份反向控制、完整video回归、Clean `--hdmi-dvp` ARM64 846�
 尚无真实DVP reset脉冲、clock27、PHY、L2 IRQ、HPD/DDC/EDID、音频、
 PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+2026-12-23 HDMI L2边界：新增默认关闭的`BCM2711_HDMI_L2`和`RASPI4B_HDMI_L2`。
+核心在共享0xfef00100/0x30 edge-L2窗口中为HDMI0的0..5线或HDMI1的8,7,6,9,
+10,11线建立独立租约；acquire要求目标六线已屏蔽，mask/clear只写本端口位并
+做barrier/回读，未屏蔽清线、其他端口mask漂移或读写错误均锁存FAULT并保留
+所有权。板级层从已验证的HDMI资源读取共享窗口和线表。6份反向控制、完整video
+回归、Clean `--hdmi-l2` ARM64 847步、强制20 API ELF零未解析和默认镜像隔离
+通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-20261223-arm64`。
+尚无GIC父中断attach/enable、HPD事件策略、PHY、DDC/EDID、音频、PixelValve/
+HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

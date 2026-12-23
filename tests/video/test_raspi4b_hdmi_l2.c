@@ -1,0 +1,185 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "raspi4b_hdmi_l2.h"
+
+static struct raspi4b_hdmi_resources_s g_resources;
+static uint32_t g_status;
+static uint32_t g_mask;
+static unsigned int g_reads;
+static unsigned int g_writes;
+static bool g_interrupt;
+static bool g_fail_write;
+static bool g_fail_read;
+
+bool up_interrupt_context(void)
+{
+  return g_interrupt;
+}
+
+uint32_t getreg32(unsigned long address)
+{
+  assert(address == UINT32_C(0xfef00100) ||
+         address == UINT32_C(0xfef00100) + 0x0cu);
+  g_reads++;
+  if (g_fail_read)
+    {
+      return UINT32_MAX;
+    }
+  return address == UINT32_C(0xfef00100) ? g_status : g_mask;
+}
+
+void putreg32(uint32_t value, unsigned long address)
+{
+  assert(address == UINT32_C(0xfef00100) + 0x08u ||
+         address == UINT32_C(0xfef00100) + 0x10u ||
+         address == UINT32_C(0xfef00100) + 0x14u);
+  g_writes++;
+  if (g_fail_write)
+    {
+      return;
+    }
+  if (address == UINT32_C(0xfef00100) + 0x08u)
+    {
+      g_status &= ~value;
+    }
+  else if (address == UINT32_C(0xfef00100) + 0x10u)
+    {
+      g_mask |= value;
+    }
+  else
+    {
+      g_mask &= ~value;
+    }
+}
+
+void ARM64_DSB(void)
+{
+}
+
+static void resource_init(void)
+{
+  unsigned int line;
+
+  memset(&g_resources, 0, sizeof(g_resources));
+  g_resources.port[0].present = true;
+  g_resources.port[0].active = true;
+  g_resources.port[0].window[9].base = UINT32_C(0xfef00100);
+  g_resources.port[0].window[9].size = 0x30u;
+  g_resources.port[1].present = true;
+  g_resources.port[1].active = true;
+  g_resources.port[1].window[9].base = UINT32_C(0xfef00100);
+  g_resources.port[1].window[9].size = 0x30u;
+  for (line = 0; line < RASPI4B_HDMI_LINE_COUNT; line++)
+    {
+      static const uint8_t lines0[] = { 0, 1, 2, 3, 4, 5 };
+      static const uint8_t lines1[] = { 8, 7, 6, 9, 10, 11 };
+      g_resources.port[0].l2_line[line] = lines0[line];
+      g_resources.port[1].l2_line[line] = lines1[line];
+    }
+}
+
+static void reset(uint32_t mask, uint32_t status)
+{
+  g_mask = mask;
+  g_status = status;
+  g_reads = 0;
+  g_writes = 0;
+  g_interrupt = false;
+  g_fail_write = false;
+  g_fail_read = false;
+  resource_init();
+}
+
+static void normal(void)
+{
+  struct raspi4b_hdmi_l2_controller_s controller = {0};
+  struct raspi4b_hdmi_l2_s zero = {0};
+  struct raspi4b_hdmi_l2_s one = {0};
+  uint32_t pending;
+
+  reset(0xffffffffu, 0x3ffu);
+  assert(raspi4b_hdmi_l2_controller_initialize(NULL, &g_resources) == -EINVAL);
+  assert(g_reads == 0u && g_writes == 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_initialize(&one, &controller, 1u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_clear(&zero) == 0 && (g_status & 0x3fu) == 0u);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_mask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_stop(&zero) == 0 && !zero.session.active);
+  assert(raspi4b_hdmi_l2_start(&one) == 0);
+  g_status |= 0xfc0u;
+  assert(raspi4b_hdmi_l2_mask(&one) == 0);
+  assert(raspi4b_hdmi_l2_clear(&one) == 0);
+  assert(raspi4b_hdmi_l2_stop(&one) == 0);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_close(&one) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+  (void)pending;
+}
+
+static void failures(void)
+{
+  struct raspi4b_hdmi_l2_controller_s controller = {0};
+  struct raspi4b_hdmi_l2_s zero = {0};
+  uint32_t pending;
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  g_interrupt = true;
+  assert(raspi4b_hdmi_l2_start(&zero) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  g_interrupt = true;
+  assert(raspi4b_hdmi_l2_take(&zero, &pending) == 0);
+  g_interrupt = false;
+  assert(raspi4b_hdmi_l2_stop(&zero) == 0);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  g_fail_read = true;
+  assert(raspi4b_hdmi_l2_mask(&zero) == -EIO || raspi4b_hdmi_l2_mask(&zero) == -EUCLEAN);
+  assert(zero.fault);
+  g_fail_read = false;
+  assert(raspi4b_hdmi_l2_recover_close(&zero) == 0 && !zero.fault);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  g_fail_write = true;
+  assert((raspi4b_hdmi_l2_mask(&zero) == -EIO || raspi4b_hdmi_l2_mask(&zero) == -EUCLEAN) && zero.fault);
+  g_fail_write = false;
+  assert(raspi4b_hdmi_l2_recover_close(&zero) == 0 && !zero.fault);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+}
+
+int main(void)
+{
+  normal();
+  failures();
+  puts("Pi 4B HDMI L2 session tests passed.");
+  return 0;
+}

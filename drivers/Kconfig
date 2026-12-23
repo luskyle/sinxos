@@ -229,6 +229,17 @@ config BCM2711_VEC
 	  retain ownership for forward-only recovery. No clock, power, interrupt or
 	  boot call is supplied.
 
+config BCM2711_HDMI_L2
+	bool "BCM2711 HDMI shared L2 interrupt owner core"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Own only the six HDMI0 or six HDMI1 lines in the shared BCM2711
+	  brcmstb edge-L2 controller. Acquire refuses to displace an already
+	  unmasked line; mask/clear use write-one SET/CLEAR registers, barriers
+	  and readbacks. Faults retain the lease and recovery refuses drift in
+	  lines owned by another controller.
+
 config BCM2711_HDMI
 	bool "Broadcom BCM2711 HDMI observation and reset core"
 	depends on ARCH_ARM64
