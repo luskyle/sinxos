@@ -545,3 +545,10 @@ rate与state所有权、power domain7快照和方向明确的启停/故障恢复
 场景、9份资源及12份会话反向控制、完整video回归、Clean ARM64 863步和强制
 14 API ELF通过。尚无VEC IRQ、PV3/HVS、复合波形或真机验收，全部20类硬件
 保持`hardware_verified=false`。
+
+HVS/PV3/VEC组合管线补充（2026-12-23）：新增`RASPI4B_VEC_PIPELINE`，固定
+HVS output1/channel1→PV3→VEC，拆分VEC准备/使能/输出恢复，按HVS→准备→
+PV3→VEC/DAC顺序启动并逆序停止；映射surface接入整表面flush和BGR alpha规则。
+11份反向控制、完整video回归、Clean ARM64 872步及强制25 API ELF通过。尚无
+PV3 IRQ/VSync、HPD/模式策略、复合波形或真机验收，全部20类硬件保持
+`hardware_verified=false`。

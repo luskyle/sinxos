@@ -529,3 +529,21 @@ configured rate与固定108MHz目标建立有界范围并独占clock 15，随后
 强制14 API ELF和默认镜像隔离通过；证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## HVS5、PV3与VEC复合输出组合
+
+默认关闭的`RASPI4B_VEC_PIPELINE`固定连接BCM2711复合视频路径：HVS output1/
+channel1供数据、PV3/VEC生成时序、firmware clock15供108MHz时钟、power domain7
+供编码器与DAC电源。start先验证HVS framebuffer、VEC模式和转换后的PV3时序，
+再按HVS start→VEC prepare（仅上电和时钟，不开启DAC）→PV3 start→VEC enable
+的顺序执行，使DAC与encoder在PV3已有有效时序后才使能。stop按VEC disable→
+PV3 stop→HVS stop→VEC clock/power release逆序完成；故障恢复先尝试关闭VEC
+输出，再清理PV3和HVS，最后归还VEC时钟/电源，失败阶段可在下一次恢复继续。
+
+surface入口在启动任何硬件前flush完整DMA映射，当前只接纳BGR字节序；ignored
+alpha映射HVS XRGB8888，enabled alpha映射ARGB8888，RGB和reversed alpha明确
+拒绝。组合反向控制累计11份、完整video回归、Clean `--vec-pipeline` ARM64
+872步及强制25 API ELF零未解析通过；默认与普通显式镜像均无自动入口。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
+当前仍无PV3 IRQ/VSync、模式选择、KMS、物理复合波形或真机验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

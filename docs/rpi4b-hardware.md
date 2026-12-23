@@ -11060,3 +11060,18 @@ Clean `--vec` ARM64 863步、强制14 API ELF零未解析及默认镜像隔离�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
 尚无VEC IRQ155、PV3/HVS链路组合、模式策略、真实复合电气/时序波形或真机
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HVS5/PV3/VEC复合输出组合：VEC运行时现拆分准备、使能、健康输出
+关闭和资源归还；`RASPI4B_VEC_PIPELINE`固定使用HVS output1/channel1、PV3/
+VEC、firmware clock15和power domain7。start先完整验证HVS framebuffer、八种
+VEC模式之一及其转换后PV3时序，然后按HVS扫描→仅上电/定频的VEC准备→PV3
+时序→最后开启VEC encoder/DAC执行，避免DAC早于有效时序输出。stop按VEC→
+PV3→HVS顺序关闭，最后恢复VEC时钟/电源；故障恢复同一依赖顺序分段清理，
+并允许后续调用重试未完成阶段。surface适配只在BGR且alpha非reversed时启动，
+把ignored/enabled alpha映射为XRGB/ARGB，并在任何显示写入前flush整个DMA映射。
+
+11份组合源码反向控制、完整video回归、Clean `--vec-pipeline` ARM64 872步、
+强制25 API ELF零未解析及默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
+当前仍无PV3 IRQ138/VSync、HPD/EDID模式策略、HDMI0/1、KMS、真实复合电气/
+时序波形或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

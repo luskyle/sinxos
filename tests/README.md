@@ -4397,3 +4397,11 @@ start九类失败、stop漂移与各类失败、recover失败重试及中断拒�
 12份会话源码反向控制全部拒绝；完整video回归、Clean `--vec` ARM64 863步、
 强制14 API ELF零未解析及默认/普通镜像隔离通过。尚无VEC IRQ、PV3/HVS、
 复合波形或真机验收，`hardware_verified=false`，全部20类硬件仍未完成。
+
+HVS/PV3/VEC组合管线回归（2026-12-23）：`test_raspi4b_vec_pipeline.c`验证
+固定HVS output1/channel1、PV3及VEC模式/时序/尺寸校验、HVS→VEC prepare→
+PV3→VEC enable写序、反向stop、surface BGR/alpha映射与硬件前整表面flush、
+start/stop故障矩阵、分段恢复和恢复失败重试。11份组合源码反向控制全部拒绝；
+完整video回归、Clean `--vec-pipeline` ARM64 872步、强制25 API ELF零未解析
+及默认/普通镜像隔离通过。尚无PV3 IRQ/VSync、HPD/模式策略、复合波形或真机
+验收，`hardware_verified=false`，全部20类硬件仍未完成。

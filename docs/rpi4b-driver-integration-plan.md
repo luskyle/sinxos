@@ -3673,3 +3673,14 @@ power/clock原状态，按power→108MHz→clock→VEC启用，停止按VEC→cl
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-bcm2711-vec-session-20261223-arm64`。
 尚无VEC IRQ、PV3/HVS组合、模式策略、复合波形或真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HVS/PV3/VEC组合：`RASPI4B_VEC`增加prepare/enable、disable/release
+和output-only recovery，使VEC电源与108MHz时钟可先于编码器/DAC准备。新增
+`RASPI4B_VEC_PIPELINE`固定HVS output1/channel1与PV3/VEC，start按HVS→VEC
+准备→PV3→VEC/DAC使能，surface入口在硬件访问前flush完整DMA范围并仅接受
+BGR/非reversed alpha。stop逆向关闭后归还VEC时钟/电源，故障按VEC输出→PV3→
+HVS→VEC资源分段恢复并可重试。11份组合反向控制、完整video回归、Clean
+`--vec-pipeline` ARM64 872步及强制25 API ELF零未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-20261223-arm64`。
+尚无PV3 IRQ/VSync、HPD/模式策略、复合电气/时序波形或真机验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
