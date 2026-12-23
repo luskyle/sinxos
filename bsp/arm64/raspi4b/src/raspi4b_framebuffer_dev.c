@@ -94,6 +94,58 @@ fail_session:
   }
 }
 
+int raspi4b_framebuffer_dev_attach(
+  struct raspi4b_framebuffer_dev_s *dev, const char *path,
+  struct raspi4b_framebuffer_session_s *session)
+{
+  struct bcm2835_framebuffer_surface_s *surface;
+  struct bcm2835_framebuffer_info_s info;
+  uint64_t physical;
+  int ret;
+
+  if (dev == NULL || path == NULL || session == NULL ||
+      session->identity != session)
+    {
+      return -EINVAL;
+    }
+  if (dev->identity != NULL)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_framebuffer_session_get_surface(session, &surface);
+  if (ret == 0)
+    {
+      ret = raspi4b_framebuffer_session_get_info(session, &info);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (info.bus_address < RASPI4B_FRAMEBUFFER_DMA_BASE)
+    {
+      return -ENOTSUP;
+    }
+  physical = (uint64_t)info.bus_address - RASPI4B_FRAMEBUFFER_DMA_BASE;
+  if (physical == 0 || (uintptr_t)physical != (uintptr_t)surface->memory)
+    {
+      return -ENOTSUP;
+    }
+
+  memset(dev, 0, sizeof(*dev));
+  dev->control.blank = NULL;
+  ret = bcm2835_framebuffer_dev_register(
+    &dev->device, path, surface, (uintptr_t)physical, NULL);
+  if (ret < 0)
+    {
+      memset(dev, 0, sizeof(*dev));
+      return ret;
+    }
+  dev->identity = dev;
+  dev->published = true;
+  dev->attached = true;
+  return 0;
+}
+
 int raspi4b_framebuffer_dev_unregister(
   struct raspi4b_framebuffer_dev_s *dev)
 {
@@ -113,6 +165,11 @@ int raspi4b_framebuffer_dev_unregister(
       dev->published = false;
     }
 
+  if (dev->attached)
+    {
+      memset(dev, 0, sizeof(*dev));
+      return 0;
+    }
   ret = raspi4b_framebuffer_session_recover_close(&dev->session);
   if (ret < 0)
     {

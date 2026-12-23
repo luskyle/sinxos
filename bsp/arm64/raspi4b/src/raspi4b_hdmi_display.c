@@ -155,6 +155,15 @@ static int display_stop_video(struct raspi4b_hdmi_display_s *display)
         }
       display->video_started = false;
     }
+  if (display->framebuffer_published)
+    {
+      ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->framebuffer_published = false;
+    }
   if (display->framebuffer_started)
     {
       ret = raspi4b_framebuffer_session_close(&display->framebuffer);
@@ -371,6 +380,15 @@ int raspi4b_hdmi_display_start_edid(
     }
   if (ret == 0)
     {
+      ret = raspi4b_framebuffer_dev_attach(
+        &display->fbdev, "/dev/fb0", &display->framebuffer);
+      if (ret == 0)
+        {
+          display->framebuffer_published = true;
+        }
+    }
+  if (ret == 0)
+    {
       ret = raspi4b_hdmi_pipeline_start_surface(
         &display->pipeline, surface, &timing, pixel_hz);
       if (ret == 0)
@@ -382,6 +400,11 @@ int raspi4b_hdmi_display_start_edid(
     {
       if (display->framebuffer_started)
         {
+          if (display->framebuffer_published)
+            {
+              (void)raspi4b_framebuffer_dev_unregister(&display->fbdev);
+              display->framebuffer_published = false;
+            }
           (void)raspi4b_framebuffer_session_recover_close(
             &display->framebuffer);
           display->framebuffer_started = false;
@@ -528,6 +551,15 @@ int raspi4b_hdmi_display_recover_close(
     }
   if (display->framebuffer_started)
     {
+      if (display->framebuffer_published)
+        {
+          ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);
+          if (ret < 0)
+            {
+              return display_fault(display, ret);
+            }
+          display->framebuffer_published = false;
+        }
       ret = raspi4b_framebuffer_session_recover_close(
         &display->framebuffer);
       if (ret < 0)

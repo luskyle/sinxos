@@ -11,6 +11,7 @@
 #include "raspi4b_hdmi_hpd.h"
 #include "raspi4b_hdmi_pipeline.h"
 #include "raspi4b_framebuffer_session.h"
+#include "raspi4b_framebuffer_dev.h"
 
 struct raspi4b_hdmi_display_config_s
 {
@@ -25,12 +26,14 @@ struct raspi4b_hdmi_display_s
   struct raspi4b_hdmi_l2_s l2;
   struct raspi4b_hdmi_hpd_s hpd;
   struct raspi4b_framebuffer_session_s framebuffer;
+  struct raspi4b_framebuffer_dev_s fbdev;
   struct raspberrypi_edid_s edid;
   int last_error;
   bool ready;
   bool hotplug_started;
   bool edid_valid;
   bool framebuffer_started;
+  bool framebuffer_published;
   bool connected;
   bool video_started;
   bool fault;

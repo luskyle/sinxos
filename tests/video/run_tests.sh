@@ -4931,6 +4931,15 @@ hdmi_display_mutations = {
         '        }\n'
         '      display->video_started = false;\n'
         '    }\n'
+        '  if (display->framebuffer_published)\n'
+        '    {\n'
+        '      ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->framebuffer_published = false;\n'
+        '    }\n'
         '  if (display->framebuffer_started)\n'
         '    {\n'
         '      ret = raspi4b_framebuffer_session_close(&display->framebuffer);',
@@ -4946,6 +4955,15 @@ hdmi_display_mutations = {
         '          return display_fault(display, ret);\n'
         '        }\n'
         '      display->video_started = false;\n'
+        '    }\n'
+        '  if (display->framebuffer_published)\n'
+        '    {\n'
+        '      ret = raspi4b_framebuffer_dev_unregister(&display->fbdev);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          return display_fault(display, ret);\n'
+        '        }\n'
+        '      display->framebuffer_published = false;\n'
         '    }\n'
         '  if (false)\n'
         '    {\n'
@@ -5035,6 +5053,55 @@ for name, (old, new) in hdmi_display_shell_mutations.items():
 print(
     f'HDMI display shell reverse controls rejected: '
     f'{len(hdmi_display_shell_mutations)}'
+)
+
+board_dev_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_framebuffer_dev.c'
+).read_text()
+board_dev_mutations = {
+    'close-attached-framebuffer-session': (
+        '  if (dev->attached)\n'
+        '    {\n'
+        '      memset(dev, 0, sizeof(*dev));\n'
+        '      return 0;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      memset(dev, 0, sizeof(*dev));\n'
+        '      return 0;\n'
+        '    }',
+    ),
+}
+for name, (old, new) in board_dev_mutations.items():
+    if board_dev_source.count(old) != 1:
+        raise SystemExit(f'missing framebuffer device mutation anchor: {name}')
+    mutated = out / f'fbdev-{name}.c'
+    binary = out / f'fbdev-{name}'
+    mutated.write_text(board_dev_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/cec/shell_include'),
+            '-I', str(root / 'tests/firmware/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_board_dev.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'framebuffer device mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'framebuffer device mutation not rejected: {name}')
+print(
+    f'framebuffer device reverse controls rejected: '
+    f'{len(board_dev_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

@@ -1167,6 +1167,7 @@ if [[ "${HDMI_DISPLAY}" -eq 1 ]]; then
                  "CONFIG_BCM2711_HDMI_L2=y"
                  "CONFIG_RASPI4B_FRAMEBUFFER_BUS=y"
                  "CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM=y"
+                 "CONFIG_BCM2835_FRAMEBUFFER_DEV=y"
                  "CONFIG_RASPI4B_HDMI_DISPLAY_CLI=y")
 fi
 if [[ "${RNG200_TEST}" -eq 1 ]]; then

@@ -45,6 +45,9 @@ static unsigned int g_framebuffer_get_surface;
 static unsigned int g_framebuffer_close;
 static int g_framebuffer_init_result;
 static int g_edid_read_result;
+static unsigned int g_framebuffer_attach;
+static unsigned int g_framebuffer_detach;
+static int g_framebuffer_attach_result;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -108,6 +111,33 @@ int raspi4b_framebuffer_session_recover_close(
 {
   g_framebuffer_close++;
   memset(session, 0, sizeof(*session));
+  return 0;
+}
+
+int raspi4b_framebuffer_dev_attach(
+  struct raspi4b_framebuffer_dev_s *dev, const char *path,
+  struct raspi4b_framebuffer_session_s *session)
+{
+  assert(dev != NULL && strcmp(path, "/dev/fb0") == 0 && session != NULL);
+  g_framebuffer_attach++;
+  if (g_framebuffer_attach_result < 0)
+    {
+      return g_framebuffer_attach_result;
+    }
+  dev->identity = dev;
+  dev->published = true;
+  return 0;
+}
+
+int raspi4b_framebuffer_dev_unregister(
+  struct raspi4b_framebuffer_dev_s *dev)
+{
+  g_framebuffer_detach++;
+  if (dev != NULL)
+    {
+      dev->identity = NULL;
+      dev->published = false;
+    }
   return 0;
 }
 
@@ -329,6 +359,8 @@ static void reset(void)
   g_framebuffer_init = g_framebuffer_get_surface = g_framebuffer_close = 0u;
   g_framebuffer_init_result = 0;
   g_edid_read_result = 0;
+  g_framebuffer_attach = g_framebuffer_detach = 0u;
+  g_framebuffer_attach_result = 0;
 }
 
 static struct raspi4b_hdmi_display_config_s make_config(void)
@@ -486,10 +518,12 @@ static void test_edid_negotiation(void)
   assert(raspi4b_hdmi_display_initialize(&display, &config) == 0);
   g_connected = true;
   assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
+  assert(g_framebuffer_attach == 1u && display.framebuffer_published);
   g_service_connected = 0;
   g_peek = 1u;
   assert(raspi4b_hdmi_display_service(&display, &connected, &reconnect) == 0);
   assert(!connected && g_framebuffer_close == 1u &&
+         g_framebuffer_detach == 1u && !display.framebuffer_published &&
          !display.framebuffer_started && !display.video_started);
   g_service_connected = 1;
   g_peek = 1u;
@@ -497,11 +531,13 @@ static void test_edid_negotiation(void)
   assert(connected && reconnect && !display.framebuffer_started);
   assert(raspi4b_hdmi_display_start_edid(&display, &connected) == 0);
   assert(g_framebuffer_init == 2u && display.framebuffer_started);
+  assert(g_framebuffer_attach == 2u && display.framebuffer_published);
   assert(g_framebuffer_get_surface == 2u && g_pipeline_start_edid == 2u);
   assert(display.framebuffer.bus.surface.width == 1024u);
   assert(display.framebuffer.bus.surface.height == 768u);
   assert(raspi4b_hdmi_display_stop(&display) == 0);
-  assert(g_framebuffer_close == 2u && g_pipeline_stop == 2u);
+  assert(g_framebuffer_close == 2u && g_framebuffer_detach == 2u &&
+         g_pipeline_stop == 2u);
   assert(raspi4b_hdmi_display_close(&display) == 0);
 
   memset(&display, 0, sizeof(display));

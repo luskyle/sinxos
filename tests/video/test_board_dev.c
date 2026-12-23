@@ -86,7 +86,7 @@ int bcm2835_framebuffer_dev_register(
   const struct bcm2835_framebuffer_dev_ops_s *ops)
 {
   assert(dev != NULL && strcmp(path, "/dev/fb0") == 0 && s == &surface);
-  assert(ops != NULL && ops->blank != NULL);
+  assert(ops == NULL || ops->blank != NULL);
   generic_register_calls++;
   registered_surface = s;
   registered_physical = physical;
@@ -110,6 +110,7 @@ int bcm2835_framebuffer_dev_unregister(
 int main(void)
 {
   struct raspi4b_framebuffer_dev_s dev;
+  struct raspi4b_framebuffer_session_s session;
 
   memset(&surface, 0, sizeof(surface));
   surface.active = true;
@@ -173,6 +174,35 @@ int main(void)
   assert(raspi4b_framebuffer_dev_unregister(&dev) == 0);
   assert(dev.identity == NULL && generic_unregister_calls == 2);
   assert(raspi4b_framebuffer_dev_unregister(&dev) == -ENODEV);
+
+  memset(&session, 0, sizeof(session));
+  assert(raspi4b_framebuffer_dev_attach(
+    NULL, "/dev/fb0", &session) == -EINVAL);
+  assert(raspi4b_framebuffer_dev_attach(
+    &dev, NULL, &session) == -EINVAL);
+  assert(raspi4b_framebuffer_dev_attach(
+    &dev, "/dev/fb0", NULL) == -EINVAL);
+  session.identity = &session;
+  session.ready = true;
+  memset(&dev, 0, sizeof(dev));
+  generic_register_result = 0;
+  {
+    unsigned int before = session_close_calls;
+
+  assert(raspi4b_framebuffer_dev_attach(
+    &dev, "/dev/fb0", &session) == 0);
+  assert(dev.identity == &dev && dev.published && dev.attached);
+  assert(raspi4b_framebuffer_dev_unregister(&dev) == 0);
+  assert(dev.identity == NULL && session.identity == &session &&
+         session.ready && generic_unregister_calls == 3 &&
+         session_close_calls == before);
+  }
+
+  memset(&dev, 0, sizeof(dev));
+  generic_register_result = -EIO;
+  assert(raspi4b_framebuffer_dev_attach(
+    &dev, "/dev/fb0", &session) == -EIO);
+  assert(dev.identity == NULL && !dev.published);
 
   puts("Raspberry Pi 4B framebuffer device composition tests passed.");
   return 0;
