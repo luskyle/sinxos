@@ -670,3 +670,9 @@ HDMI资源阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_RESOURCES`
 27MHz固定时钟、DDC窗口和音频DMA描述符；24场景含原厂disabled DTB，6份
 反向控制、完整video回归与Clean ARM64 845步通过。尚无HDMI控制器或真机输出，
 `hardware_verified=false`。
+
+HDMI观察核心阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI`，绑定HDMI0/1
+十组窗口并只读HDMI_CORE_REV、HDMI_HOTPLUG；正错误码、全1读或任一读失败均不
+发布状态，connected仅取上游bit0。4份反向控制、完整video回归、Clean ARM64
+845步、强制3 API ELF和默认镜像隔离通过。尚无DVP reset/时钟所有权、PHY、
+L2 IRQ、HPD/DDC或真机读取，`hardware_verified=false`。

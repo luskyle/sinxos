@@ -562,3 +562,7 @@ arm/take/disarm，完整性、pending、关闭和故障清理顺序均在主机�
 HDMI资源补充（2026-12-23）：新增`RASPI4B_HDMI_RESOURCES`，校验双HDMI十窗口、
 L2中断、时钟/reset、DDC和音频DMA；24场景、6反向控制、Clean ARM64 845步。
 尚无HDMI控制器/PHY/HPD或真机显示，全部20类硬件保持`hardware_verified=false`。
+
+HDMI观察核心补充（2026-12-23）：新增`BCM2711_HDMI`只读修订/HPD核心，4份
+反向控制、完整video回归、Clean ARM64 845步及强制3 API ELF通过。尚无
+DVP/时钟/复位/PHY/L2 IRQ或真机HPD读取，全部20类硬件保持`hardware_verified=false`。

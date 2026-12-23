@@ -3700,3 +3700,10 @@ owner与独占GIC IRQ138，只有HVS/PV3/VEC全链路活动后才能arm；pendin
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
 尚无真实GIC138/时序波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HDMI观察核心：新增默认关闭的`BCM2711_HDMI`，绑定调用者的十组
+HDMI0/1窗口并只读`HDMI_CORE_REV`/`HDMI_HOTPLUG`；拒绝全1或错误读且只发布
+完整快照，connected限bit0。4份反向控制、完整video回归、Clean `--hdmi-core`
+ARM64 845步及强制3 API ELF通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
+尚无时钟/复位/PHY/L2 IRQ/HPD/DDC/音频或真机验收，`hardware_verified=false`。

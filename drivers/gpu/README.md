@@ -562,3 +562,15 @@ task上下文事件，存在未取事件时disarm返回EBUSY。健康stop先禁G
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-vec-pipeline-irq-20261223-arm64`。
 尚无真实GIC138/时序波形、page flip、HPD/模式策略、KMS或真机复合输出验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## BCM2711 HDMI 只读观察核心
+
+默认关闭的`BCM2711_HDMI`绑定调用者提供的十组HDMI0/1窗口，不经由核心执行任何
+MMIO写入。observe读取HDMI窗口`HDMI_CORE_REV`(+0x000)和`HDMI_HOTPLUG`(+0x1a8)，
+拒绝负返回值、正错误码及全1总线值；只有两个读取均成功后才原子发布原始修订、
+原始hotplug和由上游定义bit0得到的connected状态。核心不执行DVP reset，不开启
+时钟，也不访问PHY、L2 IRQ、DDC、CEC、音频或PixelValve。4份源码反向控制全部
+拒绝，完整video回归、Clean `--hdmi-core` ARM64 845步、强制3 API ELF零未解析和
+默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
+尚无真机HPD/修订读取，`hardware_verified=false`，全部20类硬件目标仍未完成。

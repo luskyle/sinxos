@@ -4420,3 +4420,9 @@ DVP reset/时钟、firmware clock 13/14、27MHz固定时钟、DDC窗口/频率�
 DMA描述符，并核对原厂disabled DTB。6份源码反向控制全部拒绝；完整video回归、
 Clean ARM64 `--hdmi-resources` 845步及默认镜像零未解析通过。尚无HDMI控制器、
 HPD/EDID/DDC、音频、KMS或真机显示验收，`hardware_verified=false`。
+
+BCM2711 HDMI观察核心回归（2026-12-23）：`test_hdmi_core.c`验证十窗口绑定、
+端口/空指针/未对齐/溢出拒绝、精确回读修订和hotplug、bit0语义、全1/负错误/正
+错误原子失败，以及重复初始化与注销；4份源码反向控制全部拒绝。完整video
+回归、Clean `--hdmi-core` ARM64 845步、强制3 API ELF零未解析和默认镜像隔离
+通过；尚无真机HPD/修订读取或HDMI输出，`hardware_verified=false`。

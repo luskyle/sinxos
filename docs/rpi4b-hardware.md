@@ -11097,3 +11097,13 @@ firmware clock 13/14、27MHz固定时钟、每路DDC BSC/auto-i2c窗口与频率
 反向控制、完整video回归、Clean ARM64 845步及默认镜像零未解析通过。当前仍缺
 HDMI核心/PHY/L2 IRQ、HPD/EDID/DDC事务、音频、PixelValve/HVS组合、KMS或
 物理显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+2026-12-23 HDMI只读观察核心：新增默认关闭的`BCM2711_HDMI`，在调用者提供的
+HDMI0/1十组窗口上读取`HDMI_CORE_REV`(+0x000)和`HDMI_HOTPLUG`(+0x1a8)。任一
+读失败、正错误返回或全1总线值均不发布结果；成功时记录原始修订/热插拔值，并按
+v6.6契约只用bit0给出连接状态。核心不写寄存器，不执行DVP reset、时钟使能、
+PHY初始化、中断、DDC、EDID或音频。4份反向控制、完整video回归、Clean
+`--hdmi-core` ARM64 845步及强制3 API ELF零未解析通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-core-20261223-arm64`。
+尚无真机HDMI读取、显示时序或物理像素，`hardware_verified=false`，全部20类硬件
+目标仍未完成。
