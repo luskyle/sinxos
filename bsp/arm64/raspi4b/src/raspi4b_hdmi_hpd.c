@@ -99,19 +99,45 @@ int raspi4b_hdmi_hpd_start(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return -EPERM;
     }
-  if (hpd->fault || hpd->started)
+  if (hpd->fault || hpd->started || hpd->parent_held)
     {
       return hpd->fault ? -EUCLEAN : -EBUSY;
     }
-  ret = raspi4b_hdmi_l2_client_start(
-    hpd->l2, RASPI4B_HDMI_L2_CLIENT_HPD, l2_dispatch, hpd);
+  ret = raspi4b_hdmi_l2_controller_parent_acquire(hpd->l2->controller);
+  if (ret < 0)
+    {
+      hpd->fault = hpd->l2->controller->controller.fault;
+      hpd->last_error = ret;
+      return ret;
+    }
+  hpd->parent_held = true;
+  ret = raspi4b_hdmi_l2_controller_parent_disarm(hpd->l2->controller);
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_l2_client_start(
+        hpd->l2, RASPI4B_HDMI_L2_CLIENT_HPD, l2_dispatch, hpd);
+    }
+  if (ret < 0)
+    {
+      int release = raspi4b_hdmi_l2_controller_parent_release(
+        hpd->l2->controller);
+
+      if (release == 0)
+        {
+          hpd->parent_held = false;
+        }
+      hpd->fault = true;
+      hpd->last_error = ret;
+      return ret;
+    }
+  hpd->started = true;
+  ret = raspi4b_hdmi_l2_controller_parent_arm(hpd->l2->controller);
   if (ret < 0)
     {
       hpd->fault = true;
       hpd->last_error = ret;
       return ret;
     }
-  hpd->started = true;
   hpd->last_error = 0;
   return 0;
 }
@@ -175,19 +201,37 @@ int raspi4b_hdmi_hpd_stop(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return -EUCLEAN;
     }
-  if (!hpd->started)
+  if (!hpd->started || !hpd->parent_held)
     {
       return -EINVAL;
     }
-  ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
-                                    RASPI4B_HDMI_L2_CLIENT_HPD);
+  ret = raspi4b_hdmi_l2_controller_parent_disarm(hpd->l2->controller);
   if (ret < 0)
     {
       hpd->fault = true;
       hpd->last_error = ret;
       return ret;
     }
+  ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
+                                    RASPI4B_HDMI_L2_CLIENT_HPD);
+  if (ret < 0)
+    {
+      int arm = raspi4b_hdmi_l2_controller_parent_arm(hpd->l2->controller);
+
+      hpd->fault = true;
+      hpd->last_error = ret;
+      return arm < 0 ? arm : ret;
+    }
   hpd->started = false;
+  ret = raspi4b_hdmi_l2_controller_parent_release(hpd->l2->controller);
+  if (ret < 0)
+    {
+      hpd->fault = true;
+      hpd->last_error = ret;
+      return ret;
+    }
+  hpd->parent_held = false;
+  hpd->last_error = 0;
   return 0;
 }
 
@@ -205,21 +249,67 @@ int raspi4b_hdmi_hpd_recover_close(struct raspi4b_hdmi_hpd_s *hpd)
     }
   if (!hpd->fault)
     {
-      return hpd->started ? -EBUSY : 0;
+      return hpd->started || hpd->parent_held ? -EBUSY : 0;
+    }
+  if (hpd->l2->controller != NULL &&
+      hpd->l2->controller->controller.fault)
+    {
+      ret = raspi4b_hdmi_l2_controller_parent_recover_close(
+        hpd->l2->controller);
+      if (ret < 0)
+        {
+          hpd->last_error = ret;
+          return ret;
+        }
+      hpd->started = false;
+      hpd->parent_held = false;
+      hpd->fault = false;
+      hpd->last_error = 0;
+      return 0;
     }
   ret = bcm2711_hdmi_hpd_recover_close(&hpd->hpd);
   if (ret < 0)
     {
       return ret;
     }
-  ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
-                                    RASPI4B_HDMI_L2_CLIENT_HPD);
-  if (ret < 0)
+  if (hpd->parent_held)
     {
-      hpd->last_error = ret;
-      return ret;
+      ret = raspi4b_hdmi_l2_controller_parent_disarm(hpd->l2->controller);
+      if (ret < 0)
+        {
+          hpd->last_error = ret;
+          return ret;
+        }
+      if (hpd->started)
+        {
+          ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
+                                            RASPI4B_HDMI_L2_CLIENT_HPD);
+          if (ret < 0)
+            {
+              hpd->last_error = ret;
+              return ret;
+            }
+          hpd->started = false;
+        }
+      ret = raspi4b_hdmi_l2_controller_parent_release(hpd->l2->controller);
+      if (ret < 0)
+        {
+          hpd->last_error = ret;
+          return ret;
+        }
+      hpd->parent_held = false;
     }
-  hpd->started = false;
+  else if (hpd->started)
+    {
+      ret = raspi4b_hdmi_l2_client_stop(hpd->l2,
+                                        RASPI4B_HDMI_L2_CLIENT_HPD);
+      if (ret < 0)
+        {
+          hpd->last_error = ret;
+          return ret;
+        }
+      hpd->started = false;
+    }
   hpd->fault = false;
   hpd->last_error = 0;
   return 0;
@@ -235,7 +325,8 @@ int raspi4b_hdmi_hpd_close(struct raspi4b_hdmi_hpd_s *hpd)
     {
       return -EPERM;
     }
-  if (hpd->fault || hpd->started || hpd->hpd.pending != 0u)
+  if (hpd->fault || hpd->started || hpd->parent_held ||
+      hpd->hpd.pending != 0u)
     {
       return hpd->fault ? -EUCLEAN : -EBUSY;
     }

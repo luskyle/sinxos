@@ -159,20 +159,46 @@ int raspi4b_hdmi_cec_irq_start(struct raspi4b_hdmi_cec_irq_s *owner)
     {
       return -EPERM;
     }
-  if (owner->fault || owner->started || !owner->hdmi->cec.enabled ||
-      !owner->hdmi->clock_acquired)
+  if (owner->fault || owner->started || owner->parent_held ||
+      !owner->hdmi->cec.enabled || !owner->hdmi->clock_acquired)
     {
       return owner->fault ? -EUCLEAN : -EBUSY;
     }
-  ret = raspi4b_hdmi_l2_client_start(
-    owner->l2, RASPI4B_HDMI_L2_CLIENT_CEC, cec_l2_dispatch, owner);
+  ret = raspi4b_hdmi_l2_controller_parent_acquire(owner->l2->controller);
+  if (ret < 0)
+    {
+      owner->fault = owner->l2->controller->controller.fault;
+      owner->last_error = ret;
+      return ret;
+    }
+  owner->parent_held = true;
+  ret = raspi4b_hdmi_l2_controller_parent_disarm(owner->l2->controller);
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_l2_client_start(
+        owner->l2, RASPI4B_HDMI_L2_CLIENT_CEC, cec_l2_dispatch, owner);
+    }
+  if (ret < 0)
+    {
+      int release = raspi4b_hdmi_l2_controller_parent_release(
+        owner->l2->controller);
+
+      if (release == 0)
+        {
+          owner->parent_held = false;
+        }
+      owner->fault = true;
+      owner->last_error = ret;
+      return ret;
+    }
+  owner->started = true;
+  ret = raspi4b_hdmi_l2_controller_parent_arm(owner->l2->controller);
   if (ret < 0)
     {
       owner->fault = true;
       owner->last_error = ret;
       return ret;
     }
-  owner->started = true;
   owner->last_error = 0;
   return 0;
 }
@@ -241,19 +267,37 @@ int raspi4b_hdmi_cec_irq_stop(struct raspi4b_hdmi_cec_irq_s *owner)
     {
       return -EUCLEAN;
     }
-  if (!owner->started)
+  if (!owner->started || !owner->parent_held)
     {
       return -EINVAL;
     }
-  ret = raspi4b_hdmi_l2_client_stop(owner->l2,
-                                    RASPI4B_HDMI_L2_CLIENT_CEC);
+  ret = raspi4b_hdmi_l2_controller_parent_disarm(owner->l2->controller);
   if (ret < 0)
     {
       owner->fault = true;
       owner->last_error = ret;
       return ret;
     }
+  ret = raspi4b_hdmi_l2_client_stop(owner->l2,
+                                    RASPI4B_HDMI_L2_CLIENT_CEC);
+  if (ret < 0)
+    {
+      int arm = raspi4b_hdmi_l2_controller_parent_arm(owner->l2->controller);
+
+      owner->fault = true;
+      owner->last_error = ret;
+      return arm < 0 ? arm : ret;
+    }
   owner->started = false;
+  ret = raspi4b_hdmi_l2_controller_parent_release(owner->l2->controller);
+  if (ret < 0)
+    {
+      owner->fault = true;
+      owner->last_error = ret;
+      return ret;
+    }
+  owner->parent_held = false;
+  owner->last_error = 0;
   return 0;
 }
 
@@ -272,21 +316,67 @@ int raspi4b_hdmi_cec_irq_recover_close(
     }
   if (!owner->fault)
     {
-      return owner->started ? -EBUSY : 0;
+      return owner->started || owner->parent_held ? -EBUSY : 0;
+    }
+  if (owner->l2->controller != NULL &&
+      owner->l2->controller->controller.fault)
+    {
+      ret = raspi4b_hdmi_l2_controller_parent_recover_close(
+        owner->l2->controller);
+      if (ret < 0)
+        {
+          owner->last_error = ret;
+          return ret;
+        }
+      owner->started = false;
+      owner->parent_held = false;
+      owner->fault = false;
+      owner->last_error = 0;
+      return 0;
     }
   ret = bcm2711_hdmi_cec_irq_recover_close(&owner->irq);
   if (ret < 0)
     {
       return ret;
     }
-  ret = raspi4b_hdmi_l2_client_stop(owner->l2,
-                                    RASPI4B_HDMI_L2_CLIENT_CEC);
-  if (ret < 0)
+  if (owner->parent_held)
     {
-      owner->last_error = ret;
-      return ret;
+      ret = raspi4b_hdmi_l2_controller_parent_disarm(owner->l2->controller);
+      if (ret < 0)
+        {
+          owner->last_error = ret;
+          return ret;
+        }
+      if (owner->started)
+        {
+          ret = raspi4b_hdmi_l2_client_stop(owner->l2,
+                                            RASPI4B_HDMI_L2_CLIENT_CEC);
+          if (ret < 0)
+            {
+              owner->last_error = ret;
+              return ret;
+            }
+          owner->started = false;
+        }
+      ret = raspi4b_hdmi_l2_controller_parent_release(owner->l2->controller);
+      if (ret < 0)
+        {
+          owner->last_error = ret;
+          return ret;
+        }
+      owner->parent_held = false;
     }
-  owner->started = false;
+  else if (owner->started)
+    {
+      ret = raspi4b_hdmi_l2_client_stop(owner->l2,
+                                        RASPI4B_HDMI_L2_CLIENT_CEC);
+      if (ret < 0)
+        {
+          owner->last_error = ret;
+          return ret;
+        }
+      owner->started = false;
+    }
   owner->fault = false;
   owner->last_error = 0;
   return 0;
@@ -302,8 +392,8 @@ int raspi4b_hdmi_cec_irq_close(struct raspi4b_hdmi_cec_irq_s *owner)
     {
       return -EPERM;
     }
-  if (owner->fault || owner->started || owner->irq.pending != 0u ||
-      owner->irq.received_valid)
+  if (owner->fault || owner->started || owner->parent_held ||
+      owner->irq.pending != 0u || owner->irq.received_valid)
     {
       return owner->fault ? -EUCLEAN : -EBUSY;
     }

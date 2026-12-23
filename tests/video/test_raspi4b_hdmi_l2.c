@@ -299,6 +299,48 @@ static void clients(void)
   assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
 }
 
+static void managed_parent_lease(void)
+{
+  struct raspi4b_hdmi_l2_controller_s controller = {0};
+  struct raspi4b_hdmi_l2_s zero = {0};
+  struct raspi4b_hdmi_l2_s one = {0};
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) == 0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_initialize(&one, &controller, 1u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_start(&one) == 0);
+  assert(raspi4b_hdmi_l2_set_dispatch(&zero, test_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_acquire(&controller) == 0);
+  assert(g_irq_attached && !g_irq_enabled && controller.parent_users == 1u);
+  assert(raspi4b_hdmi_l2_controller_parent_acquire(&controller) == 0);
+  assert(g_irq_attached && !g_irq_enabled && controller.parent_users == 2u);
+  assert(raspi4b_hdmi_l2_controller_parent_release(&controller) == 0);
+  assert(controller.parent_users == 1u);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_arm(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_acquire(&controller) == 0);
+  assert(controller.parent_users == 2u && g_irq_enabled);
+  assert(g_irq_enabled && g_irq_handler != NULL);
+  assert(raspi4b_hdmi_l2_controller_parent_disable(&controller) == -EBUSY);
+  assert(raspi4b_hdmi_l2_controller_parent_detach(&controller) == -EBUSY);
+  assert(raspi4b_hdmi_l2_controller_parent_disarm(&controller) == 0);
+  assert(!g_irq_enabled && g_irq_attached);
+  assert(raspi4b_hdmi_l2_controller_parent_arm(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_disarm(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_release(&controller) == 0);
+  assert(controller.parent_users == 1u && g_irq_attached && g_irq_enabled);
+  assert(raspi4b_hdmi_l2_controller_parent_release(&controller) == 0);
+  assert(controller.parent_users == 0u && !g_irq_attached && !g_irq_enabled);
+  assert(raspi4b_hdmi_l2_controller_parent_release(&controller) == -EINVAL);
+  assert(raspi4b_hdmi_l2_stop(&zero) == 0);
+  assert(raspi4b_hdmi_l2_stop(&one) == 0);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_close(&one) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+}
+
 static void failures(void)
 {
   struct raspi4b_hdmi_l2_controller_s controller = {0};
@@ -388,6 +430,7 @@ int main(void)
 {
   normal();
   clients();
+  managed_parent_lease();
   failures();
   puts("Pi 4B HDMI L2 session tests passed.");
   return 0;

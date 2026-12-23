@@ -551,6 +551,10 @@ int raspi4b_hdmi_l2_controller_parent_attach(
     {
       return -ENODEV;
     }
+  if (controller->parent_users != 0u || controller->parent_managed)
+    {
+      return -EBUSY;
+    }
   return bcm2711_hdmi_l2_parent_attach(&controller->controller, &g_gic_ops,
                                        controller);
 }
@@ -564,6 +568,10 @@ int raspi4b_hdmi_l2_controller_parent_enable(
     {
       return -ENODEV;
     }
+  if (controller->parent_users != 0u || controller->parent_managed)
+    {
+      return -EBUSY;
+    }
   ret = bcm2711_hdmi_l2_parent_enable(&controller->controller);
   if (ret < 0)
     {
@@ -575,15 +583,141 @@ int raspi4b_hdmi_l2_controller_parent_enable(
 int raspi4b_hdmi_l2_controller_parent_disable(
   struct raspi4b_hdmi_l2_controller_s *controller)
 {
-  return controller_valid(controller) ?
-         bcm2711_hdmi_l2_parent_disable(&controller->controller) : -ENODEV;
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  if (controller->parent_users != 0u)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_l2_parent_disable(&controller->controller);
 }
 
 int raspi4b_hdmi_l2_controller_parent_detach(
   struct raspi4b_hdmi_l2_controller_s *controller)
 {
-  return controller_valid(controller) ?
-         bcm2711_hdmi_l2_parent_detach(&controller->controller) : -ENODEV;
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  if (controller->parent_users != 0u)
+    {
+      return -EBUSY;
+    }
+  return bcm2711_hdmi_l2_parent_detach(&controller->controller);
+}
+
+int raspi4b_hdmi_l2_controller_parent_acquire(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  int ret;
+
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  if (controller->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (controller->parent_users == 0u &&
+      controller->controller.parent_enabled)
+    {
+      return -EBUSY;
+    }
+  if (controller->parent_users == 0u)
+    {
+      if (controller->controller.parent_attached)
+        {
+          return -EBUSY;
+        }
+      ret = bcm2711_hdmi_l2_parent_attach(&controller->controller, &g_gic_ops,
+                                          controller);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      controller->parent_managed = true;
+    }
+  controller->parent_users++;
+  return 0;
+}
+
+int raspi4b_hdmi_l2_controller_parent_arm(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  if (!controller_valid(controller) || controller->parent_users == 0u ||
+      !controller->parent_managed)
+    {
+      return -EINVAL;
+    }
+  return bcm2711_hdmi_l2_parent_enable(&controller->controller);
+}
+
+int raspi4b_hdmi_l2_controller_parent_disarm(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  if (!controller_valid(controller) || controller->parent_users == 0u ||
+      !controller->parent_managed)
+    {
+      return -EINVAL;
+    }
+  return bcm2711_hdmi_l2_parent_disable(&controller->controller);
+}
+
+int raspi4b_hdmi_l2_controller_parent_release(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  int ret;
+
+  if (!controller_valid(controller) || controller->parent_users == 0u ||
+      !controller->parent_managed)
+    {
+      return -EINVAL;
+    }
+  if (controller->parent_users > 1u)
+    {
+      bool remasked = false;
+
+      for (unsigned int port = 0u; port < BCM2711_HDMI_L2_PORTS; port++)
+        {
+          if (controller->controller.session[port] != NULL &&
+              controller->controller.session[port]->unmasked != 0u)
+            {
+              remasked = true;
+              break;
+            }
+        }
+      if (!controller->controller.parent_enabled && remasked)
+        {
+          ret = bcm2711_hdmi_l2_parent_enable(&controller->controller);
+          if (ret < 0)
+            {
+              controller->last_error = ret;
+              return ret;
+            }
+        }
+      controller->parent_users--;
+      return 0;
+    }
+  ret = bcm2711_hdmi_l2_parent_disable(&controller->controller);
+  if (ret == 0 && controller->controller.parent_attached)
+    {
+      ret = bcm2711_hdmi_l2_parent_detach(&controller->controller);
+      if (ret == 0)
+        {
+          controller->parent_managed = false;
+        }
+    }
+  if (ret < 0)
+    {
+      controller->last_error = ret;
+      return ret;
+    }
+  controller->parent_users = 0u;
+  controller->last_error = 0;
+  return 0;
 }
 
 int raspi4b_hdmi_l2_controller_parent_recover_close(
@@ -599,8 +733,12 @@ int raspi4b_hdmi_l2_controller_parent_recover_close(
   if (ret < 0)
     {
       controller->last_error = ret;
+      return ret;
     }
-  return ret;
+  controller->parent_users = 0u;
+  controller->parent_managed = false;
+  controller->last_error = 0;
+  return 0;
 }
 
 int raspi4b_hdmi_l2_close(struct raspi4b_hdmi_l2_s *session)
@@ -633,6 +771,10 @@ int raspi4b_hdmi_l2_controller_close(
   if (up_interrupt_context())
     {
       return -EPERM;
+    }
+  if (controller->parent_users != 0u || controller->parent_managed)
+    {
+      return -EBUSY;
     }
   ret = bcm2711_hdmi_l2_uninitialize(&controller->controller);
   if (ret < 0)

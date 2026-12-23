@@ -19,6 +19,7 @@ struct raspi4b_hdmi_hpd_s
   int last_error;
   bool ready;
   bool started;
+  bool parent_held;
   bool fault;
 };
 

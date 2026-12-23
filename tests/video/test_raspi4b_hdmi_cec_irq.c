@@ -11,6 +11,11 @@
 
 static bool g_interrupt;
 static int g_l2_start;
+static int g_parent_result;
+static unsigned int g_parent_acquire;
+static unsigned int g_parent_arm;
+static unsigned int g_parent_disarm;
+static unsigned int g_parent_release;
 static int g_l2_stop;
 static unsigned int g_client_start;
 static unsigned int g_client_stop;
@@ -55,6 +60,11 @@ static void reset(void)
   g_interrupt = false;
   g_l2_start = 0;
   g_l2_stop = 0;
+  g_parent_result = 0;
+  g_parent_acquire = 0u;
+  g_parent_arm = 0u;
+  g_parent_disarm = 0u;
+  g_parent_release = 0u;
   g_client_start = 0u;
   g_client_stop = 0u;
   g_dispatch = NULL;
@@ -65,6 +75,45 @@ static void reset(void)
   g_reads = 0u;
   g_writes = 0u;
 }
+
+int raspi4b_hdmi_l2_controller_parent_acquire(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller;
+  g_parent_acquire++;
+  return g_parent_result;
+}
+
+int raspi4b_hdmi_l2_controller_parent_disarm(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller;
+  g_parent_disarm++;
+  return g_parent_result;
+}
+
+int raspi4b_hdmi_l2_controller_parent_arm(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller;
+  g_parent_arm++;
+  return g_parent_result;
+}
+
+int raspi4b_hdmi_l2_controller_parent_release(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller;
+  g_parent_release++;
+  return g_parent_result;
+}
+int raspi4b_hdmi_l2_controller_parent_recover_close(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  (void)controller;
+  return 0;
+}
+
 
 int raspi4b_hdmi_l2_client_start(struct raspi4b_hdmi_l2_s *session,
                                  unsigned int client,
@@ -88,6 +137,8 @@ int raspi4b_hdmi_l2_client_stop(struct raspi4b_hdmi_l2_s *session,
   return g_l2_stop;
 }
 
+static struct raspi4b_hdmi_l2_controller_s l2_controller;
+
 static void make(struct raspi4b_hdmi_cec_irq_s *owner,
                  struct raspi4b_hdmi_s *hdmi,
                  struct raspi4b_hdmi_l2_s *l2)
@@ -97,6 +148,8 @@ static void make(struct raspi4b_hdmi_cec_irq_s *owner,
   memset(owner, 0, sizeof(*owner));
   memset(hdmi, 0, sizeof(*hdmi));
   memset(l2, 0, sizeof(*l2));
+  l2->controller = &l2_controller;
+  memset(&l2_controller, 0, sizeof(l2_controller));
   hdmi->cec.identity = &hdmi->cec;
   hdmi->cec.ready = true;
   hdmi->cec.ops = ops;
@@ -122,6 +175,7 @@ static void normal(void)
   assert(raspi4b_hdmi_cec_irq_initialize(&owner, &hdmi, &l2) == 0);
   assert(raspi4b_hdmi_cec_irq_start(&owner) == 0);
   assert(g_client_start == 1u && g_dispatch != NULL);
+  assert(g_parent_acquire == 1u && g_parent_disarm == 1u && g_parent_arm == 1u);
   g_l2_pending = UINT32_C(0x01);
   g_control = (UINT32_C(1) << 31) | (UINT32_C(1) << 20);
   assert(g_dispatch(g_dispatch_context, g_l2_pending) == 0);
@@ -137,7 +191,7 @@ static void normal(void)
   assert(raspi4b_hdmi_cec_irq_receive(&owner, message, &length) == 0);
   assert(length == 1u && message[0] == 0x88u);
   assert(raspi4b_hdmi_cec_irq_stop(&owner) == 0);
-  assert(g_client_stop == 1u);
+  assert(g_client_stop == 1u && g_parent_release == 1u);
   owner.irq.pending = 0u;
   assert(raspi4b_hdmi_cec_irq_close(&owner) == 0);
 
@@ -163,10 +217,23 @@ static void failures(void)
   make(&owner, &hdmi, &l2);
   assert(raspi4b_hdmi_cec_irq_initialize(&owner, &hdmi, &l2) == 0);
   g_l2_start = -EIO;
+  g_parent_result = 0;
   assert(raspi4b_hdmi_cec_irq_start(&owner) == -EIO && owner.fault);
+  assert(g_parent_acquire == 1u && g_parent_release == 1u);
   g_l2_start = 0;
   g_l2_stop = 0;
   assert(raspi4b_hdmi_cec_irq_recover_close(&owner) == 0 && !owner.fault);
+  assert(raspi4b_hdmi_cec_irq_close(&owner) == 0);
+
+  make(&owner, &hdmi, &l2);
+  assert(raspi4b_hdmi_cec_irq_initialize(&owner, &hdmi, &l2) == 0);
+  g_parent_result = -EIO;
+  assert(raspi4b_hdmi_cec_irq_start(&owner) == -EIO);
+  assert(owner.fault == owner.l2->controller->controller.fault);
+  assert(g_parent_acquire == 1u && !owner.parent_held);
+  g_parent_result = 0;
+  assert(raspi4b_hdmi_cec_irq_recover_close(&owner) == 0 && !owner.fault);
+  assert(g_parent_release == 0u);
   assert(raspi4b_hdmi_cec_irq_close(&owner) == 0);
 
   make(&owner, &hdmi, &l2);

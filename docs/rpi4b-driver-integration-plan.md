@@ -3944,3 +3944,15 @@ HDMI CEC协议阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_CEC_PR
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-protocol-20261223-arm64`。
 尚无GIC父级自动启用、CEC适配器、OS节点、物理总线电气、电源序列、显示器
 握手或源/接收端真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI L2共享GIC父中断租约阶段（2026-12-23）：`RASPI4B_HDMI_L2`控制器新增引用计数
+管理父中断租约，首个客户端取得租约时仅attach GIC128，客户端可先停用父中断修改
+专属子线后再arm；多个HPD/CEC客户端共享父中断，最后一个租约释放时才disable并
+detach。旧的显式父中断API在托管租约存在时返回忙，避免绕过引用计数。板级HPD和
+CEC IRQ所有者改为按租约执行acquire→disarm→client start→arm、disarm→client
+stop→release，操作或恢复失败时根据已持有状态回滚或转入控制器recover_close。
+完整video回归（新增L2租约2项、HPD托管父中断3项反向控制）、配置隔离、清洁
+`--hdmi-cec`和默认ARM64构建通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-lease-20261223-arm64`。
+尚无真实GIC128投递、物理HDMI总线/HPD电气事件、CEC互操作、适配器或OS节点验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
