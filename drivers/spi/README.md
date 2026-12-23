@@ -512,6 +512,13 @@ controller/pin/platform；打开句柄或注销失败不触碰board，底层已�
 recover_close也先注销，再调用board恢复关闭。初始化不发事务、不reset、
 不probe或扫描。
 
+`RASPI4B_SPI_CLI`默认关闭，注册`spi status|open|read|write|exchange|close`。
+它只打开已由启动路径发布的normal `/dev/spi0/3/4/5/6`，显式给出native
+CS0/1、MODE0..3和1 kHz..125 MHz；固定8位，每种数据命令在参数验证后只发
+一次1..32字节的`SPIIOC_TRANSFER`，最后一段必须取消片选。读只给接收缓冲，
+写只给发送缓冲，exchange两者都提供；失败保留`last_error`且不自动重试。
+它不扫描设备、不访问AUX SPI2、不reset控制器，启动时不打开节点。
+
 `raspi4b_spi_boot_initialize` 逐个尝试normal SPI0/3/4/5/6，明确不触碰
 独立AUX控制器SPI2；`-ENODEV`的FDT禁用节点跳过，其他错误逆序回滚此前
 节点，清理失败保留`mask`、`fault`与静态组合供恢复。shutdown逆序处理；
@@ -564,3 +571,5 @@ ARM64构建把节点编译进库一次，普通镜像因无boot/调用者而不�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-aux-spi-node-20261222-reverse`。
 尚无真实latch/timing授权、GPIO-CS外设、片选波形或真机收发验收，
 `hardware_verified=false`。
+
+SPI显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SPI_CLI`与`--spi-cli`专用构建。`spi status|open|read|write|exchange|close`复用已注册的normal `/dev/spi0/3/4/5/6`和`SPIIOC_TRANSFER`，显式选择原生CS0/1、MODE0..3与1 kHz..125 MHz；每种数据操作只发起一次1..32字节、8位、末尾取消片选的传输，所有参数在ioctl前验证，不扫描、不reset、不自动重试，不在启动时访问总线。完整SPI回归（新增shell单元及8项反向控制、normal/AUX核心与故障注入、字符层、节点与启动恢复、DTB资源及总线生命周期）、配置隔离、清洁`--spi-cli`869步和默认844步ARM64构建、启用镜像包含SPI命令与启动状态入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-spi-cli-20261224-arm64`。尚无真实排针接线/电平、外设命令与寄存器读写、片选/SCLK时序、模式/频率精度、热插拔或长期压力验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

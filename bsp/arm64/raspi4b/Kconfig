@@ -1811,6 +1811,18 @@ config RASPI4B_SPI_BOOT
 	  are skipped and partial failures roll back. No transfer, reset, probe or
 	  scan is performed and physical wiring is not claimed.
 
+config RASPI4B_SPI_CLI
+	bool "Register the explicit Raspberry Pi 4B normal SPI shell command"
+	depends on RASPI4B_SPI_BOOT
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'spi status|open|read|write|exchange|close'. open selects one
+	  already-registered normal /dev/spi0/3/4/5/6 node, native CS0/1,
+	  MODE0..3 and a 1 kHz..125 MHz frequency. Each data command issues one
+	  bounded 1..32 byte, 8-bit SPIIOC_TRANSFER after final validation and
+	  deselects at the end. No scan, reset, retry or boot access is performed.
+
 config RASPI4B_EMMC2_SELFTEST
 	bool "Run the Raspberry Pi 4B eMMC2 read-only probe"
 	default n

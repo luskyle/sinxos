@@ -96,6 +96,7 @@ usage() {
   printf 'Use --i2s-tone for a one-shot 48 kHz/16-bit I2S TX diagnostic that restores the controller.\n'
   printf 'Use --gpio-cli for a hardware image exposing explicit GPIO2..27 input/output and edge IRQ sessions.\n'
   printf 'Use --i2c-cli for a hardware image exposing explicit registered I2C bus read/write shell commands.\n'
+  printf 'Use --spi-cli for a hardware image exposing explicit registered normal SPI bus shell commands.\n'
   printf 'Use --led-cli for a hardware image exposing explicit ACT/PWR LED sessions without boot writes.\n'
   printf 'Use --otp-cli for a hardware image exposing explicit read-only OTP block probes.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
@@ -224,6 +225,7 @@ RPIVID_DEV=0
 I2C_BOOT=0
 I2C_CLI=0
 SPI_BOOT=0
+SPI_CLI=0
 I2S_BOOT=0
 CAMERA_BOOT=0
 I2S_TONE=0
@@ -289,6 +291,7 @@ while [[ $# -gt 0 ]]; do
     --i2c-boot) I2C_BOOT=1; shift ;;
     --i2c-cli) I2C_BOOT=1; I2C_CLI=1; shift ;;
     --spi-boot) SPI_BOOT=1; shift ;;
+    --spi-cli) SPI_BOOT=1; SPI_CLI=1; shift ;;
     --i2s-boot) I2S_BOOT=1; shift ;;
     --camera-boot) CAMERA_BOOT=1; shift ;;
     --i2s-tone) I2S_TONE=1; shift ;;
@@ -1460,7 +1463,11 @@ if [[ "${I2C_BOOT}" -eq 1 ]]; then
   fi
 fi
 if [[ "${SPI_BOOT}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-spi-boot"
+  if [[ "${SPI_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-spi-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-spi-boot"
+  fi
   CONFIG_LINES+=("CONFIG_SPI_DRIVER=y"
                  "CONFIG_SPI_EXCHANGE=y"
                  "CONFIG_BCM2711_SPI=y"
@@ -1480,6 +1487,9 @@ if [[ "${SPI_BOOT}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y")
+  if [[ "${SPI_CLI}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_SPI_CLI=y")
+  fi
 fi
 if [[ "${I2S_BOOT}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-i2s-boot"
