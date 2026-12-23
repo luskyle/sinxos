@@ -79,8 +79,16 @@ static bool g_fail_edid_read;
 static bool g_fail_edid_timing;
 static bool g_fail_vsync_enable;
 static uint32_t g_vsync_pending;
+static uint32_t g_vsync_consumed;
 static struct bcm2711_pixelvalve_events_s *g_vsync_events;
 static unsigned int g_vsync_quiet_port;
+static uint64_t g_vsync_services;
+static unsigned int g_hvs_prepare;
+static unsigned int g_hvs_commit;
+static unsigned int g_hvs_complete;
+static unsigned int g_hvs_abort;
+static uint32_t g_flip_dlist;
+static uint64_t g_service_at_commit;
 
 static void event(enum event_e value)
 {
@@ -275,6 +283,51 @@ int raspi4b_hvs_start(struct raspi4b_hvs_s *session,
   return 0;
 }
 
+int raspi4b_hvs_prepare_flip(
+  struct raspi4b_hvs_s *session,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword)
+{
+  (void)framebuffer;
+  g_hvs_prepare++;
+  session->controller.flip_pending = true;
+  session->controller.flip_to_dlist_dword = dlist_dword;
+  g_flip_dlist = dlist_dword;
+  return 0;
+}
+
+int raspi4b_hvs_commit_flip(struct raspi4b_hvs_s *session)
+{
+  g_hvs_commit++;
+  g_service_at_commit = g_vsync_services;
+  session->controller.flip_committed = true;
+  return 0;
+}
+
+int raspi4b_hvs_complete_flip(struct raspi4b_hvs_s *session)
+{
+  g_hvs_complete++;
+  if (session->controller.flip_committed == false)
+    {
+      return -EAGAIN;
+    }
+  session->controller.flip_pending = false;
+  session->controller.flip_committed = false;
+  session->controller.flip_sequence++;
+  return 0;
+}
+
+int raspi4b_hvs_abort_flip(struct raspi4b_hvs_s *session)
+{
+  g_hvs_abort++;
+  if (session->controller.flip_committed)
+    {
+      return -EBUSY;
+    }
+  session->controller.flip_pending = false;
+  return 0;
+}
+
 int raspi4b_hvs_stop(struct raspi4b_hvs_s *session)
 {
   event(EV_HVS_STOP);
@@ -432,6 +485,13 @@ uint32_t bcm2711_pixelvalve_events_take(
   return value;
 }
 
+uint64_t bcm2711_pixelvalve_events_service_count(
+  const struct bcm2711_pixelvalve_events_s *events)
+{
+  (void)events;
+  return g_vsync_services;
+}
+
 int raspi4b_pixelvalve_irq_initialize(
   struct raspi4b_pixelvalve_irq_s *owner)
 {
@@ -508,7 +568,14 @@ int raspi4b_pixelvalve_irq_recover_close(
 uint32_t raspi4b_pixelvalve_irq_take(
   struct raspi4b_pixelvalve_irq_s *owner, unsigned int port, uint32_t mask)
 {
-  uint32_t value = g_vsync_pending & mask;
+  uint32_t value;
+  if (g_vsync_events != NULL && g_vsync_events->pending != 0u)
+    {
+      g_vsync_consumed = g_vsync_pending;
+      g_vsync_pending = 0u;
+    }
+  value = g_vsync_consumed & mask;
+  g_vsync_consumed &= ~mask;
   g_vsync_pending &= ~mask;
   if (g_vsync_events != NULL)
     {
@@ -758,8 +825,13 @@ static void reset_model(void)
   g_pixel = 0u;
   g_fail_vsync_enable = false;
   g_vsync_pending = 0u;
+  g_vsync_consumed = 0u;
   g_vsync_events = NULL;
   g_vsync_quiet_port = 0u;
+  g_vsync_services = 0u;
+  g_hvs_prepare = g_hvs_commit = g_hvs_complete = g_hvs_abort = 0u;
+  g_flip_dlist = 0u;
+  g_service_at_commit = 0u;
 }
 
 static void initialize_ok(struct raspi4b_hdmi_pipeline_s *pipeline,
@@ -1034,6 +1106,7 @@ static void test_vsync_lifecycle(void)
   assert(raspi4b_hdmi_pipeline_arm_vsync(&pipeline, false) == 0);
   assert(pipeline.vsync_armed && g_vsync_events != NULL);
   g_vsync_pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  pipeline.vsync_events.pending = g_vsync_pending;
   assert(raspi4b_hdmi_pipeline_take_vsync(
     &pipeline, BCM2711_PIXELVALVE_EVENT_ALL) ==
     BCM2711_PIXELVALVE_EVENT_VFP_START);
@@ -1065,6 +1138,57 @@ static void test_vsync_lifecycle(void)
   assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
 }
 
+static void test_flip_lifecycle(void)
+{
+  struct raspi4b_hdmi_pipeline_s pipeline;
+  struct bcm2711_hdmi_timing_s timing = make_timing();
+  struct bcm2711_hvs_framebuffer_s first = make_framebuffer();
+  struct bcm2711_hvs_framebuffer_s second = first;
+
+  second.dma_address = UINT32_C(0x200000);
+  reset_model();
+  initialize_ok(&pipeline, 0u);
+  assert(raspi4b_hdmi_pipeline_start(&pipeline, &first, &timing,
+                                     UINT32_C(25000000)) == 0);
+  assert(raspi4b_hdmi_pipeline_prepare_flip(&pipeline, &second, 64u) ==
+         -EBUSY);
+  assert(raspi4b_hdmi_pipeline_arm_vsync(&pipeline, false) == 0);
+  assert(raspi4b_hdmi_pipeline_prepare_flip(&pipeline, &second, 64u) == 0 &&
+         g_hvs_prepare == 1u && g_flip_dlist == 64u);
+  assert(raspi4b_hdmi_pipeline_poll_flip(&pipeline) == -EBUSY);
+  pipeline.vsync_events.pending |= BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_hdmi_pipeline_commit_flip(&pipeline) == 0 &&
+         g_hvs_commit == 1u && g_service_at_commit == g_vsync_services);
+  assert(pipeline.vsync_events.pending == 0u);
+
+  /* A new service count without VFP_START is not a completion signal. */
+  pipeline.vsync_events.pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_hdmi_pipeline_poll_flip(&pipeline) == -EAGAIN);
+  assert(g_hvs_complete == 0u &&
+         pipeline.vsync_events.pending ==
+           BCM2711_PIXELVALVE_EVENT_VFP_START);
+  g_vsync_services++;
+  assert(raspi4b_hdmi_pipeline_poll_flip(&pipeline) == 0);
+  assert(g_hvs_complete == 1u && !pipeline.hvs.controller.flip_pending &&
+         pipeline.hvs.controller.flip_sequence == 1u);
+
+  /* A post-commit service with no event remains waiting. */
+  assert(raspi4b_hdmi_pipeline_prepare_flip(&pipeline, &first, 32u) == 0);
+  assert(raspi4b_hdmi_pipeline_commit_flip(&pipeline) == 0);
+  g_vsync_services++;
+  assert(raspi4b_hdmi_pipeline_poll_flip(&pipeline) == -EAGAIN);
+  assert(g_hvs_complete == 1u);
+  pipeline.vsync_events.pending = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_hdmi_pipeline_poll_flip(&pipeline) == 0);
+  assert(g_hvs_complete == 2u);
+
+  assert(raspi4b_hdmi_pipeline_prepare_flip(&pipeline, &first, 32u) == 0);
+  assert(raspi4b_hdmi_pipeline_abort_flip(&pipeline) == 0 &&
+         g_hvs_abort == 1u);
+  assert(raspi4b_hdmi_pipeline_stop(&pipeline) == 0);
+  assert(raspi4b_hdmi_pipeline_close(&pipeline) == 0);
+}
+
 int main(void)
 {
   test_initialize();
@@ -1076,6 +1200,7 @@ int main(void)
   test_edid_surface_start();
   test_interrupt_and_close();
   test_vsync_lifecycle();
+  test_flip_lifecycle();
   puts("Pi 4B HVS/PV/HDMI pipeline tests passed.");
   return 0;
 }

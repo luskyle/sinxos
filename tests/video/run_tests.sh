@@ -1778,6 +1778,40 @@ hvs_mutations = {
         '      case BCM2711_HVS_OUTPUT_0:\n'
         '        return true;',
     ),
+    'overlap-active-flip-dlist': (
+        '      (dlist_dword < hvs->active_dlist_dword +\n'
+        '                       BCM2711_HVS_PLANE_DLIST_DWORDS &&\n'
+        '       hvs->active_dlist_dword <\n'
+        '         dlist_dword + BCM2711_HVS_PLANE_DLIST_DWORDS)',
+        '      (false)',
+    ),
+    'allow-flip-geometry-change': (
+        '  if (framebuffer->width != hvs->framebuffer.width ||\n'
+        '      framebuffer->height != hvs->framebuffer.height ||\n'
+        '      framebuffer->stride != hvs->framebuffer.stride ||\n'
+        '      framebuffer->format != hvs->framebuffer.format)',
+        '  if (false)',
+    ),
+    'allow-abort-after-flip-commit': (
+        '  if (hvs->flip_committed)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+    ),
+    'complete-flip-without-displact-confirm': (
+        '  if (active != hvs->flip_to_dlist_dword)\n'
+        '    {\n'
+        '      return -EAGAIN;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EAGAIN;\n'
+        '    }',
+    ),
 }
 for name, (old, new) in hvs_mutations.items():
     if hvs_source.count(old) != 1:
@@ -2310,6 +2344,36 @@ hdmi_pipeline_mutations = {
         '  if (false)\n'
         '    {\n'
         '      ret = raspi4b_hdmi_pipeline_disarm_vsync(pipeline);',
+    ),
+    'poll-hdmi-flip-without-flip-state': (
+        '  if (!pipeline_flip_ready(pipeline) ||\n'
+        '      !pipeline->hvs.controller.flip_pending ||\n'
+        '      !pipeline->hvs.controller.flip_committed)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+    ),
+    'poll-hdmi-flip-without-new-vsync-service': (
+        '  if (services == pipeline->flip_vsync_service)\n'
+        '    {\n'
+        '      return -EAGAIN;\n'
+        '    }\n'
+        '  events = raspi4b_hdmi_pipeline_take_vsync(\n'
+        '    pipeline, BCM2711_PIXELVALVE_EVENT_VFP_START);',
+        '  if (services == pipeline->flip_vsync_service && false)\n'
+        '    {\n'
+        '      return -EAGAIN;\n'
+        '    }\n'
+        '  events = raspi4b_hdmi_pipeline_take_vsync(\n'
+        '    pipeline, BCM2711_PIXELVALVE_EVENT_VFP_START);',
+    ),
+    'skip-hdmi-flip-displact-readback': (
+        '  ret = raspi4b_hvs_complete_flip(&pipeline->hvs);',
+        '  ret = 0;',
     ),
 }
 for name, (old, new) in hdmi_pipeline_mutations.items():

@@ -31,6 +31,7 @@ struct raspi4b_hdmi_pipeline_s
   struct bcm2711_pixelvalve_events_s vsync_events;
   struct raspi4b_pixelvalve_irq_s vsync_irq;
   int last_error;
+  uint64_t flip_vsync_service;
   bool ready;
   bool fault;
   bool hvs_started;
@@ -81,6 +82,21 @@ int raspi4b_hdmi_pipeline_disarm_vsync(
   struct raspi4b_hdmi_pipeline_s *pipeline);
 uint32_t raspi4b_hdmi_pipeline_take_vsync(
   struct raspi4b_hdmi_pipeline_s *pipeline, uint32_t mask);
+
+/* Stage and commit a same-format framebuffer into a non-overlapping DList
+ * slot. A new VFP_START service after commit is required before DISPLACT
+ * confirmation. While a committed flip is pending, callers must retain
+ * both framebuffers and the display lists. */
+int raspi4b_hdmi_pipeline_prepare_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword);
+int raspi4b_hdmi_pipeline_commit_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline);
+int raspi4b_hdmi_pipeline_poll_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline);
+int raspi4b_hdmi_pipeline_abort_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline);
 
 /* Stop scheduler, PV, PHY, timing, HVS and finally restore HDMI clocks. */
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline);

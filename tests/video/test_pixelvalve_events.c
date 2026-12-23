@@ -255,9 +255,15 @@ static void test_interrupt_and_pending(void)
   assert(bcm2711_pixelvalve_events_arm(&events) == -EPERM);
   g_interrupt = false;
   assert(bcm2711_pixelvalve_events_arm(&events) == 0);
+  assert(bcm2711_pixelvalve_events_service_count(&events) == 0u);
+  g_regs[INTSTAT / 4u] = BCM2711_PIXELVALVE_EVENT_VID_IDLE;
+  assert(bcm2711_pixelvalve_events_service(&events, &serviced) == 0 &&
+         serviced == 0u &&
+         bcm2711_pixelvalve_events_service_count(&events) == 0u);
   g_regs[INTSTAT / 4u] = BCM2711_PIXELVALVE_EVENT_VFP_START;
   assert(bcm2711_pixelvalve_events_service(&events, &serviced) == 0 &&
-         serviced == BCM2711_PIXELVALVE_EVENT_VFP_START);
+         serviced == BCM2711_PIXELVALVE_EVENT_VFP_START &&
+         bcm2711_pixelvalve_events_service_count(&events) == 1u);
   assert(bcm2711_pixelvalve_events_uninitialize(&events) == -EBUSY);
   g_interrupt = true;
   assert(bcm2711_pixelvalve_events_disarm(&events) == -EPERM);

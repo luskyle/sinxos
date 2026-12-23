@@ -394,6 +394,18 @@ POS0、CTL2、POS2、context、像素指针、指针context、pitch和END。ARGB
 最后一次持久写入。每次持久写入均barrier并精确回读，复位命令只作为自清除
 命令执行；任一步失败在首次写入前已置active并锁存FAULT。
 
+页翻转采用显式的prepare/commit/complete/abort生命周期。pipeline在关中断区间
+内提交`DISPLIST`、丢弃旧pending并记录事件服务计数，只有随后真正清除并记录
+新的`VFP_START`才读取`DISPLACT`确认；共享IRQ142上没有本端口事件的服务不增加
+计数。prepare只把完整9字
+DList写到与活动槽位非重叠的调用者保留槽位，并要求framebuffer尺寸、格式、
+stride与当前扫描相同；它不改变`DISPLIST`、`DISPLACT`或当前framebuffer。
+commit验证`DISPLIST`仍指向旧列表后只写一次目标槽位；写入开始后的错误保留
+pending/committed，使abort不能提前放回旧扫描内存。complete只在读取
+`DISPLACT`等于目标槽位时原子提交新framebuffer与槽位并增加翻转序号；
+不匹配返回`-EAGAIN`且保留pending状态。commit前可abort；commit后只能由
+complete或安全recover_close解除所有权。
+
 健康stop先发通道复位并禁用，确认模式为disabled且FIFO为空，再恢复通道
 背景/DList、全局mux、三份COB、原通道控制和原全局控制。recover_close只执行
 禁用→确认清空→按快照还原的正向清理，不重新启用或重放扫描。该核心没有
@@ -402,7 +414,8 @@ POS0、CTL2、POS2、context、像素指针、指针context、pitch和END。ARGB
 
 `tests/video/test_hvs.c`覆盖两种格式的逐字DList和寄存器结果、禁用通道预检、
 reset/背景/DList/enable-last顺序、健康还原、预检读失败、编程写失败、回读
-腐蚀、停止写失败和恢复重试；10份源码反向控制全部被拒绝。完整video回归、
+腐蚀、停止写失败、恢复重试，以及两帧页翻转、槽位重叠/几何变更拒绝、提交
+失败、确认前读取失败和提交后禁止abort；18份源码反向控制全部被拒绝。完整video回归、
 `--hvs` Clean ARM64构建845步、强制6 API ELF零未解析和默认/普通镜像隔离
 均已验证。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hvs-core-20261223-arm64`；

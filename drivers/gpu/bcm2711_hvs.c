@@ -27,6 +27,7 @@
 #define HVS5_DSP3_MUX_SHIFT                 18u
 
 #define HVS5_DISPLIST0                      0x00000020u
+#define HVS5_DISPLACT0                      0x00000030u
 #define HVS5_DISPCTRL0                      0x00000040u
 #define HVS5_DISPBKGND0                     0x00000044u
 #define HVS5_DISPSTAT0                      0x00000048u
@@ -103,6 +104,13 @@ static bool hvs_linked(const struct bcm2711_hvs_s *hvs)
          hvs->ops.read32 != NULL && hvs->ops.write32 != NULL &&
          hvs->ops.barrier != NULL && hvs->config.channel <
          BCM2711_HVS_CHANNEL_COUNT;
+}
+
+static bool hvs_dlist_slot_valid(uint32_t dlist_dword)
+{
+  return dlist_dword >= BCM2711_HVS_BOOTLOADER_DLIST_END &&
+         dlist_dword <=
+           BCM2711_HVS_DLIST_DWORDS - BCM2711_HVS_PLANE_DLIST_DWORDS;
 }
 
 static bool hvs_config_valid(const struct bcm2711_hvs_config_s *config)
@@ -549,9 +557,7 @@ int bcm2711_hvs_initialize(
       base == 0u || (base & 3u) != 0u ||
       base > UINTPTR_MAX - (HVS5_DLIST_START + HVS5_DLIST_BYTES - 1u) ||
       !hvs_config_valid(config) ||
-      config->dlist_dword < BCM2711_HVS_BOOTLOADER_DLIST_END ||
-      config->dlist_dword >
-        BCM2711_HVS_DLIST_DWORDS - BCM2711_HVS_PLANE_DLIST_DWORDS)
+      !hvs_dlist_slot_valid(config->dlist_dword))
     {
       return -EINVAL;
     }
@@ -603,6 +609,9 @@ int bcm2711_hvs_start(struct bcm2711_hvs_s *hvs,
 
   hvs_install_snapshot(hvs, &snapshot);
   hvs->framebuffer = *framebuffer;
+  hvs->active_dlist_dword = hvs->config.dlist_dword;
+  hvs->flip_pending = false;
+  hvs->flip_committed = false;
   hvs->active = true;
   hvs_build_plane(words, framebuffer);
   global_control = (snapshot.global_control &
@@ -622,6 +631,183 @@ int bcm2711_hvs_start(struct bcm2711_hvs_s *hvs,
     {
       return hvs_fault(hvs, ret);
     }
+  hvs->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hvs_prepare_flip(
+  struct bcm2711_hvs_s *hvs,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword)
+{
+  uint32_t words[BCM2711_HVS_PLANE_DLIST_DWORDS];
+  uint32_t current;
+  uint32_t index;
+  int ret;
+
+  if (!hvs_linked(hvs))
+    {
+      return -ENODEV;
+    }
+  if (hvs->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!hvs->active || hvs->flip_pending)
+    {
+      return -EBUSY;
+    }
+  if (!hvs_dlist_slot_valid(dlist_dword) ||
+      (dlist_dword < hvs->active_dlist_dword +
+                       BCM2711_HVS_PLANE_DLIST_DWORDS &&
+       hvs->active_dlist_dword <
+         dlist_dword + BCM2711_HVS_PLANE_DLIST_DWORDS))
+    {
+      return -EINVAL;
+    }
+  ret = bcm2711_hvs_validate_framebuffer(&hvs->config, framebuffer);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (framebuffer->width != hvs->framebuffer.width ||
+      framebuffer->height != hvs->framebuffer.height ||
+      framebuffer->stride != hvs->framebuffer.stride ||
+      framebuffer->format != hvs->framebuffer.format)
+    {
+      return -EINVAL;
+    }
+
+  ret = hvs_read(
+    hvs, hvs_channel_registers(HVS5_DISPLIST0, hvs->config.channel),
+    &current);
+  if (ret < 0)
+    {
+      return hvs_fault(hvs, ret);
+    }
+  if (current != hvs->active_dlist_dword)
+    {
+      return hvs_fault(hvs, -EUCLEAN);
+    }
+
+  hvs_build_plane(words, framebuffer);
+  for (index = 0; ret == 0 &&
+       index < BCM2711_HVS_PLANE_DLIST_DWORDS; index++)
+    {
+      ret = hvs_write_verify(
+        hvs, HVS5_DLIST_START + (dlist_dword + index) * 4u,
+        words[index]);
+    }
+  if (ret < 0)
+    {
+      return ret;
+    }
+  hvs->flip_framebuffer = *framebuffer;
+  hvs->flip_from_dlist_dword = hvs->active_dlist_dword;
+  hvs->flip_to_dlist_dword = dlist_dword;
+  hvs->flip_pending = true;
+  hvs->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hvs_commit_flip(struct bcm2711_hvs_s *hvs)
+{
+  uint32_t offset;
+  uint32_t expected;
+  int ret;
+
+  if (!hvs_linked(hvs))
+    {
+      return -ENODEV;
+    }
+  if (hvs->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!hvs->active || !hvs->flip_pending || hvs->flip_committed)
+    {
+      return hvs->active && hvs->flip_pending ? -EBUSY : -EINVAL;
+    }
+
+  offset = hvs_channel_registers(HVS5_DISPLIST0, hvs->config.channel);
+  ret = hvs_read(hvs, offset, &expected);
+  if (ret < 0)
+    {
+      return hvs_fault(hvs, ret);
+    }
+  if (expected != hvs->flip_from_dlist_dword)
+    {
+      return hvs_fault(hvs, -EUCLEAN);
+    }
+
+  /* Once the write starts its bus effect is uncertain on error. Keep the
+   * flip committed so abort cannot authorise reclaiming the old buffer. */
+  hvs->flip_committed = true;
+  ret = hvs_write_verify(hvs, offset, hvs->flip_to_dlist_dword);
+  if (ret < 0)
+    {
+      return hvs_fault(hvs, ret);
+    }
+  hvs->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hvs_complete_flip(struct bcm2711_hvs_s *hvs)
+{
+  uint32_t active;
+  int ret;
+
+  if (!hvs_linked(hvs))
+    {
+      return -ENODEV;
+    }
+  if (hvs->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!hvs->active || !hvs->flip_pending || !hvs->flip_committed)
+    {
+      return -EINVAL;
+    }
+  ret = hvs_read(
+    hvs, hvs_channel_registers(HVS5_DISPLACT0, hvs->config.channel),
+    &active);
+  if (ret < 0)
+    {
+      return hvs_fault(hvs, ret);
+    }
+  if (active != hvs->flip_to_dlist_dword)
+    {
+      return -EAGAIN;
+    }
+  hvs->framebuffer = hvs->flip_framebuffer;
+  hvs->active_dlist_dword = hvs->flip_to_dlist_dword;
+  hvs->flip_sequence++;
+  hvs->flip_pending = false;
+  hvs->flip_committed = false;
+  hvs->last_error = 0;
+  return 0;
+}
+
+int bcm2711_hvs_abort_flip(struct bcm2711_hvs_s *hvs)
+{
+  if (!hvs_linked(hvs))
+    {
+      return -ENODEV;
+    }
+  if (hvs->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!hvs->flip_pending)
+    {
+      return -EINVAL;
+    }
+  if (hvs->flip_committed)
+    {
+      return -EBUSY;
+    }
+  hvs->flip_pending = false;
   hvs->last_error = 0;
   return 0;
 }
@@ -649,6 +835,8 @@ int bcm2711_hvs_stop(struct bcm2711_hvs_s *hvs)
       return hvs_fault(hvs, ret);
     }
   hvs->active = false;
+  hvs->flip_pending = false;
+  hvs->flip_committed = false;
   hvs->last_error = 0;
   return 0;
 }
@@ -676,6 +864,8 @@ int bcm2711_hvs_recover_close(struct bcm2711_hvs_s *hvs)
       return hvs_fault(hvs, ret);
     }
   hvs->active = false;
+  hvs->flip_pending = false;
+  hvs->flip_committed = false;
   hvs->fault = false;
   hvs->last_error = 0;
   return 0;
@@ -709,14 +899,18 @@ int bcm2711_hvs_get_status(const struct bcm2711_hvs_s *hvs,
   memset(status, 0, sizeof(*status));
   status->channel = hvs->config.channel;
   status->dlist_dword = hvs->config.dlist_dword;
+  status->active_dlist_dword = hvs->active_dlist_dword;
   status->dma_address = hvs->framebuffer.dma_address;
   status->width = hvs->framebuffer.width;
   status->height = hvs->framebuffer.height;
   status->stride = hvs->framebuffer.stride;
   status->format = hvs->framebuffer.format;
+  status->flip_sequence = hvs->flip_sequence;
   status->last_error = hvs->last_error;
   status->ready = hvs->ready;
   status->active = hvs->active;
   status->fault = hvs->fault;
+  status->flip_pending = hvs->flip_pending;
+  status->flip_committed = hvs->flip_committed;
   return 0;
 }

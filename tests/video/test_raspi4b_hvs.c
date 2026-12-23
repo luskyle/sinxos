@@ -126,6 +126,7 @@ int raspi4b_clock_firmware_provider(struct firmware_clock_s *provider)
   return 0;
 }
 
+
 int firmware_clock_state_session_initialize(
   struct firmware_clock_state_session_s *session,
   const struct firmware_clock_s *clock, unsigned int clock_id)
@@ -324,6 +325,9 @@ static void test_bind_initialize_and_window(void)
   assert(ops.read32(ops.context, BASE + 4u, 0x00u, &value) == -EINVAL);
   assert(ops.read32(ops.context, BASE, 0x02u, &value) == -EINVAL);
   assert(ops.read32(ops.context, BASE, 0x8000u, &value) == -EINVAL);
+  assert(ops.read32(ops.context, BASE, 0x30u, &value) == 0);
+  assert(ops.read32(ops.context, BASE, 0x34u, &value) == 0);
+  assert(ops.read32(ops.context, BASE, 0x38u, &value) == 0);
   assert(ops.read32(ops.context, BASE, 0x4000u, &value) == 0);
   assert(ops.write32(ops.context, BASE, 0x0300u, 0u) == -EINVAL);
   assert(ops.write32(ops.context, BASE, 0x6cu, 0u) == 0);
@@ -414,6 +418,42 @@ static void test_clock_failures(void)
   assert(g_clock_recover == 1u && !session.clock_acquired);
 }
 
+static void test_flip_lifecycle(void)
+{
+  struct bcm2711_hvs_framebuffer_s first = make_framebuffer();
+  struct bcm2711_hvs_framebuffer_s second = first;
+  struct raspi4b_hvs_s session;
+
+  second.dma_address = UINT32_C(0x200000);
+  reset_model();
+  bind_ok(&session);
+  assert(raspi4b_hvs_prepare_flip(&session, &first, 64u) == -EBUSY);
+  assert(raspi4b_hvs_commit_flip(&session) == -EBUSY);
+  assert(raspi4b_hvs_complete_flip(&session) == -EBUSY);
+  assert(raspi4b_hvs_abort_flip(&session) == -EBUSY);
+  assert(raspi4b_hvs_start(&session, &first) == 0);
+  assert(raspi4b_hvs_prepare_flip(&session, &second, 64u) == 0);
+  assert(session.controller.flip_to_dlist_dword == 64u);
+  assert(raspi4b_hvs_commit_flip(&session) == 0);
+  g_regs[0x30u / 4u] = 64u;
+  assert(session.controller.flip_committed);
+  assert(raspi4b_hvs_abort_flip(&session) == -EBUSY &&
+         session.controller.flip_pending);
+  assert(raspi4b_hvs_complete_flip(&session) == 0 &&
+         session.controller.flip_sequence == 1u);
+  assert(raspi4b_hvs_prepare_flip(&session, &first, 32u) == 0);
+  assert(raspi4b_hvs_abort_flip(&session) == 0);
+
+  g_interrupt = true;
+  assert(raspi4b_hvs_prepare_flip(&session, &first, 32u) == -EPERM);
+  assert(raspi4b_hvs_commit_flip(&session) == -EPERM);
+  assert(raspi4b_hvs_complete_flip(&session) == -EPERM);
+  assert(raspi4b_hvs_abort_flip(&session) == -EPERM);
+  g_interrupt = false;
+  assert(raspi4b_hvs_stop(&session) == 0);
+  assert(raspi4b_hvs_close(&session) == 0);
+}
+
 static void test_hvs_and_stop_recovery(void)
 {
   struct bcm2711_hvs_framebuffer_s framebuffer = make_framebuffer();
@@ -477,6 +517,7 @@ int main(void)
   test_bind_initialize_and_window();
   test_start_stop_and_invalid_input();
   test_clock_failures();
+  test_flip_lifecycle();
   test_hvs_and_stop_recovery();
   test_interrupt_rejection();
   puts("Pi 4B HVS clock/MMIO session tests passed.");

@@ -45,6 +45,9 @@ static bool hvs_native_offset(uint32_t offset)
       case 0x20u:
       case 0x24u:
       case 0x28u:
+      case 0x30u:
+      case 0x34u:
+      case 0x38u:
       case 0x40u:
       case 0x44u:
       case 0x48u:
@@ -253,6 +256,110 @@ int raspi4b_hvs_start(struct raspi4b_hvs_s *session,
     }
   session->last_error = 0;
   return 0;
+}
+
+static int hvs_flip_session_ready(struct raspi4b_hvs_s *session)
+{
+  if (!hvs_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->controller.active || !session->clock_acquired)
+    {
+      return -EBUSY;
+    }
+  return 0;
+}
+
+int raspi4b_hvs_prepare_flip(
+  struct raspi4b_hvs_s *session,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword)
+{
+  int ret = hvs_flip_session_ready(session);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_hvs_prepare_flip(&session->controller, framebuffer,
+                                 dlist_dword);
+  if (ret < 0)
+    {
+      if (session->controller.fault)
+        {
+          return hvs_fault(session, session->controller.last_error);
+        }
+      return ret;
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hvs_commit_flip(struct raspi4b_hvs_s *session)
+{
+  int ret = hvs_flip_session_ready(session);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_hvs_commit_flip(&session->controller);
+  if (ret < 0)
+    {
+      if (session->controller.fault)
+        {
+          return hvs_fault(session, session->controller.last_error);
+        }
+      return ret;
+    }
+  session->last_error = 0;
+  return 0;
+}
+
+int raspi4b_hvs_complete_flip(struct raspi4b_hvs_s *session)
+{
+  int ret = hvs_flip_session_ready(session);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_hvs_complete_flip(&session->controller);
+  if (ret < 0 && ret != -EAGAIN)
+    {
+      return session->controller.fault ?
+             hvs_fault(session, session->controller.last_error) : ret;
+    }
+  if (ret == 0)
+    {
+      session->last_error = 0;
+    }
+  return ret;
+}
+
+int raspi4b_hvs_abort_flip(struct raspi4b_hvs_s *session)
+{
+  int ret = hvs_flip_session_ready(session);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = bcm2711_hvs_abort_flip(&session->controller);
+  if (ret == 0)
+    {
+      session->last_error = 0;
+    }
+  return ret;
 }
 
 int raspi4b_hvs_stop(struct raspi4b_hvs_s *session)

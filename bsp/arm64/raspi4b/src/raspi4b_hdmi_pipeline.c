@@ -27,6 +27,18 @@ static int pipeline_fault(struct raspi4b_hdmi_pipeline_s *pipeline,
   return error;
 }
 
+static bool pipeline_component_fault(
+  const struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  return pipeline->hdmi.fault || pipeline->hdmi.controller.fault ||
+         pipeline->hdmi.timing.fault || pipeline->hdmi.phy.fault ||
+         pipeline->hdmi.scheduler.fault || pipeline->hdmi.audio.fault ||
+         pipeline->clocks.fault ||
+         pipeline->hvs.fault || pipeline->hvs.controller.fault ||
+         pipeline->pixelvalve.controller.fault ||
+         pipeline->vsync_irq.router.fault;
+}
+
 int raspi4b_hdmi_pipeline_arm_vsync(
   struct raspi4b_hdmi_pipeline_s *pipeline, bool confirm_shared_quiet)
 {
@@ -169,15 +181,169 @@ uint32_t raspi4b_hdmi_pipeline_take_vsync(
   return value;
 }
 
-static bool pipeline_component_fault(
+static bool pipeline_flip_ready(
   const struct raspi4b_hdmi_pipeline_s *pipeline)
 {
-  return pipeline->hdmi.fault || pipeline->hdmi.controller.fault ||
-         pipeline->hdmi.timing.fault || pipeline->hdmi.phy.fault ||
-         pipeline->hdmi.scheduler.fault || pipeline->hdmi.audio.fault ||
-         pipeline->clocks.fault ||
-         pipeline->hvs.fault || pipeline->hvs.controller.fault ||
-         pipeline->pixelvalve.controller.fault;
+  return pipeline->vsync_armed && pipeline->vsync_events.identity != NULL &&
+         pipeline->vsync_events.armed &&
+         !pipeline->vsync_events.fault &&
+         !pipeline->vsync_irq.router.fault;
+}
+
+static int pipeline_flip_error(
+  struct raspi4b_hdmi_pipeline_s *pipeline, int error)
+{
+  if (error == 0)
+    {
+      pipeline->last_error = 0;
+      return 0;
+    }
+  if (error == -EAGAIN)
+    {
+      return error;
+    }
+  return pipeline->fault || pipeline_component_fault(pipeline) ?
+         pipeline_fault(pipeline, error) : error;
+}
+
+int raspi4b_hdmi_pipeline_prepare_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword)
+{
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline_component_fault(pipeline))
+    {
+      return -EUCLEAN;
+    }
+  if (!pipeline->hvs_started || !pipeline->pixelvalve_started ||
+      !pipeline->scheduler_started || !pipeline_flip_ready(pipeline))
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_hvs_prepare_flip(&pipeline->hvs, framebuffer,
+                                 dlist_dword);
+  return pipeline_flip_error(pipeline, ret);
+}
+
+int raspi4b_hdmi_pipeline_commit_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  irqstate_t flags;
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline_component_fault(pipeline))
+    {
+      return -EUCLEAN;
+    }
+  if (!pipeline_flip_ready(pipeline) || !pipeline->hvs.controller.flip_pending ||
+      pipeline->hvs.controller.flip_committed)
+    {
+      return -EBUSY;
+    }
+
+  /* Commit and establish the post-commit event baseline as one IRQ-disabled
+   * step. Any event already pending is from an older frame and is discarded. */
+  flags = enter_critical_section();
+  ret = raspi4b_hvs_commit_flip(&pipeline->hvs);
+  if (ret == 0)
+    {
+      (void)bcm2711_pixelvalve_events_take(
+        &pipeline->vsync_events, BCM2711_PIXELVALVE_EVENT_VFP_START);
+      pipeline->flip_vsync_service =
+        bcm2711_pixelvalve_events_service_count(&pipeline->vsync_events);
+      if (pipeline->vsync_irq.router.fault)
+        {
+          ret = pipeline->vsync_irq.router.last_error;
+        }
+    }
+  leave_critical_section(flags);
+  return pipeline_flip_error(pipeline, ret);
+}
+
+int raspi4b_hdmi_pipeline_poll_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  uint64_t services;
+  uint32_t events;
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline_component_fault(pipeline))
+    {
+      return -EUCLEAN;
+    }
+  if (!pipeline_flip_ready(pipeline) ||
+      !pipeline->hvs.controller.flip_pending ||
+      !pipeline->hvs.controller.flip_committed)
+    {
+      return -EBUSY;
+    }
+
+  services = bcm2711_pixelvalve_events_service_count(
+    &pipeline->vsync_events);
+  if (services == pipeline->flip_vsync_service)
+    {
+      return -EAGAIN;
+    }
+  events = raspi4b_hdmi_pipeline_take_vsync(
+    pipeline, BCM2711_PIXELVALVE_EVENT_VFP_START);
+  if (pipeline->fault)
+    {
+      return pipeline->last_error;
+    }
+  if (events == 0u)
+    {
+      return -EAGAIN;
+    }
+
+  ret = raspi4b_hvs_complete_flip(&pipeline->hvs);
+  return pipeline_flip_error(pipeline, ret);
+}
+
+int raspi4b_hdmi_pipeline_abort_flip(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  int ret;
+
+  if (!pipeline_valid(pipeline))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (pipeline->fault || pipeline_component_fault(pipeline))
+    {
+      return -EUCLEAN;
+    }
+  ret = raspi4b_hvs_abort_flip(&pipeline->hvs);
+  return pipeline_flip_error(pipeline, ret);
 }
 
 int raspi4b_hdmi_pipeline_initialize(

@@ -69,3 +69,5 @@ uint32_t bcm2711_pixelvalve_events_take(
   struct bcm2711_pixelvalve_events_s *events, uint32_t mask);
 uint32_t bcm2711_pixelvalve_events_peek(
   const struct bcm2711_pixelvalve_events_s *events, uint32_t mask);
+uint64_t bcm2711_pixelvalve_events_service_count(
+  const struct bcm2711_pixelvalve_events_s *events);

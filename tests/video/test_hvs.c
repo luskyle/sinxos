@@ -25,6 +25,7 @@
 #define DISPSTAT1                      0x0058u
 #define DISPCTRL2                      0x0060u
 #define DISPSTAT2                      0x0068u
+#define DISPLACT0                      0x0030u
 #define DLIST_START                    0x4000u
 
 #define CONTROL_ENABLE                 (UINT32_C(1) << 31)
@@ -473,6 +474,104 @@ static void test_fault_recovery(
   assert(bcm2711_hvs_uninitialize(hvs) == 0);
 }
 
+static void test_page_flip(
+  struct bcm2711_hvs_s *hvs, const struct bcm2711_hvs_ops_s *ops)
+{
+  struct bcm2711_hvs_config_s config = make_config();
+  struct bcm2711_hvs_framebuffer_s first =
+    make_framebuffer(BCM2711_HVS_FORMAT_XRGB8888);
+  struct bcm2711_hvs_framebuffer_s second = first;
+  struct bcm2711_hvs_framebuffer_s bad = first;
+  struct bcm2711_hvs_status_s status;
+  const uint32_t first_slot = 32u;
+  const uint32_t second_slot = 64u;
+  unsigned int writes;
+
+  second.dma_address = UINT32_C(0x200000);
+  config.dlist_dword = first_slot;
+  reset_model();
+  g_regs[DISPLACT0 / 4u] = first_slot;
+  assert(bcm2711_hvs_initialize(hvs, ops, BASE, &config) == 0);
+  assert(bcm2711_hvs_prepare_flip(hvs, &second, second_slot) == -EBUSY);
+  assert(bcm2711_hvs_start(hvs, &first) == 0);
+  assert(hvs->active_dlist_dword == first_slot &&
+         g_regs[DISPLACT0 / 4u] == first_slot);
+
+  bad = second;
+  bad.dma_address = 1u;
+  assert(bcm2711_hvs_prepare_flip(hvs, &bad, second_slot) == -EINVAL);
+  bad = second;
+  bad.width /= 2u;
+  bad.stride = bad.width * 4u;
+  assert(bcm2711_hvs_prepare_flip(hvs, &bad, second_slot) == -EINVAL);
+  assert(bcm2711_hvs_prepare_flip(hvs, &second, first_slot) == -EINVAL);
+  assert(bcm2711_hvs_prepare_flip(hvs, &second, first_slot + 1u) ==
+         -EINVAL);
+  writes = g_writes;
+  assert(bcm2711_hvs_prepare_flip(hvs, &second, second_slot) == 0);
+  assert(hvs->flip_pending && !hvs->flip_committed);
+  assert(g_writes == writes + BCM2711_HVS_PLANE_DLIST_DWORDS);
+  assert(g_regs[DISPLIST0 / 4u] == first_slot &&
+         g_regs[DISPLACT0 / 4u] == first_slot &&
+         hvs->framebuffer.dma_address == first.dma_address &&
+         hvs->flip_sequence == 0u);
+  assert(bcm2711_hvs_get_status(hvs, &status) == 0 &&
+         status.flip_pending && !status.flip_committed &&
+         status.active_dlist_dword == first_slot &&
+         status.flip_sequence == 0u);
+
+  assert(bcm2711_hvs_commit_flip(hvs) == 0);
+  assert(hvs->flip_committed &&
+         g_regs[DISPLIST0 / 4u] == second_slot &&
+         g_regs[DISPLACT0 / 4u] == first_slot);
+  assert(bcm2711_hvs_abort_flip(hvs) == -EBUSY);
+  assert(bcm2711_hvs_commit_flip(hvs) == -EBUSY);
+  assert(bcm2711_hvs_complete_flip(hvs) == -EAGAIN);
+  assert(hvs->flip_pending && hvs->flip_committed &&
+         hvs->framebuffer.dma_address == first.dma_address);
+  g_regs[DISPLACT0 / 4u] = second_slot;
+  assert(bcm2711_hvs_complete_flip(hvs) == 0);
+  assert(!hvs->flip_pending && !hvs->flip_committed &&
+         hvs->active_dlist_dword == second_slot &&
+         hvs->framebuffer.dma_address == second.dma_address &&
+         hvs->flip_sequence == 1u);
+  assert(bcm2711_hvs_get_status(hvs, &status) == 0 &&
+         !status.flip_pending && !status.flip_committed &&
+         status.active_dlist_dword == second_slot &&
+         status.dma_address == second.dma_address &&
+         status.flip_sequence == 1u);
+
+  assert(bcm2711_hvs_prepare_flip(hvs, &first, first_slot) == 0);
+  assert(bcm2711_hvs_abort_flip(hvs) == 0);
+  assert(!hvs->flip_pending && g_regs[DISPLIST0 / 4u] == second_slot &&
+         hvs->framebuffer.dma_address == second.dma_address);
+
+  assert(bcm2711_hvs_prepare_flip(hvs, &first, first_slot) == 0);
+  g_fail_write = g_writes + 1u;
+  assert(bcm2711_hvs_commit_flip(hvs) == -EIO);
+  assert(hvs->fault && hvs->flip_pending && hvs->flip_committed);
+  assert(bcm2711_hvs_abort_flip(hvs) == -EUCLEAN);
+  assert(bcm2711_hvs_stop(hvs) == -EUCLEAN);
+  g_fail_write = 0u;
+  assert(bcm2711_hvs_recover_close(hvs) == 0);
+  assert(!hvs->active && !hvs->flip_pending && !hvs->flip_committed &&
+         g_regs[DISPLIST0 / 4u] == 0u);
+  assert(bcm2711_hvs_uninitialize(hvs) == 0);
+
+  reset_model();
+  g_regs[DISPLACT0 / 4u] = first_slot;
+  assert(bcm2711_hvs_initialize(hvs, ops, BASE, &config) == 0);
+  assert(bcm2711_hvs_start(hvs, &first) == 0);
+  assert(bcm2711_hvs_prepare_flip(hvs, &second, second_slot) == 0);
+  assert(bcm2711_hvs_commit_flip(hvs) == 0);
+  g_fail_read = g_reads + 1u;
+  assert(bcm2711_hvs_complete_flip(hvs) == -EIO);
+  assert(hvs->fault && hvs->flip_pending && hvs->flip_committed);
+  g_fail_read = 0u;
+  assert(bcm2711_hvs_recover_close(hvs) == 0);
+  assert(bcm2711_hvs_uninitialize(hvs) == 0);
+}
+
 static void test_output_routing(void)
 {
   static const struct
@@ -551,6 +650,7 @@ int main(void)
   test_exact_programming(&hvs, &ops, BCM2711_HVS_FORMAT_XRGB8888);
   test_exact_programming(&hvs, &ops, BCM2711_HVS_FORMAT_ARGB8888);
   test_fault_recovery(&hvs, &ops);
+  test_page_flip(&hvs, &ops);
   test_output_routing();
   puts("BCM2711 HVS5 core tests passed.");
   return 0;

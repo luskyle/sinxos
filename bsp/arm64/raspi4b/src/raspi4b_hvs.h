@@ -47,6 +47,16 @@ int raspi4b_hvs_initialize(struct raspi4b_hvs_s *session,
 int raspi4b_hvs_start(struct raspi4b_hvs_s *session,
                       const struct bcm2711_hvs_framebuffer_s *framebuffer);
 
+/* Stage a same-format/same-geometry framebuffer in a distinct display-list
+ * slot while the HVS clock and channel remain active. */
+int raspi4b_hvs_prepare_flip(
+  struct raspi4b_hvs_s *session,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword);
+int raspi4b_hvs_commit_flip(struct raspi4b_hvs_s *session);
+int raspi4b_hvs_complete_flip(struct raspi4b_hvs_s *session);
+int raspi4b_hvs_abort_flip(struct raspi4b_hvs_s *session);
+
 /* Healthy stop disables and restores HVS first, then restores the clock's
  * original state and releases its lease. */
 int raspi4b_hvs_stop(struct raspi4b_hvs_s *session);

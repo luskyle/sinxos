@@ -60,15 +60,19 @@ struct bcm2711_hvs_status_s
 {
   uint32_t channel;
   uint32_t dlist_dword;
+  uint32_t active_dlist_dword;
   uint32_t dma_address;
   uint32_t width;
   uint32_t height;
   uint32_t stride;
   enum bcm2711_hvs_format_e format;
+  uint64_t flip_sequence;
   int last_error;
   bool ready;
   bool active;
   bool fault;
+  bool flip_pending;
+  bool flip_committed;
 };
 
 struct bcm2711_hvs_s
@@ -77,6 +81,7 @@ struct bcm2711_hvs_s
   struct bcm2711_hvs_ops_s ops;
   struct bcm2711_hvs_config_s config;
   struct bcm2711_hvs_framebuffer_s framebuffer;
+  struct bcm2711_hvs_framebuffer_s flip_framebuffer;
   uintptr_t base;
   uint32_t saved_global_control;
   uint32_t saved_global_mux;
@@ -86,10 +91,17 @@ struct bcm2711_hvs_s
   uint32_t saved_channel_background;
   uint32_t saved_channel_dlist;
   uint32_t saved_cob_base[BCM2711_HVS_CHANNEL_COUNT];
+  uint64_t flip_sequence;
+  uint32_t active_dlist_dword;
   int last_error;
   bool ready;
   bool active;
   bool fault;
+  bool flip_pending;
+  bool flip_committed;
+  uint32_t flip_from_dlist_dword;
+  uint32_t flip_to_dlist_dword;
+  uint32_t flip_committed_value;
 };
 
 /* Bind one HVS5 channel and a caller-reserved display-list slot. Initialize
@@ -112,6 +124,32 @@ int bcm2711_hvs_validate_framebuffer(
  * final write. A failure retains ACTIVE and FAULT for recover_close. */
 int bcm2711_hvs_start(struct bcm2711_hvs_s *hvs,
                       const struct bcm2711_hvs_framebuffer_s *framebuffer);
+
+/* Write a complete plane display list into a caller-reserved, non-active
+ * DList slot. The HVS clock and channel must be active. This validates and
+ * stages the list without changing DISPLIST, DISPLACT or the current
+ * framebuffer. */
+int bcm2711_hvs_prepare_flip(
+  struct bcm2711_hvs_s *hvs,
+  const struct bcm2711_hvs_framebuffer_s *framebuffer,
+  uint32_t dlist_dword);
+
+/* Commit the staged DList by writing DISPLIST. The write is the only transfer
+ * of ownership to hardware. The caller must monitor the PixelValve VFP_START
+ * event and call bcm2711_hvs_complete_flip after a post-commit event, then
+ * read DISPLACT to prove the hardware adopted it. No framebuffer may be
+ * reused or released while a flip is pending. */
+int bcm2711_hvs_commit_flip(struct bcm2711_hvs_s *hvs);
+
+/* Read DISPLACT and complete a pending flip only when it equals the staged
+ * slot. A mismatch returns -EAGAIN and retains pending state. Read/protocol
+ * failure locks FAULT and requires recover_close. */
+int bcm2711_hvs_complete_flip(struct bcm2711_hvs_s *hvs);
+
+/* Discard a staged-but-uncommitted DList. After commit this refuses until
+ * completion or recover_close, so a caller cannot reclaim old scanout
+ * storage prematurely. */
+int bcm2711_hvs_abort_flip(struct bcm2711_hvs_s *hvs);
 
 /* Healthy stop disables the channel, verifies that its FIFO is empty, and
  * restores the captured channel/shared register state. No other channel may
