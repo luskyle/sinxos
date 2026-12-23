@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "sinxos/arch/irq.h"
 #include "raspi4b_hdmi_l2.h"
 
 static struct raspi4b_hdmi_resources_s g_resources;
@@ -17,6 +18,18 @@ static unsigned int g_writes;
 static bool g_interrupt;
 static bool g_fail_write;
 static bool g_fail_read;
+static int g_irq_attached;
+static int g_irq_enabled;
+static unsigned int g_irq_attach_calls;
+static unsigned int g_irq_detach_calls;
+static unsigned int g_irq_enable_calls;
+static unsigned int g_irq_disable_calls;
+static xcpt_t g_irq_handler;
+static void *g_irq_argument;
+static bool g_fail_irq_attach;
+static bool g_fail_irq_enable;
+static bool g_fail_irq_disable;
+static bool g_fail_irq_detach;
 
 bool up_interrupt_context(void)
 {
@@ -63,6 +76,67 @@ void ARM64_DSB(void)
 {
 }
 
+int irq_attach_exclusive(int irq, xcpt_t isr, void *argument)
+{
+  assert(irq == 128 && isr != NULL);
+  if (g_fail_irq_attach)
+    {
+      g_fail_irq_attach = false;
+      return -EIO;
+    }
+  assert(!g_irq_attached);
+  g_irq_attached = true;
+  g_irq_handler = isr;
+  g_irq_argument = argument;
+  g_irq_attach_calls++;
+  return 0;
+}
+
+int irq_detach_exclusive(int irq, xcpt_t isr, void *argument)
+{
+  assert(irq == 128 && isr == g_irq_handler && argument == g_irq_argument);
+  assert(g_irq_attached);
+  if (g_fail_irq_detach)
+    {
+      g_fail_irq_detach = false;
+      return -EIO;
+    }
+  g_irq_attached = false;
+  g_irq_detach_calls++;
+  return 0;
+}
+
+void up_enable_irq(int irq)
+{
+  assert(irq == 128 && g_irq_attached);
+  if (g_fail_irq_enable)
+    {
+      g_fail_irq_enable = false;
+      return;
+    }
+  g_irq_enabled = true;
+  g_irq_enable_calls++;
+}
+
+void up_disable_irq(int irq)
+{
+  assert(irq == 128 && g_irq_attached);
+  if (g_fail_irq_disable)
+    {
+      g_fail_irq_disable = false;
+      return;
+    }
+  g_irq_enabled = false;
+  g_irq_disable_calls++;
+}
+
+static int test_dispatch(void *context, uint32_t pending)
+{
+  (void)context;
+  (void)pending;
+  return 0;
+}
+
 static void resource_init(void)
 {
   unsigned int line;
@@ -94,6 +168,18 @@ static void reset(uint32_t mask, uint32_t status)
   g_interrupt = false;
   g_fail_write = false;
   g_fail_read = false;
+  g_irq_attached = false;
+  g_irq_enabled = false;
+  g_irq_attach_calls = 0u;
+  g_irq_detach_calls = 0u;
+  g_irq_enable_calls = 0u;
+  g_irq_disable_calls = 0u;
+  g_irq_handler = NULL;
+  g_irq_argument = NULL;
+  g_fail_irq_attach = false;
+  g_fail_irq_enable = false;
+  g_fail_irq_disable = false;
+  g_fail_irq_detach = false;
   resource_init();
 }
 
@@ -121,6 +207,19 @@ static void normal(void)
   assert(raspi4b_hdmi_l2_mask(&one) == 0);
   assert(raspi4b_hdmi_l2_clear(&one) == 0);
   assert(raspi4b_hdmi_l2_stop(&one) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_set_dispatch(&zero, test_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_attach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_enable(&controller) == -EINVAL);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_enable(&controller) == 0);
+  assert(g_irq_enabled && g_irq_attached && g_irq_handler != NULL);
+  g_status |= 0x3fu;
+  assert(g_irq_handler(128, NULL, g_irq_argument) == 0);
+  assert((g_status & 0x3fu) == 0u);
+  assert(raspi4b_hdmi_l2_controller_parent_disable(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_detach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_stop(&zero) == 0);
   assert(raspi4b_hdmi_l2_close(&zero) == 0);
   assert(raspi4b_hdmi_l2_close(&one) == 0);
   assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
@@ -172,6 +271,42 @@ static void failures(void)
   assert((raspi4b_hdmi_l2_mask(&zero) == -EIO || raspi4b_hdmi_l2_mask(&zero) == -EUCLEAN) && zero.fault);
   g_fail_write = false;
   assert(raspi4b_hdmi_l2_recover_close(&zero) == 0 && !zero.fault);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_set_dispatch(&zero, (bcm2711_hdmi_l2_dispatch_t)1,
+                                      NULL) == 0);
+  g_fail_irq_attach = true;
+  assert(raspi4b_hdmi_l2_controller_parent_attach(&controller) == -EIO);
+  assert(raspi4b_hdmi_l2_controller_parent_attach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_enable(&controller) == 0);
+  assert(raspi4b_hdmi_l2_mask(&zero) == -EBUSY);
+  assert(raspi4b_hdmi_l2_controller_parent_recover_close(&controller) == 0);
+  assert(!zero.session.active);
+  assert(raspi4b_hdmi_l2_close(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
+
+  reset(0xffffffffu, 0u);
+  assert(raspi4b_hdmi_l2_controller_initialize(&controller, &g_resources) ==
+         0);
+  assert(raspi4b_hdmi_l2_initialize(&zero, &controller, 0u) == 0);
+  assert(raspi4b_hdmi_l2_start(&zero) == 0);
+  assert(raspi4b_hdmi_l2_set_dispatch(&zero, test_dispatch, NULL) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_attach(&controller) == 0);
+  assert(raspi4b_hdmi_l2_unmask(&zero) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_enable(&controller) == 0);
+  assert(raspi4b_hdmi_l2_controller_parent_disable(&controller) == 0);
+  g_fail_irq_detach = true;
+  assert(raspi4b_hdmi_l2_controller_parent_detach(&controller) == -EIO);
+  assert(g_irq_attached);
+  assert(raspi4b_hdmi_l2_controller_parent_recover_close(&controller) == 0);
+  assert(!g_irq_attached && !zero.session.active);
   assert(raspi4b_hdmi_l2_close(&zero) == 0);
   assert(raspi4b_hdmi_l2_controller_close(&controller) == 0);
 }

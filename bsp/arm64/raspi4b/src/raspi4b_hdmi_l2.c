@@ -62,6 +62,60 @@ static void l2_barrier(void *context)
   ARM64_DSB();
 }
 
+static int gic_attach(void *context, unsigned int irq,
+                      int (*handler)(int, void *, void *), void *argument)
+{
+  (void)context;
+  if (irq != BCM2711_HDMI_L2_GIC_IRQ || handler == NULL ||
+      argument == NULL)
+    {
+      return -EINVAL;
+    }
+  return irq_attach_exclusive((int)irq, handler, argument);
+}
+
+static int gic_detach(void *context, unsigned int irq,
+                      int (*handler)(int, void *, void *), void *argument)
+{
+  (void)context;
+  if (irq != BCM2711_HDMI_L2_GIC_IRQ || handler == NULL ||
+      argument == NULL)
+    {
+      return -EINVAL;
+    }
+  return irq_detach_exclusive((int)irq, handler, argument);
+}
+
+static int gic_enable(void *context, unsigned int irq)
+{
+  (void)context;
+  if (irq != BCM2711_HDMI_L2_GIC_IRQ)
+    {
+      return -EINVAL;
+    }
+  up_enable_irq((int)irq);
+  return 0;
+}
+
+static int gic_disable(void *context, unsigned int irq)
+{
+  (void)context;
+  if (irq != BCM2711_HDMI_L2_GIC_IRQ)
+    {
+      return -EINVAL;
+    }
+  up_disable_irq((int)irq);
+  return 0;
+}
+
+static const struct bcm2711_hdmi_l2_gic_ops_s g_gic_ops =
+{
+  .attach = gic_attach,
+  .detach = gic_detach,
+  .enable = gic_enable,
+  .disable = gic_disable
+};
+
 static const struct bcm2711_hdmi_l2_ops_s g_l2_ops =
 {
   .read = l2_read,
@@ -220,6 +274,10 @@ int raspi4b_hdmi_l2_mask(struct raspi4b_hdmi_l2_s *session)
     {
       return -EUCLEAN;
     }
+  if (session->controller->controller.parent_enabled)
+    {
+      return -EBUSY;
+    }
   ret = bcm2711_hdmi_l2_mask(&session->session);
   return ret < 0 ? fault(session, ret) : 0;
 }
@@ -240,6 +298,10 @@ int raspi4b_hdmi_l2_clear(struct raspi4b_hdmi_l2_s *session)
     {
       return -EUCLEAN;
     }
+  if (session->controller->controller.parent_enabled)
+    {
+      return -EBUSY;
+    }
   ret = bcm2711_hdmi_l2_clear(&session->session);
   return ret < 0 ? fault(session, ret) : 0;
 }
@@ -259,6 +321,10 @@ int raspi4b_hdmi_l2_unmask(struct raspi4b_hdmi_l2_s *session)
   if (session->fault)
     {
       return -EUCLEAN;
+    }
+  if (session->controller->controller.parent_enabled)
+    {
+      return -EBUSY;
     }
   ret = bcm2711_hdmi_l2_unmask(&session->session);
   return ret < 0 ? fault(session, ret) : 0;
@@ -336,6 +402,80 @@ int raspi4b_hdmi_l2_recover_close(struct raspi4b_hdmi_l2_s *session)
   session->last_error = 0;
   session->controller->last_error = 0;
   return 0;
+}
+
+int raspi4b_hdmi_l2_set_dispatch(struct raspi4b_hdmi_l2_s *session,
+                                 bcm2711_hdmi_l2_dispatch_t dispatch,
+                                 void *context)
+{
+  if (!session_valid(session) || up_interrupt_context())
+    {
+      return !session_valid(session) ? -ENODEV : -EPERM;
+    }
+  if (session->fault || session->controller->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  return bcm2711_hdmi_l2_set_dispatch(&session->session, dispatch, context);
+}
+
+int raspi4b_hdmi_l2_controller_parent_attach(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  return bcm2711_hdmi_l2_parent_attach(&controller->controller, &g_gic_ops,
+                                       controller);
+}
+
+int raspi4b_hdmi_l2_controller_parent_enable(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  int ret;
+
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  ret = bcm2711_hdmi_l2_parent_enable(&controller->controller);
+  if (ret < 0)
+    {
+      controller->last_error = ret;
+    }
+  return ret;
+}
+
+int raspi4b_hdmi_l2_controller_parent_disable(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  return controller_valid(controller) ?
+         bcm2711_hdmi_l2_parent_disable(&controller->controller) : -ENODEV;
+}
+
+int raspi4b_hdmi_l2_controller_parent_detach(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  return controller_valid(controller) ?
+         bcm2711_hdmi_l2_parent_detach(&controller->controller) : -ENODEV;
+}
+
+int raspi4b_hdmi_l2_controller_parent_recover_close(
+  struct raspi4b_hdmi_l2_controller_s *controller)
+{
+  int ret;
+
+  if (!controller_valid(controller))
+    {
+      return -ENODEV;
+    }
+  ret = bcm2711_hdmi_l2_parent_recover_close(&controller->controller);
+  if (ret < 0)
+    {
+      controller->last_error = ret;
+    }
+  return ret;
 }
 
 int raspi4b_hdmi_l2_close(struct raspi4b_hdmi_l2_s *session)

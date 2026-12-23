@@ -46,5 +46,18 @@ int raspi4b_hdmi_l2_take(struct raspi4b_hdmi_l2_s *session,
 int raspi4b_hdmi_l2_stop(struct raspi4b_hdmi_l2_s *session);
 int raspi4b_hdmi_l2_recover_close(struct raspi4b_hdmi_l2_s *session);
 int raspi4b_hdmi_l2_close(struct raspi4b_hdmi_l2_s *session);
+int raspi4b_hdmi_l2_controller_parent_attach(
+  struct raspi4b_hdmi_l2_controller_s *controller);
+int raspi4b_hdmi_l2_controller_parent_enable(
+  struct raspi4b_hdmi_l2_controller_s *controller);
+int raspi4b_hdmi_l2_controller_parent_disable(
+  struct raspi4b_hdmi_l2_controller_s *controller);
+int raspi4b_hdmi_l2_controller_parent_detach(
+  struct raspi4b_hdmi_l2_controller_s *controller);
+int raspi4b_hdmi_l2_controller_parent_recover_close(
+  struct raspi4b_hdmi_l2_controller_s *controller);
+int raspi4b_hdmi_l2_set_dispatch(struct raspi4b_hdmi_l2_s *session,
+                                 bcm2711_hdmi_l2_dispatch_t dispatch,
+                                 void *context);
 int raspi4b_hdmi_l2_controller_close(
   struct raspi4b_hdmi_l2_controller_s *controller);

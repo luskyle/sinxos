@@ -632,3 +632,14 @@ HDMI0六线或HDMI1六线，mask/clear分别使用write-one寄存器，只修改
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-20261223-arm64`。
 尚无GIC父中断attach/enable、HPD事件策略、PHY、DDC/EDID、音频、PixelValve/
 HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI L2 GIC父中断阶段（2026-12-23）：`BCM2711_HDMI_L2`新增共享GIC128父中断
+owner，仅在L2全32线屏蔽时attach；enable要求存在已解屏蔽的拥有租约和有效分发器，
+ISR只清除并分发本模块拥有的pending线。父中断开启时拒绝修改子mask；attach、
+detach、mask漂移或ISR分发失败会保留父/子所有权，`parent_recover_close`按关闭
+父源、恢复mask/clear、释放租约、detach顺序清理。6份父中断源码反向控制、完整
+video回归、Clean `--hdmi-l2` ARM64 847步、强制32符号ELF零未解析及默认镜像
+隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-20261223-arm64`。
+尚无HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS或
+真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

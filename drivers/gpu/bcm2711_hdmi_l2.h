@@ -10,6 +10,7 @@
 #include "sinxos/stdint.h"
 
 #define BCM2711_HDMI_L2_PORTS 2u
+#define BCM2711_HDMI_L2_GIC_IRQ 128u
 
 /* Linux v6.6 brcmstb edge-L2 offsets used by the Pi 4B HDMI parent. */
 #define BCM2711_HDMI_L2_STATUS       0x00u
@@ -28,9 +29,24 @@ struct bcm2711_hdmi_l2_ops_s
 
 struct bcm2711_hdmi_l2_s;
 
+typedef int (*bcm2711_hdmi_l2_dispatch_t)(void *context, uint32_t pending);
+
+struct bcm2711_hdmi_l2_gic_ops_s
+{
+  int (*attach)(void *context, unsigned int irq, int (*handler)(int, void *,
+                                                               void *),
+                void *argument);
+  int (*detach)(void *context, unsigned int irq,
+                int (*handler)(int, void *, void *), void *argument);
+  int (*enable)(void *context, unsigned int irq);
+  int (*disable)(void *context, unsigned int irq);
+};
+
 struct bcm2711_hdmi_l2_session_s
 {
   struct bcm2711_hdmi_l2_s *controller;
+  bcm2711_hdmi_l2_dispatch_t dispatch;
+  void *dispatch_context;
   unsigned int port;
   bool active;
   bool masked;
@@ -41,10 +57,14 @@ struct bcm2711_hdmi_l2_s
   struct bcm2711_hdmi_l2_s *identity;
   struct bcm2711_hdmi_l2_ops_s ops;
   struct bcm2711_hdmi_l2_session_s *session[BCM2711_HDMI_L2_PORTS];
+  struct bcm2711_hdmi_l2_gic_ops_s gic;
+  void *gic_context;
   uint32_t original_mask;
   uint32_t current_mask;
   unsigned int fault_port;
   bool fault;
+  bool parent_attached;
+  bool parent_enabled;
 };
 
 /* Snapshot STATUS and MASK_STATUS without writing. A port is acquired only
@@ -74,4 +94,18 @@ int bcm2711_hdmi_l2_stop(struct bcm2711_hdmi_l2_session_s *session);
  * to non-owned mask bits. */
 int bcm2711_hdmi_l2_recover_close(
   struct bcm2711_hdmi_l2_session_s *session);
+int bcm2711_hdmi_l2_set_dispatch(struct bcm2711_hdmi_l2_session_s *session,
+                                 bcm2711_hdmi_l2_dispatch_t dispatch,
+                                 void *context);
+/* Attach the single exclusive GIC parent only while all 32 L2 lines are
+ * masked. Enabling requires at least one unmasked owned port and no foreign
+ * unmasked line. The ISR clears and dispatches only bits from owned unmasked
+ * HDMI ports. GIC failures preserve the attachment state for recovery. */
+int bcm2711_hdmi_l2_parent_attach(
+  struct bcm2711_hdmi_l2_s *l2,
+  const struct bcm2711_hdmi_l2_gic_ops_s *gic, void *context);
+int bcm2711_hdmi_l2_parent_enable(struct bcm2711_hdmi_l2_s *l2);
+int bcm2711_hdmi_l2_parent_disable(struct bcm2711_hdmi_l2_s *l2);
+int bcm2711_hdmi_l2_parent_detach(struct bcm2711_hdmi_l2_s *l2);
+int bcm2711_hdmi_l2_parent_recover_close(struct bcm2711_hdmi_l2_s *l2);
 int bcm2711_hdmi_l2_uninitialize(struct bcm2711_hdmi_l2_s *l2);

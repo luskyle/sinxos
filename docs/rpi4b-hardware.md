@@ -11164,3 +11164,12 @@ PixelValve/HVS组合、KMS或真机显示验收，`hardware_verified=false`，�
 通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-20261223-arm64`。
 尚无GIC父中断attach/enable、HPD事件策略、PHY、DDC/EDID、音频、PixelValve/
 HVS组合、KMS或真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+2026-12-23 HDMI L2 GIC父中断：`BCM2711_HDMI_L2`可在全32条L2线屏蔽时attach
+唯一GIC128 handler；父源开启需要至少一个已注册分发器的已解屏蔽HDMI租约，
+ISR只清除并分发拥有线，mask漂移或分发失败锁存controller级故障并保留状态。
+`parent_recover_close`按关闭父源、恢复mask/clear并释放租约、detach的顺序清理；
+父中断开启时拒绝子mask/clear修改。6份父中断反向控制、完整video回归、Clean
+`--hdmi-l2` ARM64 847步、强制32符号ELF零未解析和默认镜像隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-20261223-arm64`。
+尚无HPD GPIO/DDC事务、EDID模式策略、PHY、音频、PixelValve/HVS组合、KMS或
+真机显示验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

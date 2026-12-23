@@ -2435,6 +2435,97 @@ for name, (old, new) in hdmi_l2_mutations.items():
         raise SystemExit(f'HDMI L2 mutation was not rejected: {name}')
 print(f'HDMI L2 reverse controls rejected: {len(hdmi_l2_mutations)}')
 
+
+hdmi_l2_parent_source = (root / 'drivers/gpu/bcm2711_hdmi_l2.c').read_text()
+hdmi_l2_parent_mutations = {
+    'attach-l2-parent-without-all-masked': (
+        'if (mask != UINT32_MAX)',
+        'if (false)',
+    ),
+    'enable-l2-parent-without-active-tenant': (
+        'if (active == 0u)',
+        'if (false)',
+    ),
+    'dispatch-masked-l2-tenant': (
+        'if (session == NULL || session->masked)',
+        'if (session == NULL)',
+    ),
+    'ignore-l2-parent-mask-drift': (
+        'if (mask != l2->current_mask)',
+        'if (false && mask != l2->current_mask)',
+    ),
+    'detach-enabled-l2-parent': (
+        '  if (!l2->parent_attached || l2->parent_enabled)\n'
+        '    {\n'
+        '      return l2->parent_enabled ? -EBUSY : -EINVAL;\n'
+        '    }\n'
+        '  (void)port;',
+        '  if (!l2->parent_attached)\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }\n'
+        '  (void)port;',
+    ),
+    'clear-l2-pending-without-parent-disable': (
+        'int bcm2711_hdmi_l2_clear(struct bcm2711_hdmi_l2_session_s *session)\n'
+        '{\n'
+        '  if (!session_valid(session))\n'
+        '    {\n'
+        '      return -ENOENT;\n'
+        '    }\n'
+        '  if (session->controller->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  if (session->controller->parent_enabled)\n'
+        '    {\n'
+        '      return -EBUSY;\n'
+        '    }',
+        'int bcm2711_hdmi_l2_clear(struct bcm2711_hdmi_l2_session_s *session)\n'
+        '{\n'
+        '  if (!session_valid(session))\n'
+        '    {\n'
+        '      return -ENOENT;\n'
+        '    }\n'
+        '  if (session->controller->fault)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }',
+    ),
+}
+for name, (old, new) in hdmi_l2_parent_mutations.items():
+    if hdmi_l2_parent_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI L2 parent mutation anchor: {name}')
+    mutated = out / f'hdmi-l2-parent-{name}.c'
+    binary = out / f'hdmi-l2-parent-{name}'
+    mutated.write_text(hdmi_l2_parent_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_l2.c'), str(mutated),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI L2 parent mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'HDMI L2 parent mutation was not rejected: {name}'
+        )
+print(
+    f'HDMI L2 parent reverse controls rejected: '
+    f'{len(hdmi_l2_parent_mutations)}'
+)
+
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'
 ).read_text()
