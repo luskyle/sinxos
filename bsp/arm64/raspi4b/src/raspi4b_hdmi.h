@@ -11,6 +11,7 @@
 #include "drivers/gpu/bcm2711_hdmi_phy.h"
 #include "drivers/gpu/bcm2711_hdmi_audio.h"
 #include "drivers/gpu/bcm2711_hdmi_audio_dma.h"
+#include "drivers/gpu/bcm2711_hdmi_cec.h"
 
 #include "raspi4b_hdmi_resources.h"
 
@@ -22,6 +23,7 @@ struct raspi4b_hdmi_s
   struct bcm2711_hdmi_phy_session_s phy;
   struct bcm2711_hdmi_scheduler_s scheduler;
   struct bcm2711_hdmi_audio_session_s audio;
+  struct bcm2711_hdmi_cec_session_s cec;
   struct firmware_clock_state_session_s clock_session;
   struct firmware_clock_s firmware_clock;
   uintptr_t base[BCM2711_HDMI_WINDOW_COUNT];
@@ -35,6 +37,7 @@ struct raspi4b_hdmi_s
   bool ready;
   bool clock_initialized;
   bool clock_acquired;
+  uint32_t cec_clock_hz;
   bool fault;
 };
 
@@ -137,3 +140,12 @@ int raspi4b_hdmi_submit_audio_dma(
   struct bcm2835_dma_cb_s *control_block, uint32_t control_block_dma,
   const void *source, uint32_t source_dma, size_t length,
   unsigned int timeout_us);
+int raspi4b_hdmi_cec_enable(struct raspi4b_hdmi_s *session);
+int raspi4b_hdmi_cec_set_logical_address(struct raspi4b_hdmi_s *session,
+                                         uint8_t address);
+int raspi4b_hdmi_cec_transmit(struct raspi4b_hdmi_s *session,
+                              const uint8_t *message, size_t length,
+                              unsigned int poll_limit);
+int raspi4b_hdmi_cec_receive(struct raspi4b_hdmi_s *session,
+                             uint8_t *message, size_t *length);
+int raspi4b_hdmi_cec_stop(struct raspi4b_hdmi_s *session);

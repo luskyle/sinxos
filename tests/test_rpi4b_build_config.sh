@@ -1877,6 +1877,18 @@ if ! grep -Fxq 'CONFIG_BCM2711_HDMI_AUDIO=y' "${hdmi_audio_config}" ||
   printf 'HDMI audio configuration was not isolated.\n' >&2
   exit 1
 fi
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --hdmi-cec \
+  >"${TMP_DIR}/hdmi-cec.log" 2>&1
+hdmi_cec_config="${TEST_ROOT}/_build/raspi4b-cli-hdmi-cec/sinxos.config"
+if ! grep -Fxq 'CONFIG_BCM2711_HDMI_CEC=y' "${hdmi_cec_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_HDMI_CEC=y' "${hdmi_cec_config}" ||
+   grep -Fxq 'CONFIG_BCM2711_HDMI_CEC=y' "${qemu_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_HDMI_CEC=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --hdmi-cec \
+     >"${TMP_DIR}/hdmi-cec-qemu.log" 2>&1; then
+  printf 'HDMI CEC configuration was not isolated.\n' >&2
+  exit 1
+fi
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --framebuffer-dev \
   >"${TMP_DIR}/framebuffer-dev.log" 2>&1

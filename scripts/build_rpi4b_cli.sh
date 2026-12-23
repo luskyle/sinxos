@@ -188,6 +188,7 @@ HDMI_HPD=0
 HDMI_TIMING=0
 HDMI_PIPELINE=0
 HDMI_AUDIO=0
+HDMI_CEC=0
 HDMI_PHY=0
 DSI_PIPELINE=0
 THERMAL_TEST=0
@@ -361,6 +362,7 @@ while [[ $# -gt 0 ]]; do
     --hdmi-phy) HDMI_PHY=1; shift ;;
     --hdmi-pipeline) HDMI_PIPELINE=1; shift ;;
     --hdmi-audio) HDMI_AUDIO=1; shift ;;
+    --hdmi-cec) HDMI_CEC=1; shift ;;
     --rng200-test) RNG200=1; RNG200_TEST=1; shift ;;
     --thermal) THERMAL=1; shift ;;
     --thermal-test) THERMAL=1; THERMAL_TEST=1; shift ;;
@@ -550,6 +552,10 @@ if [[ "${HDMI_PIPELINE}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${HDMI_AUDIO}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf '%s\n' '--hdmi-audio is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${HDMI_CEC}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf '%s\n' '--hdmi-cec is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${RPIVID_TEST}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1084,6 +1090,24 @@ if [[ "${HDMI_AUDIO}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y"
                  "CONFIG_BCM2835_DMA=y")
+fi
+if [[ "${HDMI_CEC}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-hdmi-cec"
+  CONFIG_LINES+=("CONFIG_RASPI4B_HDMI_RESOURCES=y"
+                 "CONFIG_BCM2711_HDMI=y"
+                 "CONFIG_BCM2711_HDMI_TIMING=y"
+                 "CONFIG_BCM2711_HDMI_PHY=y"
+                 "CONFIG_BCM2711_HDMI_CEC=y"
+                 "CONFIG_RASPI4B_HDMI_CEC=y"
+                 "CONFIG_RASPI4B_HDMI_OBSERVE=y"
+                 "CONFIG_RASPI4B_FIRMWARE=y"
+                 "CONFIG_BCM2835_MAILBOX=y"
+                 "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                 "CONFIG_GPIO_LED=y"
+                 "CONFIG_REGULATOR_GPIO=y"
+                 "CONFIG_FIRMWARE_CLOCK=y"
+                 "CONFIG_FIRMWARE_RESET=y"
+                 "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${HDMI_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-hdmi-pipeline"

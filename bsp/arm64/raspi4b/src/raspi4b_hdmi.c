@@ -13,6 +13,7 @@
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
 #include "drivers/gpu/bcm2711_hdmi_ddc.h"
 #include "drivers/gpu/bcm2711_hdmi_audio.h"
+#include "drivers/gpu/bcm2711_hdmi_cec.h"
 #include "drivers/video/raspberrypi_edid.h"
 
 #include "raspi4b_clock.h"
@@ -42,6 +43,53 @@ static int hdmi_audio_packet_read(void *context, uint32_t offset,
 static int hdmi_audio_packet_write(void *context, uint32_t offset,
                                    uint32_t value);
 static void hdmi_audio_barrier(void *context);
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+static int hdmi_cec_read_cec(void *context, uint32_t offset,
+                             uint32_t *value);
+static int hdmi_cec_write_cec(void *context, uint32_t offset,
+                              uint32_t value);
+static int hdmi_cec_read_hdmi(void *context, uint32_t offset,
+                              uint32_t *value);
+static int hdmi_cec_write_hdmi(void *context, uint32_t offset,
+                               uint32_t value);
+static void hdmi_cec_barrier(void *context);
+#endif
+static int hdmi_native_read32(void *context, unsigned int window,
+                              uintptr_t base, uint32_t offset,
+                              uint32_t *value);
+static int hdmi_native_write32(void *context, unsigned int window,
+                               uintptr_t base, uint32_t offset,
+                               uint32_t value);
+static void hdmi_native_barrier(void *context);
+static int hdmi_fault(struct raspi4b_hdmi_s *session, int error);
+static int hdmi_clock_open(struct raspi4b_hdmi_s *session);
+static int hdmi_clock_close(struct raspi4b_hdmi_s *session);
+
+static bool hdmi_cec_window_allowed(unsigned int window, uint32_t offset,
+                                    bool write)
+{
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+  if (window == BCM2711_HDMI_WINDOW_CEC)
+    {
+      return offset == 0x010u || offset == 0x014u || offset == 0x018u ||
+             offset == 0x01cu || offset == 0x020u || offset == 0x028u ||
+             offset == 0x02cu || offset == 0x030u || offset == 0x034u ||
+             offset == 0x038u || offset == 0x03cu || offset == 0x040u ||
+             offset == 0x044u;
+    }
+  if (window == BCM2711_HDMI_WINDOW_HDMI)
+    {
+      return write ? offset == 0x348u || offset == 0x350u ||
+                     offset == 0x354u :
+                     offset == 0x340u || offset == 0x34cu;
+    }
+#else
+  (void)window;
+  (void)offset;
+  (void)write;
+#endif
+  return false;
+}
 
 static struct bcm2711_hdmi_audio_ops_s
 hdmi_audio_session_ops(struct raspi4b_hdmi_s *session)
@@ -54,6 +102,98 @@ hdmi_audio_session_ops(struct raspi4b_hdmi_s *session)
 
   return ops;
 }
+
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+static int hdmi_cec_read(struct raspi4b_hdmi_s *session,
+                         unsigned int window, uint32_t offset,
+                         uint32_t *value)
+{
+  return hdmi_native_read32(session, window, session->base[window], offset,
+                            value);
+}
+
+static int hdmi_cec_write(struct raspi4b_hdmi_s *session,
+                          unsigned int window, uint32_t offset,
+                          uint32_t value)
+{
+  return hdmi_native_write32(session, window, session->base[window], offset,
+                             value);
+}
+
+static int hdmi_cec_read_cec(void *context, uint32_t offset,
+                             uint32_t *value)
+{
+  return hdmi_cec_read(context, BCM2711_HDMI_WINDOW_CEC, offset, value);
+}
+
+static int hdmi_cec_write_cec(void *context, uint32_t offset,
+                              uint32_t value)
+{
+  return hdmi_cec_write(context, BCM2711_HDMI_WINDOW_CEC, offset, value);
+}
+
+static int hdmi_cec_read_hdmi(void *context, uint32_t offset,
+                              uint32_t *value)
+{
+  return hdmi_cec_read(context, BCM2711_HDMI_WINDOW_HDMI, offset, value);
+}
+
+static int hdmi_cec_write_hdmi(void *context, uint32_t offset,
+                               uint32_t value)
+{
+  return hdmi_cec_write(context, BCM2711_HDMI_WINDOW_HDMI, offset, value);
+}
+
+static void hdmi_cec_barrier(void *context)
+{
+  hdmi_native_barrier(context);
+}
+
+static int hdmi_cec_guard(const struct raspi4b_hdmi_s *session)
+{
+  if (!hdmi_session_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  return session->fault || session->controller.fault || session->cec.fault ?
+         -EUCLEAN : 0;
+}
+
+static int hdmi_cec_open(struct raspi4b_hdmi_s *session)
+{
+  int ret;
+
+  if (session->clock_initialized || session->clock_acquired)
+    {
+      return 0;
+    }
+  ret = hdmi_clock_open(session);
+  return ret;
+}
+
+static int hdmi_cec_finish(struct raspi4b_hdmi_s *session, int result)
+{
+  if (session->cec.fault)
+    {
+      return hdmi_fault(session,
+                        result < 0 ? result : session->cec.last_error);
+    }
+  if (!session->cec.enabled && !session->cec.snapshot_valid)
+    {
+      int cleanup = hdmi_clock_close(session);
+      if (cleanup < 0)
+        {
+          return hdmi_fault(session, cleanup);
+        }
+    }
+  session->last_error = result < 0 ? result : 0;
+  return result;
+}
+#endif
 
 static bool hdmi_phy_offset_allowed(uint32_t offset)
 {
@@ -186,7 +326,8 @@ static int hdmi_native_read32(void *context, unsigned int window,
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1 ||
       hdmi_audio_offset_allowed(offset))) ||
     (window == BCM2711_HDMI_WINDOW_PACKET &&
-     offset < 0x400u);
+     offset < 0x400u) ||
+    hdmi_cec_window_allowed(window, offset, false);
   if (!hdmi_session_valid(session) || !allowed ||
       (window == HDMI_DDC_BSC_WINDOW ?
        (base != session->ddc_bsc_base ||
@@ -237,7 +378,8 @@ static int hdmi_native_write32(void *context, unsigned int window,
                  (window == BCM2711_HDMI_WINDOW_PACKET &&
                   offset < 0x400u) ||
                  (window == BCM2711_HDMI_WINDOW_DVP &&
-                  offset == HDMI_CLOCK_STOP);
+                  offset == HDMI_CLOCK_STOP) ||
+                 hdmi_cec_window_allowed(window, offset, true);
 
   if (!hdmi_session_valid(session) || !allowed ||
       (window == HDMI_DDC_BSC_WINDOW ?
@@ -410,6 +552,27 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
       ret = bcm2711_hdmi_audio_session_initialize(&session->audio,
                                                   &audio_ops, port);
     }
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+  if (ret == 0)
+    {
+      struct bcm2711_hdmi_cec_ops_s cec_ops =
+      {
+        hdmi_cec_read_cec, hdmi_cec_write_cec,
+        hdmi_cec_read_hdmi, hdmi_cec_write_hdmi,
+        hdmi_cec_barrier, session
+      };
+
+      ret = bcm2711_hdmi_cec_session_initialize(&session->cec, &cec_ops,
+                                                port);
+    }
+#endif
+  if (ret < 0)
+    {
+      if (session->audio.identity == &session->audio)
+        {
+          (void)bcm2711_hdmi_audio_session_uninitialize(&session->audio);
+        }
+    }
   if (ret < 0)
     {
       memset(session, 0, sizeof(*session));
@@ -479,7 +642,12 @@ static int hdmi_clock_open(struct raspi4b_hdmi_s *session)
     {
       return ret;
     }
-  return rate == 0u ? -EINVAL : 0;
+  if (rate == 0u)
+    {
+      return -EINVAL;
+    }
+  session->cec_clock_hz = rate;
+  return 0;
 }
 
 static int hdmi_clock_close(struct raspi4b_hdmi_s *session)
@@ -506,6 +674,7 @@ static int hdmi_clock_close(struct raspi4b_hdmi_s *session)
     }
   memset(&session->clock_session, 0, sizeof(session->clock_session));
   session->clock_initialized = false;
+  session->cec_clock_hz = 0u;
   return 0;
 }
 
@@ -661,17 +830,31 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
     }
   if (!session->fault && !session->controller.fault &&
       !session->timing.fault && !session->phy.fault &&
-      !session->scheduler.fault && !session->audio.fault)
+      !session->scheduler.fault && !session->audio.fault &&
+      !session->cec.fault)
     {
-      return session->clock_initialized || session->clock_acquired ||
-             session->timing.applied || session->phy.applied ||
-             session->scheduler.enabled || session->audio.applied ?
-             -EBUSY : 0;
+      if (session->clock_initialized || session->clock_acquired ||
+          session->timing.applied || session->phy.applied ||
+          session->scheduler.enabled || session->audio.applied ||
+          session->cec.enabled || session->cec.snapshot_valid)
+        {
+          return -EBUSY;
+        }
+      return 0;
     }
   ret = 0;
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+  if (session->cec.fault)
+    {
+      ret = bcm2711_hdmi_cec_session_recover_close(&session->cec);
+    }
+#endif
   if (session->audio.fault)
     {
-      ret = bcm2711_hdmi_audio_session_recover_close(&session->audio);
+      if (ret == 0)
+        {
+          ret = bcm2711_hdmi_audio_session_recover_close(&session->audio);
+        }
     }
   if (ret == 0 && session->controller.fault)
     {
@@ -714,7 +897,8 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
     {
       return -EPERM;
     }
-  if (session->fault || session->controller.fault || session->audio.fault)
+  if (session->fault || session->controller.fault || session->audio.fault ||
+      session->cec.fault)
     {
       return -EUCLEAN;
     }
@@ -723,10 +907,18 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
       return -EBUSY;
     }
   if (session->timing.applied || session->phy.applied ||
-      session->scheduler.enabled || session->audio.applied)
+      session->scheduler.enabled || session->audio.applied ||
+      session->cec.enabled || session->cec.snapshot_valid)
     {
       return -EBUSY;
     }
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+  ret = bcm2711_hdmi_cec_session_uninitialize(&session->cec);
+  if (ret < 0)
+    {
+      return ret;
+    }
+#endif
   ret = bcm2711_hdmi_audio_session_uninitialize(&session->audio);
   if (ret < 0)
     {
@@ -1486,6 +1678,96 @@ int raspi4b_hdmi_apply_audio_infoframe(
                                                poll_limit);
   return ret;
 }
+
+#if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
+int raspi4b_hdmi_cec_enable(struct raspi4b_hdmi_s *session)
+{
+  int ret = hdmi_cec_guard(session);
+
+  if (ret == 0 && (session->cec.enabled || session->cec.snapshot_valid))
+    {
+      return -EBUSY;
+    }
+  if (ret == 0)
+    {
+      ret = hdmi_cec_open(session);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_cec_session_enable(&session->cec,
+                                            session->cec_clock_hz);
+    }
+  return hdmi_cec_finish(session, ret);
+}
+
+int raspi4b_hdmi_cec_set_logical_address(struct raspi4b_hdmi_s *session,
+                                         uint8_t address)
+{
+  int ret = hdmi_cec_guard(session);
+
+  if (ret == 0)
+    {
+      ret = hdmi_cec_open(session);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_cec_session_set_logical_address(&session->cec,
+                                                         address);
+    }
+  return hdmi_cec_finish(session, ret);
+}
+
+int raspi4b_hdmi_cec_transmit(struct raspi4b_hdmi_s *session,
+                              const uint8_t *message, size_t length,
+                              unsigned int poll_limit)
+{
+  int ret = hdmi_cec_guard(session);
+
+  if (ret == 0)
+    {
+      ret = hdmi_cec_open(session);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_cec_session_transmit(&session->cec, message,
+                                              length, poll_limit);
+    }
+  return hdmi_cec_finish(session, ret);
+}
+
+int raspi4b_hdmi_cec_receive(struct raspi4b_hdmi_s *session,
+                             uint8_t *message, size_t *length)
+{
+  int ret = hdmi_cec_guard(session);
+
+  if (ret == 0)
+    {
+      ret = hdmi_cec_open(session);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_cec_session_receive(&session->cec, message,
+                                             length);
+    }
+  return hdmi_cec_finish(session, ret);
+}
+
+int raspi4b_hdmi_cec_stop(struct raspi4b_hdmi_s *session)
+{
+  int ret = hdmi_cec_guard(session);
+
+  if (ret == 0)
+    {
+      ret = hdmi_cec_open(session);
+    }
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_cec_session_stop(&session->cec);
+    }
+  return hdmi_cec_finish(session, ret);
+}
+
+#endif
 
 int raspi4b_hdmi_submit_audio_dma(
   struct raspi4b_hdmi_s *session,

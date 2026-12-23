@@ -257,6 +257,17 @@ config BCM2711_HDMI_AUDIO
 	  HD-window audio registers. No DMA engine, clock ownership, ALSA node or
 	  boot call is supplied.
 
+config BCM2711_HDMI_CEC
+	bool "BCM2711 HDMI CEC register session"
+	depends on ARCH_ARM64
+	default n
+	help
+	  Snapshot and restore the VC5 CEC timing, control, TX/RX data and CPU
+	  interrupt mask registers through separate CEC/HDMI window callbacks.
+	  Support logical-address selection, 16-byte transmit/receive, bounded
+	  completion polling and readback verification. No CEC L2/GIC IRQ
+	  ownership, protocol engine, OS node or boot action is supplied.
+
 config BCM2711_HDMI_DDC
 	bool "BCM2711 HDMI DDC EDID block reader"
 	depends on ARCH_ARM64 && BCM2711_HDMI_TIMING

@@ -50,6 +50,13 @@ static uint32_t g_ddc_regs[0x300 / 4u];
 static uint32_t g_ddc_auto;
 static uint32_t g_audio_regs[0x110 / 4u];
 static uint32_t g_packet_regs[0x400 / 4u];
+static uint32_t g_cec_regs[0x60 / 4u];
+static uint32_t g_cec_mask = UINT32_C(0xc1);
+static uint32_t g_cec_status = UINT32_C(1) << 6;
+static uint32_t g_cec_reads;
+static uint32_t g_cec_writes;
+static bool g_cec_tx_complete;
+static bool g_cec_tx_ack;
 static bool g_packet_started;
 static uint8_t g_ddc_edid[8][128];
 static unsigned int g_ddc_block_limit;
@@ -145,6 +152,32 @@ uint32_t getreg32(unsigned long address)
         }
       return g_dma_regs[off / 4u];
     }
+  if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base &&
+      address <= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base + 0x44u)
+    {
+      uint32_t off = (uint32_t)(address -
+        g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base);
+      uint32_t value = g_cec_regs[off / 4u];
+
+      g_cec_reads++;
+      if (off == 0x10u && (value & (UINT32_C(1) << 20)) != 0u &&
+          g_cec_tx_complete)
+        {
+          value &= ~(UINT32_C(1) << 20);
+          value |= UINT32_C(1) << 31;
+          value |= g_cec_tx_ack ? UINT32_C(1) << 30 : 0u;
+        }
+      return value;
+    }
+  if (address == hdmi + 0x340u)
+    {
+      return g_cec_status;
+    }
+  if (address == hdmi + 0x34cu)
+    {
+      g_cec_reads++;
+      return g_cec_mask;
+    }
   assert(address == hdmi || address == hdmi + 0x1a8u || address == hd ||
          address == dvp + 0xbcu ||
          address == hd + 0xe0u || address == hd + 0xe4u ||
@@ -174,6 +207,11 @@ uint32_t getreg32(unsigned long address)
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
          address == g_resources.port[0].ddc_auto.base + 0x26cu ||
          (address >= hd && address <= hd + 0x100u) ||
+         (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base &&
+          address <= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base + 0x44u) ||
+         address == hdmi + 0x340u || address == hdmi + 0x348u ||
+         address == hdmi + 0x34cu || address == hdmi + 0x350u ||
+         address == hdmi + 0x354u ||
          (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
           address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u));
 
@@ -315,6 +353,39 @@ void putreg32(uint32_t value, unsigned long address)
       g_dma_regs[off / 4u] = value;
       return;
     }
+  if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base &&
+      address <= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base + 0x44u)
+    {
+      g_cec_writes++;
+      g_cec_regs[(address -
+        g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base) / 4u] =
+        value;
+      return;
+    }
+  if (address ==
+      g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base + 0x348u)
+    {
+      g_cec_status &= ~value;
+      return;
+    }
+  if (address ==
+      g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base + 0x350u ||
+      address ==
+      g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base + 0x354u)
+    {
+      g_cec_writes++;
+      if ((address -
+           g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base) ==
+          0x350u)
+        {
+          g_cec_mask |= value;
+        }
+      else
+        {
+          g_cec_mask &= ~value;
+        }
+      return;
+    }
   assert(address == hd || address == dvp + 0xbcu ||
          address == hd + 0xe0u || address == hd + 0xe4u ||
          address == hd + 0xe8u || address == hd + 0xecu ||
@@ -343,6 +414,10 @@ void putreg32(uint32_t value, unsigned long address)
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
          address == g_resources.port[0].ddc_auto.base + 0x26cu ||
          (address >= hd && address <= hd + 0x100u) ||
+         (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base &&
+          address <= g_resources.port[0].window[BCM2711_HDMI_WINDOW_CEC].base + 0x44u) ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base + 0x350u ||
+         address == g_resources.port[0].window[BCM2711_HDMI_WINDOW_HDMI].base + 0x354u ||
          (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
           address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u));
   g_writes++;
@@ -694,6 +769,15 @@ static void reset_model(void)
   g_ddc_auto = 2u;
   memset(g_audio_regs, 0, sizeof(g_audio_regs));
   memset(g_packet_regs, 0, sizeof(g_packet_regs));
+  memset(g_cec_regs, 0, sizeof(g_cec_regs));
+  g_cec_regs[0x10u / 4u] = UINT32_C(0x85a50000);
+  g_cec_regs[0x20u / 4u] = UINT32_C(0x12000000);
+  g_cec_mask = UINT32_C(0xc1);
+  g_cec_status = UINT32_C(1) << 6;
+  g_cec_reads = 0u;
+  g_cec_writes = 0u;
+  g_cec_tx_complete = true;
+  g_cec_tx_ack = true;
   g_packet_started = false;
   memset(g_ddc_edid, 0, sizeof(g_ddc_edid));
   g_ddc_edid[0][0] = 0x00u;
@@ -1234,6 +1318,76 @@ static void test_hdmi_audio_apply(void)
   assert(raspi4b_hdmi_close(&session) == 0);
 }
 
+#ifdef CONFIG_BCM2711_HDMI_CEC
+static void test_hdmi_cec_session(void)
+{
+  struct raspi4b_hdmi_s session;
+  uint8_t message[2] = { 0x04u, 0x82u };
+  uint8_t received[16];
+  size_t length = sizeof(received);
+
+  reset_model();
+  bind_ok(&session);
+  {
+    struct bcm2711_hdmi_ops_s native = session.controller.ops;
+    uint32_t value;
+
+    assert(native.read32(native.context, BCM2711_HDMI_WINDOW_CEC,
+                         session.base[BCM2711_HDMI_WINDOW_CEC],
+                         0x048u, &value) == -EINVAL);
+    assert(native.write32(native.context, BCM2711_HDMI_WINDOW_HDMI,
+                          session.base[BCM2711_HDMI_WINDOW_HDMI],
+                          0x34cu, 0u) == -EINVAL);
+  }
+  assert(raspi4b_hdmi_cec_transmit(&session, message, sizeof(message),
+                                   4u) == -EBUSY);
+  assert(raspi4b_hdmi_cec_set_logical_address(&session, 4u) == -EBUSY);
+  assert(raspi4b_hdmi_cec_receive(&session, received, &length) == -EBUSY);
+  assert(raspi4b_hdmi_cec_stop(&session) == 0);
+  assert(raspi4b_hdmi_cec_enable(&session) == 0);
+  assert(session.cec.enabled && session.cec.snapshot_valid);
+  assert(session.clock_acquired && g_enabled);
+  assert(raspi4b_hdmi_cec_set_logical_address(&session, 4u) == 0);
+  assert((g_cec_regs[0x10u / 4u] & 0x0000f000u) == 0x4000u);
+  assert(raspi4b_hdmi_cec_transmit(&session, message, sizeof(message),
+                                   4u) == 0);
+  assert(g_cec_regs[0x28u / 4u] == UINT32_C(0x00008204));
+  g_cec_regs[0x10u / 4u] |= (UINT32_C(1) << 29) |
+                             (UINT32_C(1) << 28);
+  g_cec_regs[0x38u / 4u] = UINT32_C(0x00008204);
+  length = sizeof(received);
+  assert(raspi4b_hdmi_cec_receive(&session, received, &length) == 0);
+  assert(length == 1u && received[0] == 0x04u);
+  assert(raspi4b_hdmi_cec_stop(&session) == 0);
+  assert(!session.clock_acquired && !g_enabled);
+  assert(g_cec_regs[0x10u / 4u] == UINT32_C(0x850000));
+  assert(g_cec_mask == UINT32_C(0xc1));
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  g_cec_tx_ack = false;
+  assert(raspi4b_hdmi_cec_enable(&session) == 0);
+  assert(raspi4b_hdmi_cec_transmit(&session, message, sizeof(message),
+                                   4u) == -EREMOTEIO);
+  assert(!session.fault && session.clock_acquired);
+  assert(raspi4b_hdmi_cec_stop(&session) == 0);
+  assert(!session.clock_acquired && !g_enabled);
+  assert(raspi4b_hdmi_close(&session) == 0);
+
+  reset_model();
+  bind_ok(&session);
+  assert(raspi4b_hdmi_cec_enable(&session) == 0);
+  g_cec_tx_complete = false;
+  assert(raspi4b_hdmi_cec_transmit(&session, message, sizeof(message),
+                                   1u) == -ETIMEDOUT);
+  assert(session.fault && session.cec.fault && session.clock_acquired);
+  assert(raspi4b_hdmi_close(&session) == -EUCLEAN);
+  assert(raspi4b_hdmi_recover_close(&session) == 0);
+  assert(raspi4b_hdmi_close(&session) == 0);
+}
+#endif
+
 static void test_clock_plan_preflight(void)
 {
   struct bcm2711_hdmi_clock_plan_s plan;
@@ -1270,6 +1424,9 @@ int main(void)
   test_scheduler_start_and_stop();
   test_ddc_edid_read();
   test_hdmi_audio_apply();
+#ifdef CONFIG_BCM2711_HDMI_CEC
+  test_hdmi_cec_session();
+#endif
   test_clock_plan_preflight();
   puts("Pi 4B HDMI observation/clock session tests passed.");
   return 0;

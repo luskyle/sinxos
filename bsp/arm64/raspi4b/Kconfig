@@ -285,6 +285,21 @@ config RASPI4B_HDMI_OBSERVE
 	  retain clock ownership for recover_close. No clock14, external reset,
 	  PHY, L2 IRQ, HPD/DDC transaction, audio or boot call is supplied.
 
+config RASPI4B_HDMI_CEC
+	bool "Expose Pi 4B HDMI CEC register sessions through firmware clock13"
+	depends on RASPI4B_HDMI_OBSERVE && BCM2711_HDMI_CEC
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Add narrowly routed CEC/HDMI register callbacks to the Pi 4B HDMI
+	  session. Each operation holds firmware clock13 and requires a valid
+	  divisor, prefers the CEC window for CEC control/data registers and uses
+	  HDMI-window mask SET/CLEAR to restore interrupt ownership. The caller
+	  explicitly enables, addresses, transmits or receives and later stops;
+	  no boot call, CEC listener, L2/GIC IRQ lease, adapter or OS node is
+	  registered.
+
 config RASPI4B_HDMI_HPD
 	bool "Own Pi 4B HDMI HPD event sources"
 	depends on RASPI4B_HDMI_L2 && RASPI4B_HDMI_OBSERVE
