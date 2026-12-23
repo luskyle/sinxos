@@ -3956,3 +3956,14 @@ stop→release，操作或恢复失败时根据已持有状态回滚或转入控
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-l2-parent-lease-20261223-arm64`。
 尚无真实GIC128投递、物理HDMI总线/HPD电气事件、CEC互操作、适配器或OS节点验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI CEC板级运行所有者阶段（2026-12-23）：新增默认关闭的`RASPI4B_HDMI_CEC_RUNTIME`，
+以独立所有者显式串联HDMI clock13与CEC寄存器会话启用、逻辑地址、共享L2/GIC128
+父中断租约、CEC事件核心、协议发送队列及接收背压。只有显式start才操作硬件，
+发送校验发起地址与逻辑地址一致，正常stop按协议→L2/GIC→寄存器会话顺序释放，
+故障按协议恢复→父中断/事件清理→HDMI/寄存器清理处理并保留可重试状态。完整
+video回归（含运行时3项反向控制）、配置隔离、清洁`--hdmi-cec`与默认ARM64构建、
+强制9 API runtime ELF零未解析及默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-runtime-20261223-arm64`。
+尚无真实GIC128投递、物理CEC总线电气、HDMI时钟/电源序列、CEC适配器、OS节点或
+源/接收端互操作验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

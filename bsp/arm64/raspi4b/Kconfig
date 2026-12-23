@@ -314,6 +314,17 @@ config RASPI4B_HDMI_CEC_IRQ
 	  and after stop. No GIC parent attach, protocol state machine, adapter
 	  or OS node is supplied.
 
+config RASPI4B_HDMI_CEC_RUNTIME
+	bool "Coordinate Pi 4B HDMI CEC end-to-end lifecycle"
+	depends on RASPI4B_HDMI_CEC_PROTOCOL && RASPI4B_HDMI_L2
+	depends on BCM2711_HDMI_CEC_PROTOCOL && ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Coordinate explicit HDMI clock13/session enable, logical address, L2
+	  and GIC128 parent lease, event core, protocol queue and stop/recover.
+	  No boot call or OS node is registered.
+
 config RASPI4B_HDMI_CEC_PROTOCOL
 	bool "Own Pi 4B HDMI CEC transmit queue and receive handoff"
 	depends on RASPI4B_HDMI_CEC_IRQ && BCM2711_HDMI_CEC_PROTOCOL
