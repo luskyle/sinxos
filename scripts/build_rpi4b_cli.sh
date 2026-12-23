@@ -99,6 +99,7 @@ usage() {
   printf 'Use --spi-cli for a hardware image exposing explicit registered normal SPI bus shell commands.\n'
   printf 'Use --camera-cli for a hardware image exposing explicit camera capture shell commands.\n'
   printf 'Use --i2s-cli for a hardware image exposing explicit I2S FIFO shell commands.\n'
+  printf 'Use --uart-cli for a hardware image exposing explicit UART2..5 shell commands.\n'
   printf 'Use --led-cli for a hardware image exposing explicit ACT/PWR LED sessions without boot writes.\n'
   printf 'Use --otp-cli for a hardware image exposing explicit read-only OTP block probes.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
@@ -236,6 +237,7 @@ I2S_TONE=0
 RNG_BOOT=0
 THERMAL_BOOT=0
 UART_MANAGER_BOOT=0
+UART_CLI=0
 PWM_CLI=0
 EDID_CLI=0
 FRAMEBUFFER_DEV=0
@@ -304,6 +306,7 @@ while [[ $# -gt 0 ]]; do
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
+    --uart-cli) UART_MANAGER_BOOT=1; UART_CLI=1; shift ;;
     --pwm-cli) PWM_CLI=1; shift ;;
     --edid-cli) EDID_CLI=1; shift ;;
     --framebuffer-dev) FRAMEBUFFER_DEV=1; shift ;;
@@ -619,6 +622,10 @@ if [[ "${THERMAL_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
 fi
 if [[ "${UART_MANAGER_BOOT}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
   printf 'UART manager boot is not available in QEMU builds.\n' >&2
+  exit 1
+fi
+if [[ "${UART_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf 'UART shell access is not available in QEMU builds.\n' >&2
   exit 1
 fi
 if [[ "${PWM_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
@@ -1633,7 +1640,11 @@ if [[ "${THERMAL_BOOT}" -eq 1 ]]; then
                  "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${UART_MANAGER_BOOT}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-uart-manager-boot"
+  if [[ "${UART_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-uart-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-uart-manager-boot"
+  fi
   CONFIG_LINES+=("CONFIG_PL011_UART=y"
                  "CONFIG_PL011_RX=y"
                  "CONFIG_PL011_UART_DEV=y"
@@ -1655,6 +1666,9 @@ if [[ "${UART_MANAGER_BOOT}" -eq 1 ]]; then
                  "CONFIG_FIRMWARE_CLOCK=y"
                  "CONFIG_FIRMWARE_RESET=y"
                  "CONFIG_BCM2711_CPRMAN=y")
+  if [[ "${UART_CLI}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_UART_CLI=y")
+  fi
 fi
 if [[ "${PWM_CLI}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pwm-cli"

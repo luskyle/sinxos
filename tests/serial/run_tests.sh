@@ -11,9 +11,10 @@ rx_irq_binary="$(mktemp)"
 dev_binary="$(mktemp)"
 manager_binary="$(mktemp)"
 boot_binary="$(mktemp)"
+uart_shell_binary="$(mktemp)"
 board_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${dev_binary}" "${manager_binary}" "${boot_binary}" "${board_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${clock_binary}" "${bus_binary}" "${board_device_binary}" "${irq_binary}" "${rx_irq_binary}" "${dev_binary}" "${manager_binary}" "${boot_binary}" "${uart_shell_binary}" "${board_binary}" "${fixture}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -169,3 +170,76 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_RASPI4B_UART_MANAGER \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_uart_manager_boot.c" \
   -o "${boot_binary}"
 "${boot_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/serial/uart_shell_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/serial/test_uart_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_uart_shell.c" \
+  -o "${uart_shell_binary}"
+"${uart_shell_binary}"
+
+python3 - "${root}" "${uart_shell_binary}.mutations" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+source = (root / 'bsp/arm64/raspi4b/src/raspi4b_uart_shell.c').read_text()
+mutations = {
+    'accept-console-uart': (
+        '  if (ret < 0 || port < 2u || port > 5u)',
+        '  if (ret < 0)',
+    ),
+    'accept-invalid-uart-baud': (
+        '  if (baud < 50u || baud > 4000000u ||',
+        '  if (baud > 4000000u ||',
+    ),
+    'accept-invalid-uart-parity': (
+        '      parity > 2u || stop < 1u || stop > 2u || flow > 1u ||',
+        '      stop < 1u || stop > 2u || flow > 1u ||',
+    ),
+    'accept-long-uart-break': (
+        '  if (ret < 0 || duration < 1u || duration > 400u)',
+        '  if (ret < 0 || duration < 1u)',
+    ),
+    'omit-uart-read-bound': (
+        '  if (ret < 0 || count == 0u || count > UART_SHELL_MAX_XFER)',
+        '  if (ret < 0 || count == 0u)',
+    ),
+    'skip-uart-restore-before-close': (
+        '      ret = file_ioctl(&g_file, PL011_UARTIOC_RESTORE, 0);',
+        '      ret = 0;',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing UART shell mutation anchor: {name}')
+    mutated = out / f'{name}.c'
+    binary = out / name
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/serial/uart_shell_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/serial/test_uart_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'UART shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'UART shell mutation was not rejected: {name}')
+print(f'UART shell reverse controls rejected: {len(mutations)}')
+PY

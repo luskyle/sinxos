@@ -224,6 +224,12 @@ open只允许只读/只写/读写且拒绝TRUNC/APPEND，只允许一个open。l
 硬件故障，超时/帧错误/溢出仍可重试。unregister要求无open/配置/故障；注册、
 注销、互斥锁或解锁失败均不发布假成功，正返回统一转为`-EIO`。
 
+`RASPI4B_UART_CLI`默认关闭，注册`uart
+status|open|config|write|read|flush|break|rts|modem|close|recover`。
+`open`只选择已注册的`/dev/ttyS2..5`；`config`通过termios设置5..8位、校验、
+停止位、流控和有界超时，数据操作每次最多128字节，break为1..400ms。
+modem/RTS使用现有TIOCM路径，失败不重放，启动时不配置或打开任何端口。
+
 `test_pl011_uart_dev.c`覆盖注册/路径/回调/复用拒绝、独占open、配置与状态、
 读写/flush、长度/别名/回绕/位置边界、读超时/行错误可重试与硬件故障锁存、
 写/flush/恢复/注册/注销/锁故障以及中断上下文。11份反向控制均编译成功并被
@@ -636,3 +642,5 @@ arm即时变化、超时瞬间变化、EINTR、告警通知/取消失败、TX与
 尚无真实四针握手、快速CTS脉冲、长时间并发等待或GIC153 modem中断真机验收；
 两个采样点之间的多次快速翻转可能合并为一次观察，软件流控、DTR/DSR/DCD/RI、
 canonical/信号、DMA和UART PWM/调制仍未完成，`hardware_verified=false`。
+
+UART显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_UART_CLI`与`--uart-cli`专用构建。`uart status|open|config|write|read|flush|break|rts|modem|close|recover`只选择已注册的`/dev/ttyS2..5`，通过真实termios配置5..8位、校验、停止位、RTS/CTS与有界超时；每个读写执行一次最多128字节的传输，break为1..400ms，modem/RTS经现有TIOCM路径，错误不重放并通过显式restore/recover关闭。完整serial回归（新增shell单元及6项反向控制，原有PL011、IRQ、RX、字符设备、manager与boot组合）、配置隔离、清洁`--uart-cli`871步和默认844步ARM64构建、启用镜像含uart命令与manager入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cli-20261224-arm64`。尚无真实UART2..5排针/TTL电平、对端波特率/帧格式、GIC153中断、break/CTS/RTS物理信号、热插拔或长期故障恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

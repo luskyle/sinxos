@@ -1807,6 +1807,18 @@ if ! grep -Fxq 'CONFIG_RASPI4B_I2S_AUDIO_DEV=y' "${i2s_cli_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --uart-cli \
+  >"${TMP_DIR}/uart-cli.log" 2>&1
+uart_cli_config="${TEST_ROOT}/_build/raspi4b-cli-uart-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER=y' "${uart_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_UART_CLI=y' "${uart_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_UART_MANAGER_BOOT=y' "${uart_cli_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --uart-cli \
+     >"${TMP_DIR}/uart-cli-qemu.log" 2>&1; then
+  printf 'UART CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --spi-cli \
   >"${TMP_DIR}/spi-cli.log" 2>&1
 spi_cli_config="${TEST_ROOT}/_build/raspi4b-cli-spi-cli/seen.config"
