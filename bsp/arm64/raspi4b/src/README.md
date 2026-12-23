@@ -100,6 +100,7 @@
 | `raspi4b_genet_net_test` | 标准 UDP socket 的 529 次往返、两轮启停及可选 PHY 限速恢复；100 Mbps 已真机通过，千兆 CRC/丢包未解决 |
 | `raspi4b_cache_test` | PHY 诊断镜像中检查 CPU 数据缓存维护；不验证设备 DMA |
 | `raspi4b_rng200` | 验证 Pi 4B RNG200 资源，按配置注册原始随机字设备、提供显式受控会话，或用 64 字节健康输出播种 ChaCha20 后恢复原控制并显式发布 `/dev/random`、`/dev/urandom`（无熵质量估计/认证） |
+| `raspi4b_rng200_shell` | 默认关闭的`rng status\|open\|read\|close`显式命令：只打开已播种`/dev/random`或`/dev/urandom`，读取1..4096字节并只给出CRC32/长度，不打印随机字节、不访问原始RNG200寄存器，启动不采样 |
 | raspi4b_pm_power | 只在显式启用时把已初始化的固件 power provider 交给允许域掩码控制的单域会话；快照、漂移检查、写后重查与原状态恢复，不自动切换域 |
 | `raspi4b_thermal` | 验证 AVS monitor/thermal zone DTB 资源并按配置注册只读 `/dev/thermal0` |
 | `raspi4b_thermal_worker` | 默认关闭的独立 work queue：只使用已注册 AVS 传感器快照，周期节流采样、迟滞动作回调、同步停止、FAULT/显式恢复和队列故障保留；不自动 boot 启动、不接冷却执行器 |
@@ -989,3 +990,5 @@ UART显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_UART_CLI`�
 SD块设备显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SD_CLI`与`--sd-cli`专用构建。`sd status|open ro|rw|read sector|write sector byte|close`通过真实`open_blockdriver`打开已注册的`/dev/mmcsd0`，先读geometry再按512字节扇区范围校验；只读会话始终可用，写入仅在`RASPI4B_SD_WRITE`下开放并继续受现有FAT数据分区写边界约束。命令不扫描、不自动切换写权限、不重放扇区，启动时不访问介质。完整storage回归（新增只读/写两种ABI的SD shell单元及反向控制）、配置隔离、清洁`--sd-cli`846步和默认844步ARM64构建、启用镜像含sd命令与块驱动入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-20261224-arm64`。尚无真实SD卡扇区读写、介质错误/热插拔、FAT分区边界真机验证、写回数据持久性或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 Watchdog显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_WATCHDOG_CLI`与`--watchdog-cli`专用构建。`wdt status|open|timeout|start|feed|stop|close`只操作已注册的`/dev/watchdog0`；timeout限制1000..60000ms，feed为1..16次有界keepalive，stop/close始终尝试关狗，失败保留错误供显式关闭，启动时不访问或启动看门狗。完整watchdog回归（新增shell单元及4项反向控制，原有PM、设备、guard、共享期限与故障测试）、配置隔离、清洁`--watchdog-cli`853步和默认844步ARM64构建、启用镜像含wdt命令与PM/设备入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-20261224-arm64`。尚无真实看门狗超时复位、暂停/停止、硬件寄存器异常、长时间guard共存或复位后启动恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RNG显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_RNG200_CLI`与`--rng-cli`专用构建。`rng status|open random|urandom|read bytes|close`只打开已注册的已播种`/dev/random`或`/dev/urandom`；读取1..4096字节并只输出长度、CRC32，不打印随机字节；命令不访问原始RNG200寄存器、不重新播种、不自动恢复或启动时采样。完整RNG200回归（新增shell单元及反向控制，原有RNG200、会话、ChaCha20、随机设备、DTB与配置模型）、配置隔离、清洁`--rng-cli`850步和默认844步ARM64构建、启用镜像含rng命令与随机生成器入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng-cli-20261224-arm64`。尚无真实RNG200播种、熵质量/健康字统计、随机节点连续读取、端口复用、断电/低功耗或长期并发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

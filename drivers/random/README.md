@@ -36,3 +36,10 @@ fork 语义或认证声明。
 启用 `RASPI4B_RNG200_RANDOM` 时，`arc4random_buf` 会先走 `getrandom`，
 设备不可用时仍保留原有回退路径。原始 `/dev/hwrng0` 的既有行为不变。
 这仍未进行熵质量估计、密码学认证、侧信道测量或真机随机设备验收。
+
+`RASPI4B_RNG200_CLI`默认关闭，注册`rng
+status|open|read|close`。`open`只选择已播种的`/dev/random`或
+`/dev/urandom`；`read`读取1..4096字节并只输出长度和CRC32，不打印随机
+内容，不访问原始RNG200寄存器，也不在启动时采样。
+
+RNG显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_RNG200_CLI`与`--rng-cli`专用构建。`rng status|open random|urandom|read bytes|close`只打开已注册的已播种`/dev/random`或`/dev/urandom`；读取1..4096字节并只输出长度、CRC32，不打印随机字节；命令不访问原始RNG200寄存器、不重新播种、不自动恢复或启动时采样。完整RNG200回归（新增shell单元及反向控制，原有RNG200、会话、ChaCha20、随机设备、DTB与配置模型）、配置隔离、清洁`--rng-cli`850步和默认844步ARM64构建、启用镜像含rng命令与随机生成器入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng-cli-20261224-arm64`。尚无真实RNG200播种、熵质量/健康字统计、随机节点连续读取、端口复用、断电/低功耗或长期并发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

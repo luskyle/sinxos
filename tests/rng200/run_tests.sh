@@ -8,8 +8,9 @@ chacha_binary="$(mktemp)"
 random_binary="$(mktemp)"
 board_binary="$(mktemp)"
 device_binary="$(mktemp)"
+rng_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${session_binary}" "${chacha_binary}" "${random_binary}" "${board_binary}" "${device_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${session_binary}" "${chacha_binary}" "${random_binary}" "${board_binary}" "${device_binary}" "${rng_shell_binary}" "${fixture}"' EXIT
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -48,6 +49,15 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/rng200/test_device.c" \
   "${root}/drivers/random/bcm_rng200_dev.c" -o "${device_binary}"
 "${device_binary}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/rng200/shell_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/rng200/test_rng_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_rng200_shell.c" \
+  -o "${rng_shell_binary}"
+"${rng_shell_binary}"
 
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then
   libfdt="${SINXOS_DTINFO_LIBFDT_DIR}"

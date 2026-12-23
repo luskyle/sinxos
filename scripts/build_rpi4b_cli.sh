@@ -113,6 +113,7 @@ usage() {
   printf 'Use --watchdog-test to verify PM watchdog start, feed, stop and restart.\n'
   printf 'Use --watchdog-reset-test to also verify an intentional watchdog reset.\n'
   printf 'Use --watchdog-cli for a hardware image exposing a bounded watchdog shell session.\n'
+  printf 'Use --rng-cli for a hardware image exposing seeded random-device shell commands.\n'
   printf 'Use --sdio-test to probe the mmcnr SDHCI SDIO host on real hardware.\n'
   printf 'Use --sdio-cmd53-test to also verify a read-only CMD53 CCCR transfer on real hardware.\n'
   printf 'Use --sdio-data-test to verify CMD53 block reads, rejected-write recovery and 4-bit transfers.\n'
@@ -210,6 +211,7 @@ PM_TEST=0
 WATCHDOG_TEST=0
 WATCHDOG_RESET_TEST=0
 WATCHDOG_CLI=0
+RNG_CLI=0
 PM=0
 V3D=0
 V3D_TEST=0
@@ -397,6 +399,7 @@ while [[ $# -gt 0 ]]; do
     --watchdog-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; shift ;;
     --watchdog-reset-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; WATCHDOG_RESET_TEST=1; shift ;;
     --watchdog-cli) PM=1; WATCHDOG_CLI=1; shift ;;
+    --rng-cli) RNG_BOOT=1; RNG_CLI=1; shift ;;
     --sdio-test) SDIO_TEST=1; shift ;;
     --sdio-cmd53-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; shift ;;
     --sdio-data-test) SDIO_TEST=1; SDIO_CMD53_TEST=1; SDIO_DATA_TEST=1; shift ;;
@@ -1625,13 +1628,20 @@ if [[ "${I2S_TONE}" -eq 1 ]]; then
                  "CONFIG_BCM2711_CPRMAN=y")
 fi
 if [[ "${RNG_BOOT}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-rng-boot"
+  if [[ "${RNG_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-rng-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-rng-boot"
+  fi
   CONFIG_LINES+=("CONFIG_CHACHA20_RNG=y"
                  "CONFIG_BCM_RNG200=y"
                  "CONFIG_RASPI4B_RNG200=y"
                  "CONFIG_RASPI4B_RNG200_SESSION=y"
                  "CONFIG_RASPI4B_RNG200_RANDOM=y"
                  "CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y")
+  if [[ "${RNG_CLI}" -eq 1 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_RNG200_CLI=y")
+  fi
 fi
 if [[ "${THERMAL_BOOT}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-thermal-boot"

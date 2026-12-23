@@ -2740,6 +2740,17 @@ config RASPI4B_RNG200_RANDOM_BOOT
 	  register /dev/random and /dev/urandom. Failure leaves both nodes absent
 	  and does not expose unseeded bytes. No entropy-quality claim is made.
 
+config RASPI4B_RNG200_CLI
+	bool "Expose an explicit seeded random-device shell command"
+	depends on RASPI4B_RNG200_RANDOM_BOOT
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'rng status|open|read|close'. open selects /dev/random or
+	  /dev/urandom; read drains 1..4096 bytes and reports only length and
+	  CRC32. Random bytes are never printed and no raw RNG200 register,
+	  reseed or boot operation is exposed.
+
 config RASPI4B_LOOPBACK_SELFTEST
 	bool "Test IPv4 UDP delivery through software loopback"
 	depends on RASPI4B_NET_SELFTEST && NET_LOOPBACK && NET_SOCKOPTS

@@ -116,6 +116,9 @@
 #ifdef CONFIG_RASPI4B_WATCHDOG_CLI
 #  include "raspi4b_watchdog_shell.h"
 #endif
+#ifdef CONFIG_RASPI4B_RNG200_CLI
+#  include "raspi4b_rng200_shell.h"
+#endif
 #ifdef CONFIG_RASPI4B_EDID_CLI
 #  include "raspi4b_edid_shell.h"
 #endif
@@ -702,10 +705,10 @@ int sinxos_shell_main(int argc, char *argv[])
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
     defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
-    defined(CONFIG_RASPI4B_I2C_CLI) || defined(CONFIG_RASPI4B_SPI_CLI) || defined(CONFIG_RASPI4B_CAMERA_CAPTURE_CLI) || defined(CONFIG_RASPI4B_I2S_CLI) || defined(CONFIG_RASPI4B_UART_CLI) || defined(CONFIG_RASPI4B_SD_CLI) || defined(CONFIG_RASPI4B_WATCHDOG_CLI) || \
+    defined(CONFIG_RASPI4B_I2C_CLI) || defined(CONFIG_RASPI4B_SPI_CLI) || defined(CONFIG_RASPI4B_CAMERA_CAPTURE_CLI) || defined(CONFIG_RASPI4B_I2S_CLI) || defined(CONFIG_RASPI4B_UART_CLI) || defined(CONFIG_RASPI4B_SD_CLI) || defined(CONFIG_RASPI4B_WATCHDOG_CLI) || defined(CONFIG_RASPI4B_RNG200_CLI) || \
     defined(CONFIG_RASPI4B_EDID_CLI) || defined(CONFIG_RASPI4B_HDMI_CEC_CLI) || \
     defined(CONFIG_RASPI4B_HDMI_DISPLAY_CLI)
-  struct sinxos_shell_command_s extra_commands[17];
+  struct sinxos_shell_command_s extra_commands[18];
   unsigned int extra_count = 0;
 #  ifdef CONFIG_RASPI4B_USB_HID_RUNTIME
   extra_commands[extra_count++] = g_raspi4b_hid_command;
@@ -749,6 +752,9 @@ int sinxos_shell_main(int argc, char *argv[])
 #  ifdef CONFIG_RASPI4B_WATCHDOG_CLI
   extra_commands[extra_count++] = g_raspi4b_watchdog_command;
 #  endif
+#  ifdef CONFIG_RASPI4B_RNG200_CLI
+  extra_commands[extra_count++] = g_raspi4b_rng_command;
+#  endif
 #  ifdef CONFIG_RASPI4B_EDID_CLI
   extra_commands[extra_count++] = g_raspi4b_edid_command;
 #  endif
@@ -769,7 +775,7 @@ int sinxos_shell_main(int argc, char *argv[])
 #if defined(CONFIG_RASPI4B_USB_HID_RUNTIME) || defined(CONFIG_RASPI4B_BT_CLI) || \
     defined(CONFIG_RASPI4B_LED_CLI) || defined(CONFIG_RASPI4B_GPIO_CLI) || defined(CONFIG_RASPI4B_OTP_CLI) || \
     defined(CONFIG_RASPI4B_THERMAL_CLI) || defined(CONFIG_RASPI4B_PWM_CLI) || \
-    defined(CONFIG_RASPI4B_I2C_CLI) || defined(CONFIG_RASPI4B_SPI_CLI) || defined(CONFIG_RASPI4B_CAMERA_CAPTURE_CLI) || defined(CONFIG_RASPI4B_I2S_CLI) || defined(CONFIG_RASPI4B_UART_CLI) || defined(CONFIG_RASPI4B_SD_CLI) || defined(CONFIG_RASPI4B_WATCHDOG_CLI) || \
+    defined(CONFIG_RASPI4B_I2C_CLI) || defined(CONFIG_RASPI4B_SPI_CLI) || defined(CONFIG_RASPI4B_CAMERA_CAPTURE_CLI) || defined(CONFIG_RASPI4B_I2S_CLI) || defined(CONFIG_RASPI4B_UART_CLI) || defined(CONFIG_RASPI4B_SD_CLI) || defined(CONFIG_RASPI4B_WATCHDOG_CLI) || defined(CONFIG_RASPI4B_RNG200_CLI) || \
     defined(CONFIG_RASPI4B_EDID_CLI) || defined(CONFIG_RASPI4B_HDMI_CEC_CLI) || \
     defined(CONFIG_RASPI4B_HDMI_DISPLAY_CLI)
     .commands = extra_commands,

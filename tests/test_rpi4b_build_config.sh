@@ -1830,6 +1830,17 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PM=y' "${watchdog_cli_config}" ||
   exit 1
 fi
 
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rng-cli \
+  >"${TMP_DIR}/rng-cli.log" 2>&1
+rng_cli_config="${TEST_ROOT}/_build/raspi4b-cli-rng-cli/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_RNG200_RANDOM_BOOT=y' "${rng_cli_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_RNG200_CLI=y' "${rng_cli_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --rng-cli \
+     >"${TMP_DIR}/rng-cli-qemu.log" 2>&1; then
+  printf 'RNG CLI configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --sd-cli \
   >"${TMP_DIR}/sd-cli.log" 2>&1
 sd_cli_config="${TEST_ROOT}/_build/raspi4b-cli-sd-cli/seen.config"
