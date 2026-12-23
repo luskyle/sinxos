@@ -61,7 +61,7 @@ if(CONFIG_BCM2711_HDMI_AUDIO)
   if(NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "BCM2711_HDMI_AUDIO requires ARM64")
   endif()
-  target_sources(drivers PRIVATE gpu/bcm2711_hdmi_audio.c)
+  target_sources(drivers PRIVATE gpu/bcm2711_hdmi_audio.c gpu/bcm2711_hdmi_audio_infoframe.c)
 endif()
 
 if(CONFIG_BCM2711_HDMI_DDC)

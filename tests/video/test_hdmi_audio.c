@@ -3,15 +3,19 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-static uint32_t g_regs[0x120/4u];
+static uint32_t g_regs[0x500/4u];
 static unsigned g_writes;
 static int g_fail_at;
+static bool g_packet_started;
 
-static int mock_read(void *c,uint32_t o,uint32_t *v){(void)c; if(o>=0x120u||(o&3u)) return -EIO; *v=g_regs[o/4u]; return 0;}
-static int mock_write(void *c,uint32_t o,uint32_t v){(void)c; if(o>=0x120u||(o&3u)) return -EIO; g_writes++; if((int)g_writes==g_fail_at) return -EIO; g_regs[o/4u]=v; return 0;}
+static int mock_read(void *c,uint32_t o,uint32_t *v){(void)c; if(o>=0x500u||(o&3u)) return -EIO; *v=g_regs[o/4u]; if(o==0x0c4u && g_packet_started) *v |= 16u; return 0;}
+static int mock_write(void *c,uint32_t o,uint32_t v){(void)c; if(o>=0x500u||(o&3u)) return -EIO; g_writes++; if((int)g_writes==g_fail_at) return -EIO; g_regs[o/4u]=v; if(o==0x0bcu && (v&16u)) g_packet_started=true; if(o==0x0bcu && !(v&16u)) g_packet_started=false; return 0;}
+static int mock_packet_read(void *c,uint32_t o,uint32_t *v){return mock_read(c,o+0x400u,v);}
+static int mock_packet_write(void *c,uint32_t o,uint32_t v){return mock_write(c,o+0x400u,v);}
 static void mock_barrier(void *c){(void)c;}
 
 #include "drivers/gpu/bcm2711_hdmi_audio.h"
@@ -65,7 +69,7 @@ int main(void)
 
   {
     struct bcm2711_hdmi_audio_session_s session;
-    struct bcm2711_hdmi_audio_ops_s ops = {mock_read, mock_write, mock_barrier, NULL};
+    struct bcm2711_hdmi_audio_ops_s ops = {mock_read, mock_write, mock_barrier, NULL, mock_packet_read, mock_packet_write};
     assert(bcm2711_hdmi_audio_session_initialize(NULL, &ops, 0u) == -EINVAL);
     assert(bcm2711_hdmi_audio_session_initialize(&session, NULL, 0u) == -EINVAL);
     assert(bcm2711_hdmi_audio_session_initialize(&session, &ops, 2u) == -EINVAL);
@@ -95,6 +99,24 @@ int main(void)
     g_fail_at = 0;
     assert(bcm2711_hdmi_audio_session_recover_close(&session) == 0);
     assert(bcm2711_hdmi_audio_session_uninitialize(&session) == 0);
+
+    {
+      struct bcm2711_hdmi_audio_infoframe_s frame;
+      struct bcm2711_hdmi_audio_ops_s packet_ops = {mock_read, mock_write, mock_barrier, NULL, mock_packet_read, mock_packet_write};
+      assert(bcm2711_hdmi_audio_session_initialize(&session, &packet_ops, 0u) == 0);
+      memset(g_regs, 0, sizeof(g_regs)); g_packet_started = false; g_writes = 0u; g_fail_at = 0;
+      assert(bcm2711_hdmi_audio_infoframe_build(2u, 0u, 1u, 1u, 2u,
+                                                false, &frame) == 0);
+      assert(bcm2711_hdmi_audio_infoframe_write_ram(&session, &frame, 4u) == 0);
+      assert(bcm2711_hdmi_audio_infoframe_write_ram(&session, &frame, 0u) == -EINVAL);
+      frame.bytes[9] ^= 1u;
+      assert(bcm2711_hdmi_audio_infoframe_write_ram(&session, &frame, 4u) == -EBADMSG);
+      frame.bytes[9] ^= 1u;
+      assert(g_writes > 0u);
+      assert(g_regs[0x0bcu / 4u] == (UINT32_C(1) << 4));
+      assert(g_regs[0x490u / 4u] == UINT32_C(0x11050184));
+      assert(bcm2711_hdmi_audio_session_uninitialize(&session) == 0);
+    }
   }
   puts("BCM2711 HDMI MAI audio planning tests passed.");
   return 0;

@@ -3868,3 +3868,14 @@ VC5 HDMI路径计算PCM MAI控制/格式/阈值、通道映射、Audio Packet、
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-20261223-arm64`。
 尚无真实HDMI音频DMA、infoframe/声道电气输出、音频驱动节点、时钟持续租约、音频
 编解码和真机播放验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+HDMI Audio InfoFrame阶段（2026-12-23）：新增默认关闭的`bcm2711_hdmi_audio_infoframe`
+构造/校验和VC5 Packet RAM写入路径，校验CEA-861头、长度、声道载荷和checksum，
+按Audio信息包ID 4停止旧包、将10字节载荷按小端写入0x24步长槽位并清空剩余
+槽位后启用；板级`raspi4b_hdmi_apply_audio_infoframe`通过共享packet窗口和
+HD音频窗口白名单调用，失败保留fault。完整video回归、3份InfoFrame反向控制、
+Clean `--hdmi-audio` ARM64 846步、强制9 API ELF零未解析和默认镜像符号隔离
+通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-audio-infoframe-20261223-arm64`。
+尚无真实Power/DMA提交、InfoFrame真机解析、音频播放、音频电气或HDMI接收端验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

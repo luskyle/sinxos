@@ -209,6 +209,44 @@ static int audio_write_verify(struct bcm2711_hdmi_audio_session_s *session,
   return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;
 }
 
+static int audio_packet_read(struct bcm2711_hdmi_audio_session_s *session,
+                             uint32_t offset, uint32_t *value)
+{
+  int ret;
+
+  if (session->ops.packet_read == NULL)
+    {
+      return -ENOTSUP;
+    }
+  ret = session->ops.packet_read(session->ops.context, offset, value);
+  session->ops.barrier(session->ops.context);
+  return ret > 0 || (ret == 0 && *value == UINT32_MAX) ? -EIO : ret;
+}
+
+static int audio_packet_write_verify(
+  struct bcm2711_hdmi_audio_session_s *session, uint32_t offset,
+  uint32_t value)
+{
+  uint32_t actual = 0u;
+  int ret;
+
+  if (session->ops.packet_write == NULL)
+    {
+      return -ENOTSUP;
+    }
+  ret = session->ops.packet_write(session->ops.context, offset, value);
+  session->ops.barrier(session->ops.context);
+  if (ret > 0)
+    {
+      return -EIO;
+    }
+  if (ret == 0)
+    {
+      ret = audio_packet_read(session, offset, &actual);
+    }
+  return ret < 0 ? ret : actual == value ? 0 : -EUCLEAN;
+}
+
 static void audio_offsets(const struct bcm2711_hdmi_audio_session_s *session,
                           uint32_t offsets[AUDIO_REGISTER_COUNT])
 {
@@ -413,4 +451,115 @@ int bcm2711_hdmi_audio_session_uninitialize(
     }
   memset(session, 0, sizeof(*session));
   return 0;
+}
+
+int bcm2711_hdmi_audio_infoframe_write_ram(
+  struct bcm2711_hdmi_audio_session_s *session,
+  const struct bcm2711_hdmi_audio_infoframe_s *frame,
+  unsigned int poll_limit)
+{
+  uint32_t config;
+  uint32_t status;
+  uint32_t packet_reg;
+  uint32_t packet_end;
+  unsigned int polls;
+  unsigned int i;
+  int ret;
+
+  if (!audio_session_valid(session) || frame == NULL || poll_limit == 0u ||
+      session->ops.packet_read == NULL || session->ops.packet_write == NULL)
+    {
+      return -EINVAL;
+    }
+  if (bcm2711_hdmi_audio_infoframe_validate(frame) < 0)
+    {
+      return -EBADMSG;
+    }
+  ret = audio_read(session, BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG, &config);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = audio_write_verify(session, BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG,
+                           config & ~(UINT32_C(1) <<
+                                      BCM2711_HDMI_AUDIO_INFOFRAME_PACKET));
+  if (ret < 0)
+    {
+      return ret;
+    }
+  for (polls = 0u; polls < poll_limit; polls++)
+    {
+      ret = audio_read(session, BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS, &status);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if ((status & (UINT32_C(1) <<
+                     BCM2711_HDMI_AUDIO_INFOFRAME_PACKET)) == 0u)
+        {
+          break;
+        }
+      session->ops.barrier(session->ops.context);
+    }
+  if (polls == poll_limit)
+    {
+      return -ETIMEDOUT;
+    }
+  packet_reg = BCM2711_HDMI_AUDIO_RAM_PACKET_START +
+               BCM2711_HDMI_AUDIO_PACKET_STRIDE *
+               BCM2711_HDMI_AUDIO_INFOFRAME_PACKET;
+  packet_end = packet_reg + BCM2711_HDMI_AUDIO_PACKET_STRIDE;
+  for (i = 0u; i < BCM2711_HDMI_AUDIO_INFOFRAME_SIZE; i += 4u)
+    {
+      uint32_t word = (uint32_t)frame->bytes[i];
+      if (i + 1u < BCM2711_HDMI_AUDIO_INFOFRAME_SIZE)
+        {
+          word |= (uint32_t)frame->bytes[i + 1u] << 8u;
+        }
+      if (i + 2u < BCM2711_HDMI_AUDIO_INFOFRAME_SIZE)
+        {
+          word |= (uint32_t)frame->bytes[i + 2u] << 16u;
+        }
+      if (i + 3u < BCM2711_HDMI_AUDIO_INFOFRAME_SIZE)
+        {
+          word |= (uint32_t)frame->bytes[i + 3u] << 24u;
+        }
+      ret = audio_packet_write_verify(session, packet_reg, word);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      packet_reg += 4u;
+    }
+  while (packet_reg < packet_end)
+    {
+      ret = audio_packet_write_verify(session, packet_reg, 0u);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      packet_reg += 4u;
+    }
+  ret = audio_write_verify(session, BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG,
+                           config | (UINT32_C(1) <<
+                                      BCM2711_HDMI_AUDIO_INFOFRAME_PACKET));
+  if (ret < 0)
+    {
+      return ret;
+    }
+  for (polls = 0u; polls < poll_limit; polls++)
+    {
+      ret = audio_read(session, BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS, &status);
+      if (ret < 0)
+        {
+          return ret;
+        }
+      if ((status & (UINT32_C(1) <<
+                     BCM2711_HDMI_AUDIO_INFOFRAME_PACKET)) != 0u)
+        {
+          return 0;
+        }
+      session->ops.barrier(session->ops.context);
+    }
+  return -ETIMEDOUT;
 }

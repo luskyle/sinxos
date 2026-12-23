@@ -126,6 +126,8 @@ static bool hdmi_audio_offset_allowed(uint32_t offset)
       case BCM2711_HDMI_AUDIO_CRP_CFG:
       case BCM2711_HDMI_AUDIO_CTS0:
       case BCM2711_HDMI_AUDIO_CTS1:
+      case BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG:
+      case BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS:
         return true;
 
       default:
@@ -162,7 +164,9 @@ static int hdmi_native_read32(void *context, unsigned int window,
       offset == BCM2711_HDMI_TIMING_MISC ||
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
       offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1 ||
-      hdmi_audio_offset_allowed(offset)));
+      hdmi_audio_offset_allowed(offset))) ||
+    (window == BCM2711_HDMI_WINDOW_PACKET &&
+     offset < 0x400u);
   if (!hdmi_session_valid(session) || !allowed ||
       (window == HDMI_DDC_BSC_WINDOW ?
        (base != session->ddc_bsc_base ||
@@ -210,6 +214,8 @@ static int hdmi_native_write32(void *context, unsigned int window,
                    offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI0 ||
                    offset == BCM2711_HDMI_TIMING_VID_CTL_HDMI1 ||
                    hdmi_audio_offset_allowed(offset))) ||
+                 (window == BCM2711_HDMI_WINDOW_PACKET &&
+                  offset < 0x400u) ||
                  (window == BCM2711_HDMI_WINDOW_DVP &&
                   offset == HDMI_CLOCK_STOP);
 
@@ -1220,6 +1226,26 @@ static int hdmi_audio_write(void *context, uint32_t offset, uint32_t value)
   return hdmi_native_write32(session, BCM2711_HDMI_WINDOW_HD, session->base[BCM2711_HDMI_WINDOW_HD], offset, value);
 }
 
+static int hdmi_audio_packet_read(void *context, uint32_t offset,
+                                  uint32_t *value)
+{
+  struct raspi4b_hdmi_s *session = context;
+
+  return hdmi_native_read32(session, BCM2711_HDMI_WINDOW_PACKET,
+                            session->base[BCM2711_HDMI_WINDOW_PACKET],
+                            offset, value);
+}
+
+static int hdmi_audio_packet_write(void *context, uint32_t offset,
+                                   uint32_t value)
+{
+  struct raspi4b_hdmi_s *session = context;
+
+  return hdmi_native_write32(session, BCM2711_HDMI_WINDOW_PACKET,
+                             session->base[BCM2711_HDMI_WINDOW_PACKET],
+                             offset, value);
+}
+
 static void hdmi_audio_barrier(void *context)
 {
   hdmi_native_barrier(context);
@@ -1353,7 +1379,8 @@ int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
   struct bcm2711_hdmi_audio_session_s audio;
   struct bcm2711_hdmi_audio_ops_s ops =
   {
-    hdmi_audio_read, hdmi_audio_write, hdmi_audio_barrier, session
+    hdmi_audio_read, hdmi_audio_write, hdmi_audio_barrier, session,
+    hdmi_audio_packet_read, hdmi_audio_packet_write
   };
   uint32_t clock_hz;
   int ret;
@@ -1389,6 +1416,49 @@ int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
         {
           ret = hdmi_fault(session, cleanup);
         }
+    }
+  {
+    int cleanup = bcm2711_hdmi_audio_session_uninitialize(&audio);
+    if (cleanup < 0 && ret >= 0)
+      {
+        ret = hdmi_fault(session, cleanup);
+      }
+  }
+  return ret;
+}
+
+
+int raspi4b_hdmi_apply_audio_infoframe(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2711_hdmi_audio_infoframe_s *frame,
+  unsigned int poll_limit)
+{
+  struct bcm2711_hdmi_audio_session_s audio;
+  struct bcm2711_hdmi_audio_ops_s ops =
+  {
+    hdmi_audio_read, hdmi_audio_write, hdmi_audio_barrier, session,
+    hdmi_audio_packet_read, hdmi_audio_packet_write
+  };
+  int ret;
+
+  if (!hdmi_session_valid(session) || frame == NULL)
+    {
+      return -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault || session->controller.fault)
+    {
+      return -EUCLEAN;
+    }
+  memset(&audio, 0, sizeof(audio));
+  ret = bcm2711_hdmi_audio_session_initialize(&audio, &ops, session->port);
+  if (ret == 0)
+    {
+      ret = bcm2711_hdmi_audio_infoframe_write_ram(&audio, frame,
+                                                   poll_limit);
     }
   {
     int cleanup = bcm2711_hdmi_audio_session_uninitialize(&audio);

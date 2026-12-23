@@ -47,6 +47,8 @@ static unsigned int g_fail_put_at;
 static uint32_t g_ddc_regs[0x300 / 4u];
 static uint32_t g_ddc_auto;
 static uint32_t g_audio_regs[0x110 / 4u];
+static uint32_t g_packet_regs[0x400 / 4u];
+static bool g_packet_started;
 static uint8_t g_ddc_edid[8][128];
 static unsigned int g_ddc_block_limit;
 static bool g_ddc_active;
@@ -147,7 +149,10 @@ uint32_t getreg32(unsigned long address)
          (address >= g_resources.port[0].ddc_bsc.base &&
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
          address == g_resources.port[0].ddc_auto.base + 0x26cu ||
-         (address >= hd && address <= hd + 0x100u));
+         (address >= hd && address <= hd + 0x100u) ||
+         (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
+          address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u));
+
   g_reads++;
   if (g_fail_read)
     {
@@ -183,6 +188,17 @@ uint32_t getreg32(unsigned long address)
   if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
     {
       return g_ddc_auto;
+    }
+  if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
+      address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u)
+    {
+      uint32_t off = address - g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base;
+      uint32_t value = g_packet_regs[off / 4u];
+      if (off == BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS && g_packet_started)
+        {
+          value |= (UINT32_C(1) << BCM2711_HDMI_AUDIO_INFOFRAME_PACKET);
+        }
+      return value;
     }
   if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
     {
@@ -290,7 +306,9 @@ void putreg32(uint32_t value, unsigned long address)
          (address >= g_resources.port[0].ddc_bsc.base &&
           address < g_resources.port[0].ddc_bsc.base + 0x54u) ||
          address == g_resources.port[0].ddc_auto.base + 0x26cu ||
-         (address >= hd && address <= hd + 0x100u));
+         (address >= hd && address <= hd + 0x100u) ||
+         (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
+          address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u));
   g_writes++;
   if (g_fail_put_at != 0u && g_writes == g_fail_put_at)
     {
@@ -365,6 +383,17 @@ void putreg32(uint32_t value, unsigned long address)
   else if (address == g_resources.port[0].ddc_auto.base + 0x26cu)
     {
       g_ddc_auto = value;
+    }
+  else if (address >= g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base &&
+           address < g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base + 0x400u)
+    {
+      uint32_t off = address - g_resources.port[0].window[BCM2711_HDMI_WINDOW_PACKET].base;
+      g_packet_regs[off / 4u] = value;
+      if (off == BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG)
+        {
+          g_packet_started = (value &
+                              (UINT32_C(1) << BCM2711_HDMI_AUDIO_INFOFRAME_PACKET)) != 0u;
+        }
     }
   else if (address >= hd && is_audio_reg((uint32_t)(address - hd)))
     {
@@ -622,6 +651,8 @@ static void reset_model(void)
   memset(g_ddc_regs, 0, sizeof(g_ddc_regs));
   g_ddc_auto = 2u;
   memset(g_audio_regs, 0, sizeof(g_audio_regs));
+  memset(g_packet_regs, 0, sizeof(g_packet_regs));
+  g_packet_started = false;
   memset(g_ddc_edid, 0, sizeof(g_ddc_edid));
   g_ddc_edid[0][0] = 0x00u;
   for (unsigned int i = 1u; i < 7u; i++)
@@ -1121,6 +1152,13 @@ static void test_hdmi_audio_apply(void)
     }
   assert(!session.fault);
   assert(g_audio_regs[0x10u / 4u] != 0u);
+  {
+    struct bcm2711_hdmi_audio_infoframe_s frame;
+    assert(bcm2711_hdmi_audio_infoframe_build(2u, 0u, 1u, 1u, 2u,
+                                              false, &frame) == 0);
+    assert(raspi4b_hdmi_apply_audio_infoframe(&session, &frame, 4u) == 0);
+    assert(g_packet_started);
+  }
   assert(raspi4b_hdmi_close(&session) == 0);
 
   reset_model();

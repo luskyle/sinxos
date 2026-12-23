@@ -9,6 +9,8 @@
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 
+#include "bcm2711_hdmi_audio_infoframe.h"
+
 #define BCM2711_HDMI_AUDIO_MAX_CHANNELS 8u
 #define BCM2711_HDMI_AUDIO_MAX_RATE 192000u
 #define BCM2711_HDMI_AUDIO_MAI_N_MAX UINT32_C(0x00ffffff)
@@ -68,6 +70,8 @@ struct bcm2711_hdmi_audio_ops_s
   int (*write)(void *context, uint32_t offset, uint32_t value);
   void (*barrier)(void *context);
   void *context;
+  int (*packet_read)(void *context, uint32_t offset, uint32_t *value);
+  int (*packet_write)(void *context, uint32_t offset, uint32_t value);
 };
 
 struct bcm2711_hdmi_audio_session_s
@@ -105,3 +109,20 @@ int bcm2711_hdmi_audio_session_recover_close(
   struct bcm2711_hdmi_audio_session_s *session);
 int bcm2711_hdmi_audio_session_uninitialize(
   struct bcm2711_hdmi_audio_session_s *session);
+
+
+#define BCM2711_HDMI_AUDIO_RAM_PACKET_CONFIG  0x0bcu
+#define BCM2711_HDMI_AUDIO_RAM_PACKET_STATUS  0x0c4u
+#define BCM2711_HDMI_AUDIO_RAM_PACKET_START   0x000u
+#define BCM2711_HDMI_AUDIO_RAM_PACKET_END     0x100u
+#define BCM2711_HDMI_AUDIO_PACKET_STRIDE      0x24u
+#define BCM2711_HDMI_AUDIO_INFOFRAME_PACKET   0x04u
+
+/* Write an Audio InfoFrame (type 0x84, packet id 4) into the shared VC5
+ * packet RAM, stopping that packet before replacement and enabling it only
+ * after every body/checksum word is present. The caller supplies a bounded
+ * poll count and owns the HDMI packet window. */
+int bcm2711_hdmi_audio_infoframe_write_ram(
+  struct bcm2711_hdmi_audio_session_s *session,
+  const struct bcm2711_hdmi_audio_infoframe_s *frame,
+  unsigned int poll_limit);

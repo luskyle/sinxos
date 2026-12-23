@@ -28,6 +28,7 @@ hdmi_timing_binary="$(mktemp)"
 hdmi_phy_binary="$(mktemp)"
 hdmi_ddc_binary="$(mktemp)"
 hdmi_audio_binary="$(mktemp)"
+hdmi_audio_infoframe_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -80,6 +81,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${hdmi_phy_binary}" \
   "${hdmi_ddc_binary}" \
   "${hdmi_audio_binary}" \
+  "${hdmi_audio_infoframe_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -427,6 +429,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/gpu/bcm2711_hdmi_phy.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_ddc.c" \
   "${root}/drivers/gpu/bcm2711_hdmi_audio.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_audio_infoframe.c" \
   "${root}/drivers/video/raspberrypi_edid.c" \
   -o "${raspi4b_hdmi_binary}"
 "${raspi4b_hdmi_binary}"
@@ -498,7 +501,14 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" \
   "${root}/tests/video/test_hdmi_audio.c" \
-  "${root}/drivers/gpu/bcm2711_hdmi_audio.c" -o "${hdmi_audio_binary}"
+  "${root}/drivers/gpu/bcm2711_hdmi_audio.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_audio_infoframe.c" -o "${hdmi_audio_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/gpu" \
+  "${root}/tests/video/test_hdmi_audio_infoframe.c" \
+  "${root}/drivers/gpu/bcm2711_hdmi_audio_infoframe.c" \
+  -o "${hdmi_audio_infoframe_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
@@ -507,6 +517,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
 "${hdmi_phy_binary}"
 "${hdmi_ddc_binary}"
 "${hdmi_audio_binary}"
+"${hdmi_audio_infoframe_binary}"
 "${edid_timing_binary}"
 "${hdmi_timing_binary}"
 "${hdmi_hpd_bsp_binary}"
@@ -2416,6 +2427,7 @@ for name, (old, new) in raspi4b_hdmi_mutations.items():
             str(root / 'drivers/gpu/bcm2711_hdmi_phy.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_ddc.c'),
             str(root / 'drivers/gpu/bcm2711_hdmi_audio.c'),
+            str(root / 'drivers/gpu/bcm2711_hdmi_audio_infoframe.c'),
             str(root / 'drivers/video/raspberrypi_edid.c'),
             '-o', str(binary),
         ],
@@ -3151,6 +3163,52 @@ for name, (old, new) in hdmi_ddc_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'HDMI DDC mutation was not rejected: {name}')
 print(f'HDMI DDC reverse controls rejected: {len(hdmi_ddc_mutations)}')
+hdmi_audio_infoframe_source = (
+    root / 'drivers/gpu/bcm2711_hdmi_audio_infoframe.c'
+).read_text()
+hdmi_audio_infoframe_mutations = {
+    'skip-hdmi-audio-infoframe-checksum': (
+        'result.bytes[9] = checksum(result.bytes, 9u);',
+        'result.bytes[9] = checksum(result.bytes, 9u) ^ 1u;',
+    ),
+    'skip-hdmi-audio-infoframe-length': (
+        'result.bytes[2] = INFOFRAME_LENGTH;',
+        'result.bytes[2] = 0u;',
+    ),
+    'accept-hdmi-audio-infoframe-bad-version': (
+        'frame->bytes[1] != INFOFRAME_VERSION ||',
+        '(frame->bytes[1] != INFOFRAME_VERSION && false) ||',
+    ),
+}
+for name, (old, new) in hdmi_audio_infoframe_mutations.items():
+    if hdmi_audio_infoframe_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI audio infoframe mutation anchor: {name}')
+    mutated = out / f'hdmi-audio-infoframe-{name}.c'
+    binary = out / f'hdmi-audio-infoframe-{name}'
+    mutated.write_text(hdmi_audio_infoframe_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/gpu'),
+            str(root / 'tests/video/test_hdmi_audio_infoframe.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI audio infoframe mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI audio infoframe mutation was not rejected: {name}')
+print(
+    f'HDMI audio infoframe reverse controls rejected: '
+    f'{len(hdmi_audio_infoframe_mutations)}'
+)
 
 
 hdmi_phy_source = (root / 'drivers/gpu/bcm2711_hdmi_phy.c').read_text()

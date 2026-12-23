@@ -9,6 +9,7 @@
 #include "drivers/gpu/bcm2711_hdmi.h"
 #include "drivers/gpu/bcm2711_hdmi_timing.h"
 #include "drivers/gpu/bcm2711_hdmi_phy.h"
+#include "drivers/gpu/bcm2711_hdmi_audio.h"
 
 #include "raspi4b_hdmi_resources.h"
 
@@ -123,3 +124,7 @@ int raspi4b_hdmi_read_edid(struct raspi4b_hdmi_s *session,
 int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
                              uint32_t pixel_hz, uint32_t sample_rate,
                              uint32_t channels);
+int raspi4b_hdmi_apply_audio_infoframe(
+  struct raspi4b_hdmi_s *session,
+  const struct bcm2711_hdmi_audio_infoframe_s *frame,
+  unsigned int poll_limit);
