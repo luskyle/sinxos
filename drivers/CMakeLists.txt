@@ -385,6 +385,14 @@ if(CONFIG_BCM2835_I2S_DEV)
   target_sources(drivers PRIVATE i2s/bcm2835_i2s_dev.c)
 endif()
 
+if(CONFIG_BCM2711_HDMI_CEC_DEV)
+  if(NOT CONFIG_BCM2711_HDMI_CEC_PROTOCOL OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_DISABLE_PSEUDOFS_OPERATIONS)
+    message(FATAL_ERROR "BCM2711_HDMI_CEC_DEV requires CEC protocol, flat build and pseudo filesystem")
+  endif()
+  target_sources(drivers PRIVATE media/bcm2711_hdmi_cec_dev.c)
+endif()
+
 if(CONFIG_BCM2835_FRAMEBUFFER)
   if(NOT CONFIG_BCM2835_MAILBOX OR NOT CONFIG_ARCH_DCACHE)
     message(FATAL_ERROR "BCM2835_FRAMEBUFFER requires BCM2835_MAILBOX and ARCH_DCACHE")

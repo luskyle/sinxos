@@ -27,6 +27,15 @@ sys.exit(1 if result.returncode == 0 else 0)
 PY
 }
 
+"${cc}" -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/video/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}/drivers/media" -I"${root}" \
+  "${root}/tests/media/test_hdmi_cec_dev.c" \
+  "${root}/drivers/media/bcm2711_hdmi_cec_dev.c" \
+  -o "${tmp}/hdmi-cec-dev"
+"${tmp}/hdmi-cec-dev"
+
 "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid.c" \
   "${root}/drivers/media/bcm2711_rpivid.c" -o "${tmp}/rpivid-core"
 "${tmp}/rpivid-core"
@@ -2639,3 +2648,55 @@ done
 "${tmp}/rpivid-dev"
 
 printf 'BCM2711 RPiVid HEVC identification, clock/IRQ/command/buffers/phase1/phase2/probability/bitstream/SPS-VUI-PPS-I-P-B-slice/DPB/reorder/P-job/B-job/reference/P-runner/surfaces/IDR-job/WPP/DEPENDENT-WPP/MULTISLICE/TILE/TILE-MULTISLICE/DEPENDENT-TILE/TILE-INNER-START/runner/real-stream and resource host tests passed.\n'
+python3 - "$root" "$tmp" <<'PY2'
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+source = (root / 'drivers/media/bcm2711_hdmi_cec_dev.c').read_text()
+mutations = {
+    'ignore-cec-dev-transmit-error': (
+        '      ret = dev->ops.transmit(dev->ops.context, message, length, 3u);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          sync_fault(dev);\n'
+        '        }',
+        '      ret = 0;',
+    ),
+    'allow-cec-dev-start-with-invalid-address': (
+        '        if (address >= BCM2711_HDMI_CEC_ADDR_UNREGISTERED)\n'
+        '          {\n'
+        '            ret = -EINVAL;\n'
+        '          }\n'
+        '        else if (dev->started)',
+        '        if (false)\n'
+        '          {\n'
+        '            ret = -EINVAL;\n'
+        '          }\n'
+        '        else if (dev->started)',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing CEC dev mutation anchor: {name}')
+    mutated = out / f'cec-dev-{name}.c'
+    binary = out / f'cec-dev-{name}'
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        ['cc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+         '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+         '-I', str(root / 'tests/video/dev_include'),
+         '-I', str(root / 'tests/genet/include'),
+         '-I', str(root / 'drivers/media'), '-I', str(root),
+         str(root / 'tests/media/test_hdmi_cec_dev.c'), str(mutated),
+         '-o', str(binary)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'CEC dev mutation compile failed: {name}')
+    if subprocess.run([str(binary)], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode == 0:
+        raise SystemExit(f'CEC dev mutation not rejected: {name}')
+print('HDMI CEC device reverse controls rejected: 2')
+PY2

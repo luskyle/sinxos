@@ -287,6 +287,15 @@ config BCM2711_HDMI_CEC_IRQ
 	  capture one received CEC message. The core does not claim L2/GIC lines,
 	  hold clock13 or register an OS node.
 
+config BCM2711_HDMI_CEC_DEV
+	bool "BCM2711 HDMI CEC character device adapter"
+	depends on BCM2711_HDMI_CEC_PROTOCOL
+	default n
+	help
+	  Expose one exclusive /dev/cec style adapter over the CEC runtime owner:
+	  start/address/status controls, up to 16-byte frame writes and one-frame
+	  reads. No automatic hardware start or OS policy is supplied.
+
 config BCM2711_HDMI_DDC
 	bool "BCM2711 HDMI DDC EDID block reader"
 	depends on ARCH_ARM64 && BCM2711_HDMI_TIMING

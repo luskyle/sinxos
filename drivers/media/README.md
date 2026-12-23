@@ -1312,3 +1312,13 @@ Host tests cover format/flags/length/offset rejection, descriptor close while
 mapped, duplicate open/unregister rejection, registration rollback, partial
 unmap rejection and release failure. This is a native camera mapping contract,
 not yet the V4L2 ioctl/queue ABI, and `hardware_verified=false`.
+
+HDMI CEC字符设备阶段（2026-12-23）：新增默认关闭的`BCM2711_HDMI_CEC_DEV`，提供
+独占CEC字符设备适配器：open建立句柄，START设置逻辑地址并启动，ioctl支持地址
+设置/查询、状态与显式恢复，write提交1..16字节帧，read取走一帧；使用互斥锁
+串行化设备状态，拒绝中断上下文、未启动、空帧、溢出、错误访问模式和未授权
+注销。完整media回归（含2项设备反向控制）、配置隔离、清洁`--hdmi-cec`与默认
+ARM64构建、强制设备API ELF零未解析和默认镜像符号隔离通过；证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-hdmi-cec-dev-20261223-arm64`。
+尚无真实`/dev/cec`节点执行、CEC framework适配器、物理总线电气、源/接收端
+协议互操作或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
