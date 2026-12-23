@@ -2287,6 +2287,30 @@ hdmi_pipeline_mutations = {
         'if (surface->pixel_order != BCM2835_FRAMEBUFFER_BGR)',
         'if (false)',
     ),
+    'arm-hdmi-vsync-before-pipeline-active': (
+        '  if (pipeline->vsync_armed || !pipeline->hvs_started ||\n'
+        '      !pipeline->pixelvalve_started || !pipeline->scheduler_started)\n',
+        '  if (pipeline->vsync_armed || false)\n',
+    ),
+    'ignore-hdmi-shared-vsync-irq': (
+        'if (pipeline->pixelvalve.port == 4u && !confirm_shared_quiet)\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }',
+        'if (false && pipeline->pixelvalve.port == 4u &&\n'
+        '      !confirm_shared_quiet)\n'
+        '    {\n'
+        '      return -EPERM;\n'
+        '    }',
+    ),
+    'stop-hdmi-pipeline-without-vsync-disarm': (
+        '  if (pipeline->vsync_armed)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_disarm_vsync(pipeline);',
+        '  if (false)\n'
+        '    {\n'
+        '      ret = raspi4b_hdmi_pipeline_disarm_vsync(pipeline);',
+    ),
 }
 for name, (old, new) in hdmi_pipeline_mutations.items():
     if hdmi_pipeline_source.count(old) != 1:

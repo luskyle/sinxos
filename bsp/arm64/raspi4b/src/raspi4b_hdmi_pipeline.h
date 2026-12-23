@@ -11,6 +11,7 @@
 #include "raspi4b_hdmi_clocks.h"
 #include "raspi4b_hvs.h"
 #include "raspi4b_pixelvalve.h"
+#include "raspi4b_pixelvalve_irq.h"
 #include "drivers/video/edid_timing.h"
 
 struct raspi4b_hdmi_pipeline_config_s
@@ -27,6 +28,8 @@ struct raspi4b_hdmi_pipeline_s
   struct raspi4b_hdmi_clocks_s clocks;
   struct raspi4b_hvs_s hvs;
   struct raspi4b_pixelvalve_s pixelvalve;
+  struct bcm2711_pixelvalve_events_s vsync_events;
+  struct raspi4b_pixelvalve_irq_s vsync_irq;
   int last_error;
   bool ready;
   bool fault;
@@ -36,6 +39,7 @@ struct raspi4b_hdmi_pipeline_s
   bool phy_applied;
   bool scheduler_started;
   bool pixelvalve_started;
+  bool vsync_armed;
 };
 
 /* Bind one HDMI port to HVS output4/output5, PV2/PV4 and the existing
@@ -67,6 +71,16 @@ int raspi4b_hdmi_pipeline_start_edid_surface(
   struct raspi4b_hdmi_pipeline_s *pipeline,
   struct bcm2835_framebuffer_surface_s *surface,
   struct raspberrypi_edid_s *edid);
+
+/* After a fully active HDMI0/1 pipeline, own its PV2/PV4 VFP_START source and
+ * enable the exclusive GIC IRQ. HDMI1 shares IRQ142 with DSI1, so the caller
+ * must confirm the other owner is quiet before arming it. */
+int raspi4b_hdmi_pipeline_arm_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline, bool confirm_shared_quiet);
+int raspi4b_hdmi_pipeline_disarm_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline);
+uint32_t raspi4b_hdmi_pipeline_take_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline, uint32_t mask);
 
 /* Stop scheduler, PV, PHY, timing, HVS and finally restore HDMI clocks. */
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline);

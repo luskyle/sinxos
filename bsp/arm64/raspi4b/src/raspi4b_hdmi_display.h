@@ -60,6 +60,15 @@ int raspi4b_hdmi_display_start_edid(
   struct raspi4b_hdmi_display_s *display,
   bool *connected);
 
+/* Arm the active pipeline's PixelValve VFP_START source. HDMI1 shares its
+ * PV4 IRQ142 line with DSI1 and therefore requires explicit quiet confirmation. */
+int raspi4b_hdmi_display_arm_vsync(
+  struct raspi4b_hdmi_display_s *display, bool confirm_shared_quiet);
+int raspi4b_hdmi_display_disarm_vsync(
+  struct raspi4b_hdmi_display_s *display);
+uint32_t raspi4b_hdmi_display_take_vsync(
+  struct raspi4b_hdmi_display_s *display, uint32_t mask);
+
 /* Consume one HPD event after start. A removed or disconnected edge stops
  * video; a connected edge invalidates the previous EDID and keeps video off
  * until the caller calls start again. */

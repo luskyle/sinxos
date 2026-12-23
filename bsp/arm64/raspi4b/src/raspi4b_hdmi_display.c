@@ -415,6 +415,46 @@ int raspi4b_hdmi_display_start_edid(
   return 0;
 }
 
+int raspi4b_hdmi_display_arm_vsync(
+  struct raspi4b_hdmi_display_s *display, bool confirm_shared_quiet)
+{
+  if (!display_valid(display) || !display->video_started ||
+      !display->hpd.started)
+    {
+      return !display_valid(display) ? -ENODEV : -EBUSY;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  return raspi4b_hdmi_pipeline_arm_vsync(&display->pipeline,
+                                         confirm_shared_quiet);
+}
+
+int raspi4b_hdmi_display_disarm_vsync(
+  struct raspi4b_hdmi_display_s *display)
+{
+  if (!display_valid(display))
+    {
+      return -ENODEV;
+    }
+  if (!display->pipeline.vsync_armed)
+    {
+      return -EINVAL;
+    }
+  return raspi4b_hdmi_pipeline_disarm_vsync(&display->pipeline);
+}
+
+uint32_t raspi4b_hdmi_display_take_vsync(
+  struct raspi4b_hdmi_display_s *display, uint32_t mask)
+{
+  if (!display_valid(display) || !display->pipeline.vsync_armed)
+    {
+      return 0u;
+    }
+  return raspi4b_hdmi_pipeline_take_vsync(&display->pipeline, mask);
+}
+
 int raspi4b_hdmi_display_service(
   struct raspi4b_hdmi_display_s *display,
   bool *connected, bool *reconnect_required)

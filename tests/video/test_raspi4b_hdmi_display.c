@@ -48,6 +48,10 @@ static int g_edid_read_result;
 static unsigned int g_framebuffer_attach;
 static unsigned int g_framebuffer_detach;
 static int g_framebuffer_attach_result;
+static unsigned int g_vsync_arm;
+static unsigned int g_vsync_disarm;
+static unsigned int g_vsync_take;
+static uint32_t g_vsync_events;
 
 bool up_interrupt_context(void) { return g_interrupt; }
 
@@ -175,6 +179,33 @@ int raspi4b_hdmi_pipeline_start_surface(
   (void)pipeline; (void)surface; (void)timing; (void)pixel_hz;
   g_pipeline_start_edid++;
   return g_pipeline_start_result;
+}
+
+int raspi4b_hdmi_pipeline_arm_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline, bool confirm_shared_quiet)
+{
+  (void)confirm_shared_quiet;
+  g_vsync_arm++;
+  pipeline->vsync_armed = true;
+  return 0;
+}
+
+int raspi4b_hdmi_pipeline_disarm_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline)
+{
+  g_vsync_disarm++;
+  pipeline->vsync_armed = false;
+  return 0;
+}
+
+uint32_t raspi4b_hdmi_pipeline_take_vsync(
+  struct raspi4b_hdmi_pipeline_s *pipeline, uint32_t mask)
+{
+  uint32_t value = g_vsync_events & mask;
+  g_vsync_events &= ~mask;
+  g_vsync_take++;
+  (void)pipeline;
+  return value;
 }
 
 int raspi4b_hdmi_pipeline_stop(struct raspi4b_hdmi_pipeline_s *pipeline)
@@ -361,6 +392,8 @@ static void reset(void)
   g_edid_read_result = 0;
   g_framebuffer_attach = g_framebuffer_detach = 0u;
   g_framebuffer_attach_result = 0;
+  g_vsync_arm = g_vsync_disarm = g_vsync_take = 0u;
+  g_vsync_events = 0u;
 }
 
 static struct raspi4b_hdmi_display_config_s make_config(void)
@@ -533,6 +566,15 @@ static void test_edid_negotiation(void)
   assert(g_framebuffer_init == 2u && display.framebuffer_started);
   assert(g_framebuffer_attach == 2u && display.framebuffer_published);
   assert(g_framebuffer_get_surface == 2u && g_pipeline_start_edid == 2u);
+  display.hpd.started = true;
+  g_vsync_events = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(raspi4b_hdmi_display_arm_vsync(&display, false) == 0 &&
+         g_vsync_arm == 1u);
+  assert(raspi4b_hdmi_display_take_vsync(
+    &display, BCM2711_PIXELVALVE_EVENT_ALL) ==
+    BCM2711_PIXELVALVE_EVENT_VFP_START);
+  assert(raspi4b_hdmi_display_disarm_vsync(&display) == 0 &&
+         g_vsync_disarm == 1u);
   assert(display.framebuffer.bus.surface.width == 1024u);
   assert(display.framebuffer.bus.surface.height == 768u);
   assert(raspi4b_hdmi_display_stop(&display) == 0);

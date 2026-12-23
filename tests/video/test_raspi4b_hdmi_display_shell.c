@@ -17,6 +17,8 @@ static unsigned int g_service;
 static unsigned int g_stop;
 static unsigned int g_close;
 static unsigned int g_recover;
+static unsigned int g_vsync_arm;
+static unsigned int g_vsync_take;
 static int g_stop_result;
 static int g_close_result;
 static int g_service_result;
@@ -24,15 +26,18 @@ static bool g_connected;
 static bool g_reconnect;
 static char g_output[512];
 static size_t g_output_length;
+static uint32_t g_vsync_events;
 
 static void reset(void)
 {
   g_init = g_start = g_service = g_stop = g_close = g_recover = 0u;
+  g_vsync_arm = g_vsync_take = 0u;
   g_stop_result = 0;
   g_close_result = 0;
   g_service_result = 0;
   g_connected = false;
   g_reconnect = false;
+  g_vsync_events = 0u;
 }
 
 int raspi4b_hdmi_display_initialize(
@@ -50,9 +55,9 @@ int raspi4b_hdmi_display_initialize(
 int raspi4b_hdmi_display_start_edid(
   struct raspi4b_hdmi_display_s *display, bool *connected)
 {
-  (void)display;
   g_start++;
   *connected = true;
+  display->video_started = true;
   return 0;
 }
 
@@ -94,6 +99,25 @@ int raspi4b_hdmi_display_recover_close(
   (void)display;
   g_recover++;
   return 0;
+}
+
+int raspi4b_hdmi_display_arm_vsync(
+  struct raspi4b_hdmi_display_s *display, bool confirm_shared_quiet)
+{
+  (void)confirm_shared_quiet;
+  g_vsync_arm++;
+  display->pipeline.vsync_armed = true;
+  return 0;
+}
+
+uint32_t raspi4b_hdmi_display_take_vsync(
+  struct raspi4b_hdmi_display_s *display, uint32_t mask)
+{
+  uint32_t value = g_vsync_events & mask;
+  g_vsync_events &= ~mask;
+  g_vsync_take++;
+  (void)display;
+  return value;
 }
 
 static void output(void *argument, const char *data, size_t length)
@@ -139,7 +163,12 @@ int main(void)
   assert(run("hdmi start") == -EBUSY && g_start == 0u);
   assert(run("hdmi open") == 0 && g_init == 1u);
   assert(strstr(g_output, "HDMI open error=0") != NULL);
+  assert(run("hdmi vsync") == -EBUSY && g_vsync_arm == 0u);
   assert(run("hdmi start") == 0 && g_start == 1u);
+  g_vsync_events = BCM2711_PIXELVALVE_EVENT_VFP_START;
+  assert(run("hdmi vsync") == 0 && g_vsync_arm == 1u &&
+         g_vsync_take == 1u &&
+         strstr(g_output, "events=0x00000080") != NULL);
   g_connected = true;
   g_reconnect = true;
   assert(run("hdmi service") == 0 && g_service == 1u);

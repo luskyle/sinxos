@@ -112,6 +112,44 @@ static int status_command(const struct sinxos_shell_io_s *io)
   return -EOVERFLOW;
 }
 
+static int vsync_command(const struct sinxos_shell_io_s *io)
+{
+  uint32_t events;
+
+  if (!g_open || !g_display.video_started)
+    {
+      return reply(io, "vsync", -EBUSY);
+    }
+  if (!g_display.pipeline.vsync_armed)
+    {
+      int ret = raspi4b_hdmi_display_arm_vsync(
+        &g_display, g_display.pipeline.pixelvalve.port != 4u);
+
+      if (ret < 0)
+        {
+          g_last_error = ret;
+          return reply(io, "vsync", ret);
+        }
+    }
+  events = raspi4b_hdmi_display_take_vsync(
+    &g_display, BCM2711_PIXELVALVE_EVENT_ALL);
+  if (events == 0u)
+    {
+      return reply(io, "vsync", 0);
+    }
+  {
+    char text[96];
+    int length = snprintf(text, sizeof(text),
+                          "HDMI vsync events=0x%08lx error=0\n",
+                          (unsigned long)events);
+    if (length > 0 && (size_t)length < sizeof(text))
+      {
+        io->write(io->arg, text, (size_t)length);
+      }
+  }
+  return 0;
+}
+
 static int stop_command(const struct sinxos_shell_io_s *io)
 {
   int ret;
@@ -194,6 +232,10 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
     {
       return status_command(io);
     }
+  if (argc == 2 && strcmp(argv[1], "vsync") == 0)
+    {
+      return vsync_command(io);
+    }
   if (argc == 2 && strcmp(argv[1], "stop") == 0)
     {
       return stop_command(io);
@@ -213,11 +255,13 @@ const struct sinxos_shell_command_s g_raspi4b_hdmi_display_command =
 {
   "hdmi",
   "Control an explicit Raspberry Pi 4B HDMI display session",
-  "hdmi open|start|service|status|stop|close|recover",
+  "hdmi open|start|service|status|vsync|stop|close|recover",
   "open binds the current Pi 4B HDMI0 DTB, L2/HPD and display pipeline without "
   "touching hardware. start reads EDID, allocates a matching framebuffer and "
   "starts the pipeline only when a display is connected. service consumes one "
   "pending hotplug edge; reconnect requires an explicit start. close releases "
-  "framebuffer, video, HPD and L2 leases. No display is started at boot.",
+  "framebuffer, video, HPD and L2 leases. vsync arms/samples the PixelValve "
+  "VFP_START completion source when video is active. No display is started "
+  "at boot.",
   command
 };
