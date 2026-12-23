@@ -645,6 +645,7 @@ config RASPI4B_HDMI_DISPLAY
 	bool "Compose Pi 4B HDMI HPD, EDID and display pipeline lifecycle"
 	depends on RASPI4B_HDMI_PIPELINE && RASPI4B_HDMI_HPD
 	depends on RASPI4B_HDMI_L2 && BCM2835_FRAMEBUFFER_SURFACE
+	depends on RASPI4B_FRAMEBUFFER_PLATFORM
 	depends on ARCH_ARM64 && BUILD_FLAT
 	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
 	default n
@@ -655,6 +656,17 @@ config RASPI4B_HDMI_DISPLAY
 	  connected edge stops video and requires explicit renegotiation; a
 	  removed edge stops video and leaves HPD active. No boot call, KMS,
 	  page flip or OS display node is supplied.
+
+config RASPI4B_HDMI_DISPLAY_CLI
+	bool "Expose an explicit Pi 4B HDMI display shell command"
+	depends on RASPI4B_HDMI_DISPLAY
+	depends on RASPI4B_FRAMEBUFFER_PLATFORM
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Add only the explicit hdmi shell command. Boot performs no HDMI, HPD,
+	  EDID or framebuffer access. open binds resources and start performs
+	  EDID negotiation and framebuffer allocation before video activation.
 
 config RASPI4B_DSI_PANEL_BACKLIGHT
 	bool "Bind Pi 4B DSI pwm-backlight to an explicit PWM session"

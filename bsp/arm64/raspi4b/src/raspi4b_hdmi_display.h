@@ -10,6 +10,7 @@
 
 #include "raspi4b_hdmi_hpd.h"
 #include "raspi4b_hdmi_pipeline.h"
+#include "raspi4b_framebuffer_session.h"
 
 struct raspi4b_hdmi_display_config_s
 {
@@ -23,11 +24,13 @@ struct raspi4b_hdmi_display_s
   struct raspi4b_hdmi_l2_controller_s l2_controller;
   struct raspi4b_hdmi_l2_s l2;
   struct raspi4b_hdmi_hpd_s hpd;
+  struct raspi4b_framebuffer_session_s framebuffer;
   struct raspberrypi_edid_s edid;
   int last_error;
   bool ready;
   bool hotplug_started;
   bool edid_valid;
+  bool framebuffer_started;
   bool connected;
   bool video_started;
   bool fault;
@@ -45,6 +48,13 @@ int raspi4b_hdmi_display_initialize(
 int raspi4b_hdmi_display_start(
   struct raspi4b_hdmi_display_s *display,
   struct bcm2835_framebuffer_surface_s *surface,
+  bool *connected);
+
+/* Read EDID first, allocate a framebuffer matching its preferred timing,
+ * then start the display pipeline. The display owns the framebuffer session
+ * until stop, recover_close, or close. */
+int raspi4b_hdmi_display_start_edid(
+  struct raspi4b_hdmi_display_s *display,
   bool *connected);
 
 /* Consume one HPD event after start. A removed or disconnected edge stops

@@ -1874,7 +1874,10 @@ if ! grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY=y' "${hdmi_display_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_HDMI_HPD=y' "${hdmi_display_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_HDMI_L2=y' "${hdmi_display_config}" ||
    ! grep -Fxq 'CONFIG_RASPI4B_HDMI_PIPELINE=y' "${hdmi_display_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY_CLI=y' "${hdmi_display_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM=y' "${hdmi_display_config}" ||
    grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY=y' "${qemu_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_HDMI_DISPLAY_CLI=y' "${qemu_config}" ||
    "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --hdmi-display \
      >"${TMP_DIR}/hdmi-display-qemu.log" 2>&1; then
   printf 'HDMI display configuration was not isolated.\n' >&2

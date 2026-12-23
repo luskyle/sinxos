@@ -41,6 +41,7 @@ raspi4b_hdmi_cec_board_dev_binary="$(mktemp)"
 raspi4b_hdmi_cec_service_binary="$(mktemp)"
 raspi4b_hdmi_cec_shell_binary="$(mktemp)"
 raspi4b_hdmi_display_binary="$(mktemp)"
+raspi4b_hdmi_display_shell_binary="$(mktemp)"
 edid_timing_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
@@ -106,6 +107,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_hdmi_cec_service_binary}" \
   "${raspi4b_hdmi_cec_shell_binary}" \
   "${raspi4b_hdmi_display_binary}" \
+  "${raspi4b_hdmi_display_shell_binary}" \
   "${edid_timing_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
@@ -448,6 +450,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/bsp/arm64/raspi4b/src" \
   -DCONFIG_BCM2711_HDMI_CEC=1 -DCONFIG_RASPI4B_HDMI_CEC=1 \
   -DCONFIG_BCM2711_HDMI_CEC_IRQ=1 -DCONFIG_RASPI4B_HDMI_CEC_IRQ=1 \
+  -DCONFIG_BCM2711_HDMI_AUDIO=1 \
   "${root}/tests/video/test_raspi4b_hdmi.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi.c" \
   "${root}/drivers/gpu/bcm2711_hdmi.c" \
@@ -643,6 +646,14 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_display.c" \
   -o "${raspi4b_hdmi_display_binary}"
 "${raspi4b_hdmi_display_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/cec/shell_include" \
+  -I"${root}/tests/firmware/dev_include" -I"${root}/tests/genet/include" \
+  -I"${root}/bsp/arm64/raspi4b/src" -I"${root}" \
+  "${root}/tests/video/test_raspi4b_hdmi_display_shell.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_hdmi_display_shell.c" \
+  -o "${raspi4b_hdmi_display_shell_binary}"
+"${raspi4b_hdmi_display_shell_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" -I"${root}/drivers/video" \
@@ -4935,6 +4946,59 @@ for name, (old, new) in hdmi_display_mutations.items():
 print(
     f'HDMI display reverse controls rejected: '
     f'{len(hdmi_display_mutations)}'
+)
+
+hdmi_display_shell_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_hdmi_display_shell.c'
+).read_text()
+hdmi_display_shell_mutations = {
+    'allow-hdmi-start-before-open': (
+        '  if (!g_open)\n'
+        '    {\n'
+        '      return reply(io, "start", -EBUSY);\n'
+        '    }\n'
+        '  ret = raspi4b_hdmi_display_start_edid',
+        '  if (false)\n'
+        '    {\n'
+        '      return reply(io, "start", -EBUSY);\n'
+        '    }\n'
+        '  ret = raspi4b_hdmi_display_start_edid',
+    ),
+    'skip-hdmi-shell-close': (
+        '  ret = raspi4b_hdmi_display_close(&g_display);',
+        '  ret = 0;',
+    ),
+}
+for name, (old, new) in hdmi_display_shell_mutations.items():
+    if hdmi_display_shell_source.count(old) != 1:
+        raise SystemExit(f'missing HDMI display shell mutation anchor: {name}')
+    mutated = out / f'hdmi-display-shell-{name}.c'
+    binary = out / f'hdmi-display-shell-{name}'
+    mutated.write_text(hdmi_display_shell_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/cec/shell_include'),
+            '-I', str(root / 'tests/firmware/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_hdmi_display_shell.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'HDMI display shell mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'HDMI display shell mutation not rejected: {name}')
+print(
+    f'HDMI display shell reverse controls rejected: '
+    f'{len(hdmi_display_shell_mutations)}'
 )
 PY
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \

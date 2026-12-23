@@ -916,6 +916,15 @@ if(CONFIG_RASPI4B_HDMI_DISPLAY)
   target_sources(board PRIVATE src/raspi4b_hdmi_display.c)
 endif()
 
+if(CONFIG_RASPI4B_HDMI_DISPLAY_CLI)
+  if(NOT CONFIG_RASPI4B_HDMI_DISPLAY OR
+     NOT CONFIG_RASPI4B_FRAMEBUFFER_PLATFORM OR
+     NOT CONFIG_ARCH_ARM64 OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B HDMI display CLI requires display service, framebuffer platform and single-core ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_hdmi_display_shell.c)
+endif()
+
 if(CONFIG_RASPI4B_DSI_PANEL_BACKLIGHT)
   if(NOT CONFIG_RASPI4B_DSI_PANEL_RESOURCES OR
      NOT CONFIG_RASPI4B_PWM_SESSION OR NOT CONFIG_ARCH_ARM64 OR

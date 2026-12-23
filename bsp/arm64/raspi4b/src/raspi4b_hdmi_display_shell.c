@@ -1,0 +1,219 @@
+/****************************************************************************
+ * bsp/arm64/raspi4b/src/raspi4b_hdmi_display_shell.c
+ * SPDX-License-Identifier: Apache-2.0
+ ****************************************************************************/
+
+#include "sinxos/errno.h"
+#include "sinxos/stdio.h"
+#include "sinxos/string.h"
+
+#include "raspi4b_hdmi_display.h"
+#include "raspi4b_hdmi_display_shell.h"
+
+static struct raspi4b_hdmi_display_s g_display;
+static int g_last_error;
+static bool g_connected;
+static bool g_reconnect_required;
+static bool g_open;
+
+static int reply(const struct sinxos_shell_io_s *io, const char *action,
+                 int ret)
+{
+  char text[128];
+  const char *label = action != NULL && strlen(action) <= 24u ? action :
+                      "invalid";
+  int length = snprintf(text, sizeof(text), "HDMI %s error=%d\n", label, ret);
+
+  if (length > 0 && (size_t)length < sizeof(text))
+    {
+      io->write(io->arg, text, (size_t)length);
+    }
+  return ret > 0 ? -EIO : ret;
+}
+
+static int open_command(const struct sinxos_shell_io_s *io)
+{
+  struct raspi4b_hdmi_display_config_s config;
+  int ret;
+
+  if (g_open)
+    {
+      return reply(io, "open", -EBUSY);
+    }
+  memset(&config, 0, sizeof(config));
+  config.pipeline.port = 0u;
+  config.pipeline.hvs_channel = 0u;
+  config.pipeline.dlist_dword = 0u;
+  ret = raspi4b_hdmi_display_initialize(&g_display, &config);
+  if (ret == 0)
+    {
+      g_open = true;
+      g_last_error = 0;
+    }
+  else
+    {
+      g_last_error = ret;
+    }
+  return reply(io, "open", ret);
+}
+
+static int start_command(const struct sinxos_shell_io_s *io)
+{
+  int ret;
+
+  if (!g_open)
+    {
+      return reply(io, "start", -EBUSY);
+    }
+  ret = raspi4b_hdmi_display_start_edid(&g_display, &g_connected);
+  g_last_error = ret;
+  return reply(io, "start", ret);
+}
+
+static int service_command(const struct sinxos_shell_io_s *io)
+{
+  int ret;
+
+  if (!g_open)
+    {
+      return reply(io, "service", -EBUSY);
+    }
+  ret = raspi4b_hdmi_display_service(
+    &g_display, &g_connected, &g_reconnect_required);
+  if (ret == -ENOENT)
+    {
+      g_reconnect_required = false;
+      return reply(io, "service", 0);
+    }
+  g_last_error = ret;
+  return reply(io, "service", ret);
+}
+
+static int status_command(const struct sinxos_shell_io_s *io)
+{
+  char text[192];
+  int length = snprintf(
+    text, sizeof(text),
+    "HDMI open=%u ready=%u connected=%u video=%u framebuffer=%u edid=%u reconnect=%u last_error=%d error=0\n",
+    g_open ? 1u : 0u, g_display.ready ? 1u : 0u,
+    g_connected ? 1u : 0u, g_display.video_started ? 1u : 0u,
+    g_display.framebuffer_started ? 1u : 0u,
+    g_display.edid_valid ? 1u : 0u, g_reconnect_required ? 1u : 0u,
+    g_last_error);
+  if (length > 0 && (size_t)length < sizeof(text))
+    {
+      io->write(io->arg, text, (size_t)length);
+      return 0;
+    }
+  return -EOVERFLOW;
+}
+
+static int stop_command(const struct sinxos_shell_io_s *io)
+{
+  int ret;
+
+  if (!g_open)
+    {
+      return reply(io, "stop", -EBUSY);
+    }
+  ret = raspi4b_hdmi_display_stop(&g_display);
+  g_connected = false;
+  g_reconnect_required = false;
+  g_last_error = ret;
+  return reply(io, "stop", ret);
+}
+
+static int close_command(const struct sinxos_shell_io_s *io)
+{
+  int ret;
+
+  if (!g_open)
+    {
+      return reply(io, "close", -ENODEV);
+    }
+  ret = raspi4b_hdmi_display_close(&g_display);
+  if (ret == 0)
+    {
+      g_open = false;
+      g_connected = false;
+      g_reconnect_required = false;
+      g_last_error = 0;
+    }
+  else
+    {
+      g_last_error = ret;
+    }
+  return reply(io, "close", ret);
+}
+
+static int recover_command(const struct sinxos_shell_io_s *io)
+{
+  int ret;
+
+  if (!g_open)
+    {
+      return reply(io, "recover", 0);
+    }
+  ret = raspi4b_hdmi_display_recover_close(&g_display);
+  if (ret == 0)
+    {
+      g_connected = false;
+      g_reconnect_required = false;
+      g_last_error = 0;
+    }
+  else
+    {
+      g_last_error = ret;
+    }
+  return reply(io, "recover", ret);
+}
+
+static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
+{
+  if (io == NULL || io->write == NULL || argv == NULL || argc < 2)
+    {
+      return -EINVAL;
+    }
+  if (argc == 2 && strcmp(argv[1], "open") == 0)
+    {
+      return open_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "start") == 0)
+    {
+      return start_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "service") == 0)
+    {
+      return service_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "status") == 0)
+    {
+      return status_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "stop") == 0)
+    {
+      return stop_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "close") == 0)
+    {
+      return close_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "recover") == 0)
+    {
+      return recover_command(io);
+    }
+  return reply(io, "usage", -EINVAL);
+}
+
+const struct sinxos_shell_command_s g_raspi4b_hdmi_display_command =
+{
+  "hdmi",
+  "Control an explicit Raspberry Pi 4B HDMI display session",
+  "hdmi open|start|service|status|stop|close|recover",
+  "open binds the current Pi 4B HDMI0 DTB, L2/HPD and display pipeline without "
+  "touching hardware. start reads EDID, allocates a matching framebuffer and "
+  "starts the pipeline only when a display is connected. service consumes one "
+  "pending hotplug edge; reconnect requires an explicit start. close releases "
+  "framebuffer, video, HPD and L2 leases. No display is started at boot.",
+  command
+};

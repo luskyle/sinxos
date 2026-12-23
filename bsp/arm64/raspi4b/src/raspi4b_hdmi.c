@@ -36,6 +36,7 @@ static bool hdmi_session_valid(const struct raspi4b_hdmi_s *session)
          session->controller.ready;
 }
 
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
 static int hdmi_audio_read(void *context, uint32_t offset, uint32_t *value);
 static int hdmi_audio_write(void *context, uint32_t offset, uint32_t value);
 static int hdmi_audio_packet_read(void *context, uint32_t offset,
@@ -43,6 +44,7 @@ static int hdmi_audio_packet_read(void *context, uint32_t offset,
 static int hdmi_audio_packet_write(void *context, uint32_t offset,
                                    uint32_t value);
 static void hdmi_audio_barrier(void *context);
+#endif
 #if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
 static int hdmi_cec_read_cec(void *context, uint32_t offset,
                              uint32_t *value);
@@ -82,6 +84,7 @@ static bool hdmi_cec_window_allowed(unsigned int window, uint32_t offset,
   return false;
 }
 
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
 static struct bcm2711_hdmi_audio_ops_s
 hdmi_audio_session_ops(struct raspi4b_hdmi_s *session)
 {
@@ -93,6 +96,7 @@ hdmi_audio_session_ops(struct raspi4b_hdmi_s *session)
 
   return ops;
 }
+#endif
 
 #if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
 static int hdmi_cec_read(struct raspi4b_hdmi_s *session,
@@ -526,6 +530,7 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
                                                 port);
     }
     }
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
   if (ret == 0)
     {
       struct bcm2711_hdmi_audio_ops_s audio_ops =
@@ -533,6 +538,7 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
       ret = bcm2711_hdmi_audio_session_initialize(&session->audio,
                                                   &audio_ops, port);
     }
+#endif
 #if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
   if (ret == 0)
     {
@@ -546,6 +552,7 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
                                                 port);
     }
 #endif
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
   if (ret < 0)
     {
       if (session->audio.identity == &session->audio)
@@ -553,6 +560,7 @@ int raspi4b_hdmi_bind(struct raspi4b_hdmi_s *session,
           (void)bcm2711_hdmi_audio_session_uninitialize(&session->audio);
         }
     }
+#endif
   if (ret < 0)
     {
       memset(session, 0, sizeof(*session));
@@ -829,6 +837,7 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
       ret = bcm2711_hdmi_cec_session_recover_close(&session->cec);
     }
 #endif
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
   if (session->audio.fault)
     {
       if (ret == 0)
@@ -836,6 +845,7 @@ int raspi4b_hdmi_recover_close(struct raspi4b_hdmi_s *session)
           ret = bcm2711_hdmi_audio_session_recover_close(&session->audio);
         }
     }
+#endif
   if (ret == 0 && session->controller.fault)
     {
       ret = bcm2711_hdmi_recover_close(&session->controller);
@@ -899,11 +909,13 @@ int raspi4b_hdmi_close(struct raspi4b_hdmi_s *session)
       return ret;
     }
 #endif
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
   ret = bcm2711_hdmi_audio_session_uninitialize(&session->audio);
   if (ret < 0)
     {
       return ret;
     }
+#endif
   ret = bcm2711_hdmi_uninitialize(&session->controller);
   if (ret < 0)
     {
@@ -1420,6 +1432,7 @@ static void hdmi_ddc_relax(void *context)
   up_udelay(1u);
 }
 
+#if defined(CONFIG_BCM2711_HDMI_AUDIO)
 static int hdmi_audio_read(void *context, uint32_t offset, uint32_t *value)
 {
   struct raspi4b_hdmi_s *session = context;
@@ -1458,6 +1471,7 @@ static void hdmi_audio_barrier(void *context)
 {
   hdmi_native_barrier(context);
 }
+#endif
 
 int raspi4b_hdmi_read_edid_block(struct raspi4b_hdmi_s *session,
                                  unsigned int block,
@@ -1584,6 +1598,10 @@ int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
                              uint32_t pixel_hz, uint32_t sample_rate,
                              uint32_t channels)
 {
+#if !defined(CONFIG_BCM2711_HDMI_AUDIO)
+  (void)session; (void)pixel_hz; (void)sample_rate; (void)channels;
+  return -ENOTSUP;
+#else
   uint32_t clock_hz;
   int ret;
 
@@ -1608,10 +1626,15 @@ int raspi4b_hdmi_apply_audio(struct raspi4b_hdmi_s *session,
                                              channels);
     }
   return ret;
+#endif
 }
 
 int raspi4b_hdmi_stop_audio(struct raspi4b_hdmi_s *session)
 {
+#if !defined(CONFIG_BCM2711_HDMI_AUDIO)
+  (void)session;
+  return -ENOTSUP;
+#else
   int ret;
 
   if (!hdmi_session_valid(session))
@@ -1632,6 +1655,7 @@ int raspi4b_hdmi_stop_audio(struct raspi4b_hdmi_s *session)
       session->last_error = 0;
     }
   return ret;
+#endif
 }
 
 int raspi4b_hdmi_apply_audio_infoframe(
@@ -1639,6 +1663,10 @@ int raspi4b_hdmi_apply_audio_infoframe(
   const struct bcm2711_hdmi_audio_infoframe_s *frame,
   unsigned int poll_limit)
 {
+#if !defined(CONFIG_BCM2711_HDMI_AUDIO)
+  (void)session; (void)frame; (void)poll_limit;
+  return -ENOTSUP;
+#else
   int ret;
 
   if (!hdmi_session_valid(session) || frame == NULL)
@@ -1657,6 +1685,7 @@ int raspi4b_hdmi_apply_audio_infoframe(
   ret = bcm2711_hdmi_audio_infoframe_write_ram(&session->audio, frame,
                                                poll_limit);
   return ret;
+#endif
 }
 
 #if defined(CONFIG_BCM2711_HDMI_CEC) && defined(CONFIG_RASPI4B_HDMI_CEC)
@@ -1756,6 +1785,12 @@ int raspi4b_hdmi_submit_audio_dma(
   const void *source, uint32_t source_dma, size_t length,
   unsigned int timeout_us)
 {
+#if !defined(CONFIG_BCM2711_HDMI_AUDIO)
+  (void)session; (void)channel; (void)control_block;
+  (void)control_block_dma; (void)source; (void)source_dma;
+  (void)length; (void)timeout_us;
+  return -ENOTSUP;
+#else
   struct bcm2711_hdmi_audio_dma_context_s dma;
   int ret;
 
@@ -1795,4 +1830,5 @@ int raspi4b_hdmi_submit_audio_dma(
       ret = hdmi_fault(session, -EUCLEAN);
     }
   return ret;
+#endif
 }

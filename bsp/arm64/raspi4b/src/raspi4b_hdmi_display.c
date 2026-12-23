@@ -87,6 +87,34 @@ static int display_cleanup_initialized(
   return ret;
 }
 
+static int display_framebuffer_configure(
+  const struct bcm2711_hdmi_timing_s *timing,
+  struct bcm2835_framebuffer_config_s *config)
+{
+  uint64_t bytes;
+
+  if (timing->hdisplay == 0u || timing->vdisplay == 0u ||
+      timing->hdisplay > UINT32_MAX / 4u)
+    {
+      return -ERANGE;
+    }
+  bytes = (uint64_t)timing->hdisplay * 4u * timing->vdisplay;
+  if (bytes > UINT32_MAX)
+    {
+      return -ERANGE;
+    }
+  memset(config, 0, sizeof(*config));
+  config->physical_width = timing->hdisplay;
+  config->physical_height = timing->vdisplay;
+  config->virtual_width = timing->hdisplay;
+  config->virtual_height = timing->vdisplay;
+  config->pixel_order = BCM2835_FRAMEBUFFER_BGR;
+  config->alpha_mode = BCM2835_FRAMEBUFFER_ALPHA_IGNORED;
+  config->alignment = 4096u;
+  config->maximum_bytes = (uint32_t)bytes;
+  return 0;
+}
+
 static int display_start_video(struct raspi4b_hdmi_display_s *display,
                                struct bcm2835_framebuffer_surface_s *surface)
 {
@@ -231,6 +259,114 @@ int raspi4b_hdmi_display_start(
   return display_start_video(display, surface);
 }
 
+int raspi4b_hdmi_display_start_edid(
+  struct raspi4b_hdmi_display_s *display, bool *connected)
+{
+  struct bcm2711_hdmi_timing_s timing;
+  struct bcm2835_framebuffer_config_s config;
+  struct bcm2835_framebuffer_surface_s *surface;
+  uint32_t pixel_hz;
+  bool observed;
+  uint32_t hotplug;
+  int ret;
+
+  if (!display_valid(display) || connected == NULL)
+    {
+      return !display_valid(display) ? -ENODEV : -EINVAL;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (display->fault || display_component_fault(display))
+    {
+      return -EUCLEAN;
+    }
+  if (display->video_started || display->framebuffer_started)
+    {
+      return -EBUSY;
+    }
+  if (!display->hotplug_started)
+    {
+      ret = raspi4b_hdmi_l2_start(&display->l2);
+      if (ret == 0)
+        {
+          ret = raspi4b_hdmi_hpd_start(&display->hpd);
+        }
+      if (ret < 0)
+        {
+          int cleanup;
+
+          display->identity = display;
+          display->ready = true;
+          cleanup = display_cleanup_initialized(display);
+          display->identity = NULL;
+          display->ready = false;
+          return display_fault(display, cleanup < 0 ? cleanup : ret);
+        }
+      display->hotplug_started = true;
+    }
+  ret = raspi4b_hdmi_hpd_observe(&display->hpd, &observed, &hotplug);
+  if (ret < 0)
+    {
+      return display_fault(display, ret);
+    }
+  display->connected = observed;
+  *connected = observed;
+  if (!observed)
+    {
+      display->edid_valid = false;
+      display->last_error = 0;
+      return 0;
+    }
+  ret = raspi4b_hdmi_read_edid(&display->pipeline.hdmi, &display->edid);
+  if (ret == 0)
+    {
+      ret = raspberrypi_edid_preferred_timing(
+        &display->edid, &pixel_hz, &timing);
+    }
+  display->edid_valid = ret == 0;
+  if (ret == 0)
+    {
+      ret = display_framebuffer_configure(&timing, &config);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_framebuffer_session_initialize(
+        &display->framebuffer, &config);
+      if (ret == 0)
+        {
+          display->framebuffer_started = true;
+        }
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_framebuffer_session_get_surface(
+        &display->framebuffer, &surface);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_hdmi_pipeline_start_surface(
+        &display->pipeline, surface, &timing, pixel_hz);
+      if (ret == 0)
+        {
+          display->video_started = true;
+        }
+    }
+  if (ret < 0)
+    {
+      if (display->framebuffer_started)
+        {
+          (void)raspi4b_framebuffer_session_recover_close(
+            &display->framebuffer);
+          display->framebuffer_started = false;
+        }
+      return display_fault(display, ret);
+    }
+  display->last_error = 0;
+  return 0;
+}
+
 int raspi4b_hdmi_display_service(
   struct raspi4b_hdmi_display_s *display,
   bool *connected, bool *reconnect_required)
@@ -313,6 +449,15 @@ int raspi4b_hdmi_display_stop(struct raspi4b_hdmi_display_s *display)
         }
       display->video_started = false;
     }
+  if (display->framebuffer_started)
+    {
+      ret = raspi4b_framebuffer_session_close(&display->framebuffer);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->framebuffer_started = false;
+    }
   if (display->hotplug_started)
     {
       ret = raspi4b_hdmi_hpd_stop(&display->hpd);
@@ -374,6 +519,16 @@ int raspi4b_hdmi_display_recover_close(
           return display_fault(display, ret);
         }
       display->video_started = false;
+    }
+  if (display->framebuffer_started)
+    {
+      ret = raspi4b_framebuffer_session_recover_close(
+        &display->framebuffer);
+      if (ret < 0)
+        {
+          return display_fault(display, ret);
+        }
+      display->framebuffer_started = false;
     }
   if (display->hpd.fault)
     {
