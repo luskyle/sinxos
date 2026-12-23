@@ -11,6 +11,8 @@ dev_binary="$(mktemp)"
 dsi_binary="$(mktemp)"
 hvs_binary="$(mktemp)"
 vec_binary="$(mktemp)"
+vec_resource_binary="$(mktemp)"
+vec_session_binary="$(mktemp)"
 hvs_resource_binary="$(mktemp)"
 pixelvalve_resource_binary="$(mktemp)"
 pixelvalve_session_binary="$(mktemp)"
@@ -36,6 +38,7 @@ edid_shell_binary="$(mktemp)"
 fixture="$(mktemp)"
 panel_fixture="$(mktemp)"
 hvs_fixture="$(mktemp)"
+vec_fixture="$(mktemp)"
 pixelvalve_fixture="$(mktemp)"
 mutation_dir="$(mktemp -d)"
 trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
@@ -43,6 +46,8 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${dsi_binary}" \
   "${hvs_binary}" \
   "${vec_binary}" \
+  "${vec_resource_binary}" \
+  "${vec_session_binary}" \
   "${hvs_resource_binary}" \
   "${pixelvalve_resource_binary}" \
   "${pixelvalve_session_binary}" \
@@ -63,7 +68,7 @@ trap 'rm -f -- "${binary}" "${surface_binary}" "${bus_binary}" \
   "${raspi4b_dsi_display_binary}" \
   "${dsi_panel_backlight_binary}" \
   "${edid_binary}" "${edid_shell_binary}" \
-  "${fixture}" "${panel_fixture}" "${hvs_fixture}" \
+  "${fixture}" "${panel_fixture}" "${hvs_fixture}" "${vec_fixture}" \
   "${pixelvalve_fixture}"; \
   rm -rf -- "${mutation_dir}"' EXIT
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -125,6 +130,8 @@ dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${panel_fixture}" "${root}/tests/video/dsi_panel_fixture.dts"
 dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
   -o "${hvs_fixture}" "${root}/tests/video/hvs_fixture.dts"
+dtc -q -Wno-unit_address_vs_reg -Wno-simple_bus_reg -I dts -O dtb \
+  -o "${vec_fixture}" "${root}/tests/video/vec_fixture.dts"
 gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
@@ -142,6 +149,22 @@ if [[ -f "${base_dtb}" ]]; then
 else
   "${hvs_resource_binary}" "${hvs_fixture}"
 fi
+gcc -std=c11 -D_GNU_SOURCE -g -Wall -Wextra -Werror \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" -I"${libfdt}" \
+  "${root}/tests/video/test_raspi4b_vec_resources.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_vec_resources.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${libfdt}/fdt.c" "${libfdt}/fdt_ro.c" "${libfdt}/fdt_wip.c" \
+  "${libfdt}/fdt_sw.c" "${libfdt}/fdt_rw.c" \
+  "${libfdt}/fdt_strerror.c" "${libfdt}/fdt_empty_tree.c" \
+  "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
+  "${libfdt}/fdt_check.c" -o "${vec_resource_binary}"
+if [[ -f "${base_dtb}" ]]; then
+  "${vec_resource_binary}" "${vec_fixture}" "${base_dtb}"
+else
+  "${vec_resource_binary}" "${vec_fixture}"
+fi
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
@@ -150,6 +173,15 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_hvs.c" \
   "${root}/drivers/gpu/bcm2711_hvs.c" -o "${hvs_session_binary}"
 "${hvs_session_binary}"
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/video/dev_include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/clock" -I"${root}/drivers/gpu" \
+  -I"${root}/drivers/power" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/video/test_raspi4b_vec.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_vec.c" \
+  "${root}/drivers/gpu/bcm2711_vec.c" -o "${vec_session_binary}"
+"${vec_session_binary}"
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer -I"${root}/tests/genet/include" -I"${root}" \
   -I"${root}/drivers/gpu" \
@@ -374,7 +406,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -o "${raspi4b_dsi_panel_binary}"
 "${raspi4b_dsi_panel_binary}"
 python3 - "${root}" "${mutation_dir}" "${libfdt}" "${panel_fixture}" \
-  "${hvs_fixture}" "${pixelvalve_fixture}" <<'PY'
+  "${hvs_fixture}" "${pixelvalve_fixture}" "${vec_fixture}" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -1021,6 +1053,7 @@ libfdt = Path(sys.argv[3])
 panel_fixture = Path(sys.argv[4])
 hvs_fixture = Path(sys.argv[5])
 pixelvalve_fixture = Path(sys.argv[6])
+vec_fixture = Path(sys.argv[7])
 resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_dsi_panel_resources.c'
 ).read_text()
@@ -1520,6 +1553,207 @@ for name, (old, new) in vec_mutations.items():
     if result.returncode == 0:
         raise SystemExit(f'VEC mutation was not rejected: {name}')
 print(f'VEC reverse controls rejected: {len(vec_mutations)}')
+
+vec_resource_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_vec_resources.c'
+).read_text()
+vec_resource_mutations = {
+    'accept-foreign-vec-compatible': (
+        '      if (match != actual)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+        '      if (false)\n'
+        '        {\n'
+        '          return -EINVAL;\n'
+        '        }',
+    ),
+    'validate-disabled-vec-as-active': (
+        '      if (active)\n'
+        '        {\n'
+        '          ret = vec_validate(fdt, node, &result);',
+        '      if (true)\n'
+        '        {\n'
+        '          ret = vec_validate(fdt, node, &result);',
+    ),
+    'ignore-translated-vec-window': (
+        'if (ret < 0 || address != RASPI4B_VEC_CPU_BASE ||',
+        'if (ret < 0 || false ||',
+    ),
+    'ignore-vec-window-size': (
+        'size != RASPI4B_VEC_WINDOW_SIZE ||',
+        'false ||',
+    ),
+    'skip-vec-interrupt-validation': (
+        'ret = vec_validate_interrupt(fdt, node);',
+        'ret = vec_validate_interrupt(fdt, node);\n'
+        '  if (ret == -EINVAL)\n'
+        '    {\n'
+        '      ret = 0;\n'
+        '    }',
+    ),
+    'accept-wrong-vec-clock-id': (
+        'vec_be32(property + 4u) != RASPI4B_VEC_CLOCK_ID)',
+        'false)',
+    ),
+    'accept-clock-names-on-vec': (
+        '  property = dtb_property(fdt, node, "clock-names", &length);\n'
+        '  if (property != NULL || length != DTB_ERR_NOTFOUND)',
+        '  property = dtb_property(fdt, node, "clock-names", &length);\n'
+        '  if (false)',
+    ),
+    'accept-wrong-vec-power-domain': (
+        'vec_be32(property + 4u) != RASPI4B_VEC_POWER_DOMAIN)',
+        'false)',
+    ),
+    'accept-wrong-vec-power-provider': (
+        '  property = dtb_property(fdt, node, "power-domains", &length);\n'
+        '  if (property == NULL || length != 8 ||\n'
+        '      dtb_phandle_node(fdt, vec_be32(property)) != provider ||',
+        '  property = dtb_property(fdt, node, "power-domains", &length);\n'
+        '  if (property == NULL || length != 8 ||\n'
+        '      false ||',
+    ),
+}
+for name, (old, new) in vec_resource_mutations.items():
+    if vec_resource_source.count(old) != 1:
+        raise SystemExit(f'missing VEC resource mutation anchor: {name}')
+    mutated = out / f'vec-resource-{name}.c'
+    binary = out / f'vec-resource-{name}'
+    mutated.write_text(vec_resource_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-D_GNU_SOURCE', '-g', '-Wall', '-Wextra',
+            '-Werror', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(libfdt),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_vec_resources.c'),
+            str(mutated), str(root / 'libs/libc/fdt/dt_access.c'),
+            str(libfdt / 'fdt.c'), str(libfdt / 'fdt_ro.c'),
+            str(libfdt / 'fdt_wip.c'), str(libfdt / 'fdt_sw.c'),
+            str(libfdt / 'fdt_rw.c'), str(libfdt / 'fdt_strerror.c'),
+            str(libfdt / 'fdt_empty_tree.c'), str(libfdt / 'fdt_addresses.c'),
+            str(libfdt / 'fdt_overlay.c'), str(libfdt / 'fdt_check.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'VEC resource mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary), str(vec_fixture)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'VEC resource mutation was not rejected: {name}'
+        )
+print(
+    f'VEC resource reverse controls rejected: '
+    f'{len(vec_resource_mutations)}'
+)
+
+vec_session_source = (
+    root / 'bsp/arm64/raspi4b/src/raspi4b_vec.c'
+).read_text()
+vec_session_mutations = {
+    'bind-inactive-vec-resource': (
+        'if (!resources->present || !resources->active ||',
+        'if (!resources->present || false ||',
+    ),
+    'allow-unlisted-vec-dac-test': (
+        '      case 0x214u:\n'
+        '        return true;',
+        '      case 0x214u:\n'
+        '      case 0x20cu:\n'
+        '        return true;',
+    ),
+    'use-wrong-vec-clock-target': (
+        'session->clock_target_hz = RASPI4B_VEC_CLOCK_HZ;',
+        'session->clock_target_hz = UINT32_C(100000000);',
+    ),
+    'use-unbounded-clock-range': (
+        '  minimum = limits.configured_hz < session->clock_target_hz ?\n'
+        '            limits.configured_hz : session->clock_target_hz;',
+        '  minimum = limits.minimum_hz;',
+    ),
+    'skip-clock-session-acquire': (
+        'ret = firmware_clock_session_acquire(&session->clock_session);',
+        'ret = 0;',
+    ),
+    'skip-power-on-before-vec': (
+        '  ret = raspi_firmware_power_session_set(&session->power_session, true);',
+        '  ret = 0;',
+    ),
+    'skip-vec-core-start': (
+        'ret = bcm2711_vec_start(&session->controller, mode, timing);',
+        'ret = 0;',
+    ),
+    'skip-vec-core-stop': (
+        'ret = bcm2711_vec_stop(&session->controller);',
+        'ret = 0;',
+    ),
+    'ignore-clock-state-drift': (
+        'if (healthy && enabled != session->clock_enabled)',
+        'if (false && healthy && enabled != session->clock_enabled)',
+    ),
+    'skip-clock-disable-write': (
+        '  if (enabled)\n'
+        '    {\n'
+        '      ret = firmware_clock_set_state(&session->firmware_clock,\n'
+        '                                     session->clock_id, false, &enabled);',
+        '  if (false && enabled)\n'
+        '    {\n'
+        '      ret = firmware_clock_set_state(&session->firmware_clock,\n'
+        '                                     session->clock_id, false, &enabled);',
+    ),
+    'skip-power-restore-on-stop': (
+        'ret = raspi_firmware_power_session_close(&session->power_session);',
+        'ret = 0;',
+    ),
+    'skip-vec-core-recovery': (
+        'ret = bcm2711_vec_recover_close(&session->controller);',
+        'ret = 0;',
+    ),
+}
+for name, (old, new) in vec_session_mutations.items():
+    if vec_session_source.count(old) != 1:
+        raise SystemExit(f'missing VEC session mutation anchor: {name}')
+    mutated = out / f'vec-session-{name}.c'
+    binary = out / f'vec-session-{name}'
+    mutated.write_text(vec_session_source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/video/dev_include'),
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/clock'),
+            '-I', str(root / 'drivers/gpu'),
+            '-I', str(root / 'drivers/power'),
+            '-I', str(root / 'bsp/arm64/raspi4b/src'),
+            str(root / 'tests/video/test_raspi4b_vec.c'),
+            str(mutated), str(root / 'drivers/gpu/bcm2711_vec.c'),
+            '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'VEC session mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(
+            f'VEC session mutation was not rejected: {name}'
+        )
+print(
+    f'VEC session reverse controls rejected: '
+    f'{len(vec_session_mutations)}'
+)
 
 hvs_resource_source = (
     root / 'bsp/arm64/raspi4b/src/raspi4b_hvs_resources.c'

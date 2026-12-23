@@ -77,7 +77,7 @@ usage() {
   printf 'Use --rng200-test to also test the device during startup.\n'
   printf 'Use --dsi to build the explicit DSI0/1 power, clock, video and DCS session without boot access.\n'
   printf 'Use --hvs to link the explicit BCM2711 HVS5 single-plane scanout core without boot access.\n'
-  printf 'Use --vec to link the explicit BCM2711 composite video encoder core without boot access.\n'
+  printf 'Use --vec to build the explicit BCM2711 composite video encoder session without boot access.\n'
   printf 'Use --dsi-pipeline to compose explicit HVS5, PixelValve, DSI, panel and backlight lifecycles without boot access.\n'
   printf 'Use --edid-cli for a hardware image registering read-only edid status|read commands.\n'
   printf 'Use --framebuffer-dev for a hardware image reserving a 640x480 firmware framebuffer and registering /dev/fb0.\n'
@@ -906,7 +906,26 @@ if [[ "${HVS}" -eq 1 ]]; then
 fi
 if [[ "${VEC}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-vec"
-  CONFIG_LINES+=("CONFIG_BCM2711_VEC=y")
+  CONFIG_LINES+=("CONFIG_BCM2711_VEC=y"
+                 "CONFIG_RASPI4B_VEC_RESOURCES=y"
+                 "CONFIG_RASPI4B_VEC=y")
+  if [[ "${DSI}" -eq 0 && "${HVS}" -eq 0 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_FIRMWARE=y"
+                   "CONFIG_BCM2835_MAILBOX=y"
+                   "CONFIG_BCM2835_FIRMWARE_GPIO=y"
+                   "CONFIG_GPIO_LED=y"
+                   "CONFIG_REGULATOR_GPIO=y"
+                   "CONFIG_FIRMWARE_CLOCK=y"
+                   "CONFIG_FIRMWARE_RESET=y"
+                   "CONFIG_BCM2711_CPRMAN=y")
+  fi
+  if [[ "${DSI}" -eq 0 ]]; then
+    CONFIG_LINES+=("CONFIG_RASPI4B_PM=y"
+                   "CONFIG_BCM2835_PM_WDT=y"
+                   "CONFIG_BCM2835_PM_WDT_DEV=y"
+                   "CONFIG_BCM2835_PM_WDT_GUARD=y"
+                   "CONFIG_RASPI_FIRMWARE_POWER=y")
+  fi
 fi
 if [[ "${DSI_PIPELINE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pipeline"

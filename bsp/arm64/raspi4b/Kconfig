@@ -246,6 +246,18 @@ config RASPI4B_HVS_RESOURCES
 	  layer does not own a power provider. No MMIO, clock, IRQ or boot action is
 	  performed and output is published atomically.
 
+config RASPI4B_VEC_RESOURCES
+	bool "Validate Raspberry Pi 4B VEC runtime DTB resources"
+	depends on DEVICE_TREE && LIBC_FDT && ARCH_ARM64
+	depends on BUILD_FLAT && !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Validate the single /soc/vec@7ec13000 node: exact translated
+	  0xfec13000/0x1000 window, GIC SPI 123 high-level interrupt, firmware
+	  clock 15 and power domain 7 from the exact /soc/power provider. Disabled
+	  nodes are reported without validation or modification. No MMIO, clock,
+	  power, IRQ or boot action is performed and output is published atomically.
+
 config RASPI4B_HVS
 	bool "Own Pi 4B HVS clock and direct MMIO scanout session"
 	depends on RASPI4B_HVS_RESOURCES && BCM2711_HVS && RASPI4B_FIRMWARE && FIRMWARE_CLOCK
@@ -261,6 +273,22 @@ config RASPI4B_HVS
 	  recovery. Direct MMIO is restricted to HVS control registers and the
 	  display-list window. No IRQ, PixelValve, buffer allocation or boot call is
 	  supplied.
+
+config RASPI4B_VEC
+	bool "Own Pi 4B VEC power, clock and direct MMIO session"
+	depends on RASPI4B_VEC_RESOURCES && BCM2711_VEC && RASPI4B_FIRMWARE && FIRMWARE_CLOCK
+	depends on RASPI4B_PM && RASPI_FIRMWARE_POWER
+	depends on ARCH_ARM64 && BUILD_FLAT
+	depends on !RASPI4B_QEMU_UNVERIFIED_HEAP && !SMP
+	default n
+	help
+	  Bind the active validated VEC resource to the composite encoder core,
+	  a bounded firmware clock rate session and the explicit PM power-domain
+	  session. Start snapshots original clock state and limits, acquires clock15,
+	  powers domain7, sets 108 MHz, enables the clock and finally enables VEC.
+	  Stop restores VEC, clock and power in reverse order; faults retain
+	  ownership for forward-only recovery. No IRQ, PixelValve/HVS composition,
+	  mode policy or boot call is supplied.
 
 config RASPI4B_PIXELVALVE_RESOURCES
 	bool "Validate Pi 4B PixelValve runtime DTB resources"

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: Apache-2.0
+
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "raspberrypi,4-model-b";
+	model = "SinxOS Pi 4B VEC resource test";
+	interrupt-parent = <&gic>;
+
+	gic: interrupt-controller@40041000 {
+		compatible = "arm,gic-400";
+		reg = <0x40041000 0x1000>;
+		interrupt-controller;
+		#interrupt-cells = <3>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x7ec13000 0x0 0xfec13000 0x1000>;
+
+		firmware {
+			compatible = "raspberrypi,bcm2835-firmware";
+
+			clocks: clocks {
+				compatible = "raspberrypi,firmware-clocks";
+				#clock-cells = <1>;
+			};
+		};
+
+		power: power {
+			compatible = "raspberrypi,bcm2835-power";
+			#power-domain-cells = <1>;
+		};
+
+		vec: vec@7ec13000 {
+			compatible = "brcm,bcm2711-vec";
+			reg = <0x7ec13000 0x1000>;
+			interrupts = <0 123 4>;
+			clocks = <&clocks 15>;
+			power-domains = <&power 7>;
+			status = "okay";
+		};
+	};
+};

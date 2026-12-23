@@ -630,6 +630,13 @@ if(CONFIG_RASPI4B_HVS_RESOURCES)
   target_sources(board PRIVATE src/raspi4b_hvs_resources.c)
 endif()
 
+if(CONFIG_RASPI4B_VEC_RESOURCES)
+  if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
+    message(FATAL_ERROR "Pi 4B VEC resources require DTB, libfdt and ARM64")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_vec_resources.c)
+endif()
+
 if(CONFIG_RASPI4B_PIXELVALVE_RESOURCES)
   if(NOT CONFIG_DEVICE_TREE OR NOT CONFIG_LIBC_FDT OR NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "Pi 4B PixelValve resources require DTB, libfdt and ARM64")
@@ -665,6 +672,17 @@ if(CONFIG_RASPI4B_HVS)
     message(FATAL_ERROR "Pi 4B HVS session requires validated resources, HVS core, firmware clock and single-core flat ARM64 hardware")
   endif()
   target_sources(board PRIVATE src/raspi4b_hvs.c)
+endif()
+
+if(CONFIG_RASPI4B_VEC)
+  if(NOT CONFIG_RASPI4B_VEC_RESOURCES OR NOT CONFIG_BCM2711_VEC OR
+     NOT CONFIG_RASPI4B_FIRMWARE OR NOT CONFIG_FIRMWARE_CLOCK OR
+     NOT CONFIG_RASPI4B_PM OR NOT CONFIG_RASPI_FIRMWARE_POWER OR
+     NOT CONFIG_ARCH_ARM64 OR NOT CONFIG_BUILD_FLAT OR
+     CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP OR CONFIG_SMP)
+    message(FATAL_ERROR "Pi 4B VEC session requires validated resources, VEC core, firmware clock/power and single-core flat ARM64 hardware")
+  endif()
+  target_sources(board PRIVATE src/raspi4b_vec.c)
 endif()
 
 if(CONFIG_RASPI4B_DSI_NATIVE)
