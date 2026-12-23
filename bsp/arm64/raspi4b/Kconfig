@@ -2746,6 +2746,18 @@ config RASPI4B_SD_READONLY
 	  The /dev/mmcsd0 block device is read-only unless SD writes are
 	  separately enabled. Hotplug is not supported.
 
+config RASPI4B_SD_CLI
+	bool "Expose an explicit Raspberry Pi 4B SD block shell command"
+	depends on RASPI4B_SD_READONLY
+	depends on ARCH_ARM64 && !SMP
+	default n
+	help
+	  Register 'sd status|open|read|write|close'. open uses /dev/mmcsd0 with
+	  MS_RDONLY for ro sessions; rw requires RASPI4B_SD_WRITE and remains
+	  subject to the existing FAT data-partition boundary. read returns one
+	  512-byte sector CRC32. write fills one sector only after range checks.
+	  The command does not scan or access a sector at boot.
+
 config RASPI4B_SD_DMA
 	bool "Use eMMC2 SDHCI ADMA2 interrupt-driven sector reads"
 	depends on RASPI4B_SD_READONLY && DEVICE_TREE && LIBC_FDT

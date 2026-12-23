@@ -90,6 +90,7 @@
 | `raspi4b_pinctrl` | 共用已验证 GPIO 映射，默认只读 GPIO2–27 raw mux/pull；仅在显式`raspi4b_pinctrl_enable_writes`、无租约/占用且完整`0xb4→0xf4`窗口成立时安装受限FSEL/SET/CLR/PUP_PDN写回调；绑定后禁止GPIO重初始化清除映射；`--pinctrl-test`真机快照待验收 |
 | `raspi4b_reset` | 检查 PM 设备树资源，调用公共复位驱动 |
 | `raspi4b_emmc2`、`raspi4b_sd` | eMMC2 资源诊断和实验性 SD PIO 块设备 |
+| `raspi4b_sd_shell` | 默认关闭的`sd status\|open\|read\|write\|close`显式命令：通过真实块驱动打开`/dev/mmcsd0`，校验geometry和512字节扇区范围；只读会话始终可用，写入仅在`RASPI4B_SD_WRITE`下开放并受FAT数据分区边界约束，启动不访问介质 |
 | `raspi4b_mmc_irq` | 单核 eMMC2/mmcnr 共用 IRQ158 的注册/分发/解除；一方移除后保留另一方 |
 | `raspi4b_sdio` | 校验 mmcnr 资源；诊断 CMD52/CMD53、错误恢复、1/4 位总线及可选 IRQ158/阻塞完成；可选 `--wifi-bus-test` 验证 BCM43455 背板 RAM 写读与核心/卡端状态恢复 |
 | `raspi4b_wifi_resources` | 外部固件/NVRAM/CLM 的构建输入接口；`--wifi-firmware-test` 验证下载/启动，`--wifi-control-test` 增加 SDPCM/CDC 身份查询，`--wifi-clm-test` 加载 CLM，`--wifi-caps-test` 验证能力及掩码恢复，`--wifi-scan-test` 执行被动扫描/事件/结果/清理验收；均由 `raspi4b_sdio` 负责 watchdog 和清理 |
@@ -983,3 +984,5 @@ CSI摄像头显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_CA
 I²S显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_I2S_CLI`与`--i2s-cli`专用构建。`i2s status|open|format|restore|write|read|close|recover`显式选择xosc/DSI时钟源并打开`/dev/i2s0`，`format`校验采样率8000..384000Hz、16/24/32位、TX/RX方向及1..1000000us超时；读写各执行一次4字节FIFO字对齐、最多256字节的原始传输，失败不重放并通过`restore`/`recover`显式恢复，启动不配置或访问流。完整I²S回归（新增shell单元及7项反向控制，原有核心、时钟适配、资源、总线、字符层、音频包装及tone测试）、配置隔离、清洁`--i2s-cli`866步和默认844步ARM64构建、启用镜像含i2s命令与音频入口、默认镜像无相关符号且不启用启动注册通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-i2s-cli-20261224-arm64`。尚无真实BCM/I²S排针电平、PCM时钟精度、FIFO欠载/溢出、DMA音频、外接编解码器/接收端、热插拔或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 UART显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_UART_CLI`与`--uart-cli`专用构建。`uart status|open|config|write|read|flush|break|rts|modem|close|recover`只选择已注册的`/dev/ttyS2..5`，通过真实termios配置5..8位、校验、停止位、RTS/CTS与有界超时；每个读写执行一次最多128字节的传输，break为1..400ms，modem/RTS经现有TIOCM路径，错误不重放并通过显式restore/recover关闭。完整serial回归（新增shell单元及6项反向控制，原有PL011、IRQ、RX、字符设备、manager与boot组合）、配置隔离、清洁`--uart-cli`871步和默认844步ARM64构建、启用镜像含uart命令与manager入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-uart-cli-20261224-arm64`。尚无真实UART2..5排针/TTL电平、对端波特率/帧格式、GIC153中断、break/CTS/RTS物理信号、热插拔或长期故障恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SD块设备显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SD_CLI`与`--sd-cli`专用构建。`sd status|open ro|rw|read sector|write sector byte|close`通过真实`open_blockdriver`打开已注册的`/dev/mmcsd0`，先读geometry再按512字节扇区范围校验；只读会话始终可用，写入仅在`RASPI4B_SD_WRITE`下开放并继续受现有FAT数据分区写边界约束。命令不扫描、不自动切换写权限、不重放扇区，启动时不访问介质。完整storage回归（新增只读/写两种ABI的SD shell单元及反向控制）、配置隔离、清洁`--sd-cli`846步和默认844步ARM64构建、启用镜像含sd命令与块驱动入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-20261224-arm64`。尚无真实SD卡扇区读写、介质错误/热插拔、FAT分区边界真机验证、写回数据持久性或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

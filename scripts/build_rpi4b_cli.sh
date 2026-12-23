@@ -100,6 +100,7 @@ usage() {
   printf 'Use --camera-cli for a hardware image exposing explicit camera capture shell commands.\n'
   printf 'Use --i2s-cli for a hardware image exposing explicit I2S FIFO shell commands.\n'
   printf 'Use --uart-cli for a hardware image exposing explicit UART2..5 shell commands.\n'
+  printf 'Use --sd-cli for a hardware image exposing explicit /dev/mmcsd0 sector shell commands.\n'
   printf 'Use --led-cli for a hardware image exposing explicit ACT/PWR LED sessions without boot writes.\n'
   printf 'Use --otp-cli for a hardware image exposing explicit read-only OTP block probes.\n'
   printf 'Use --thermal to enable the read-only /dev/thermal0 AVS sensor on real hardware.\n'
@@ -270,6 +271,7 @@ SD_READONLY=0
 SD_WRITE=0
 SD_FAT=0
 SD_WRITE_TEST=0
+SD_CLI=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --clean) CLEAN=1; shift ;;
@@ -431,6 +433,7 @@ while [[ $# -gt 0 ]]; do
     --sd-write) SD_WRITE=1; shift ;;
     --sd-fat) SD_WRITE=1; SD_FAT=1; shift ;;
     --sd-write-test) SD_WRITE=1; SD_WRITE_TEST=1; shift ;;
+    --sd-cli) SD_READONLY=1; SD_CLI=1; shift ;;
     --sd-read-test) SD_READ_TEST=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -550,6 +553,10 @@ if [[ "${UART_OVERRUN_TEST}" -eq 1 && ( "${UART_IRQ}" -ne 1 || "${UART_TEST}" -e
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${SD_DMA_TEST}" -eq 1 ]]; then
   printf '%s\n' '--sd-dma-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${SD_CLI}" -eq 1 && "${QEMU_ONLY}" -eq 1 ]]; then
+  printf '%s\n' '--sd-cli is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${SD_READ_TEST}" -eq 1 && "${SD_WRITE}" -eq 1 ]]; then
@@ -1906,8 +1913,15 @@ if [[ "${GENET_NET_TEST}" -eq 1 ]]; then
   fi
 fi
 if [[ "${SD_READONLY}" -eq 1 ]]; then
-  BUILD_DIR="${BUILD_DIR}-sd-readonly"
+  if [[ "${SD_CLI}" -eq 1 ]]; then
+    BUILD_DIR="${BUILD_DIR}-sd-cli"
+  else
+    BUILD_DIR="${BUILD_DIR}-sd-readonly"
+  fi
   CONFIG_LINES+=("CONFIG_RASPI4B_SD_READONLY=y")
+fi
+if [[ "${SD_CLI}" -eq 1 ]]; then
+  CONFIG_LINES+=("CONFIG_RASPI4B_SD_CLI=y")
 fi
 if [[ "${SD_WRITE}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-sd-write"
