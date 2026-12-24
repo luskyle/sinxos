@@ -959,3 +959,5 @@ PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过（PMUv3、7计数�
 四核SMP真机验收（2026-12-24）：`--smp-test`在Pi 4B通过（cpus=0xf、四核各20ms休眠与80,000次自旋锁计数、SGI在四核各执行一次），原SD/CRC恢复；长期压力、缓存一致性、热插拔与PMU每CPU路由仍未验收，`hardware_verified=false`。
 
 四核PMU真机验收（2026-12-24）：`--smp --pmu-test`在Pi 4B通过（四核均PMUv3探测并观察溢出，`overflows=4 interrupt_overflows=4 interrupt_dispatches=8 gic_injected=0`），原SD/CRC恢复；长期计数、互斥与温控联动仍未验收，`hardware_verified=false`。
+
+SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B通过`open ro/status/read 0,1,2048/close`，扇区0 CRC `2d26bb8d`与U-Boot MBR CRC一致（已将报告CRC改为标准CRC32），原SD/CRC恢复；写模式、介质错误与热插拔仍未验收，`hardware_verified=false`。

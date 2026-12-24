@@ -172,7 +172,7 @@ static int read_command(const struct sinxos_shell_io_s *io, int argc,
                     "SD read sector=%lu crc=%08lx bytes=%lu error=0\n",
                     (unsigned long)sector,
                     (unsigned long)(crc32part(buffer, sizeof(buffer),
-                                              0u)),
+                                              0xffffffffu) ^ 0xffffffffu),
                     (unsigned long)sizeof(buffer));
   if (length > 0 && (size_t)length < sizeof(text))
     {

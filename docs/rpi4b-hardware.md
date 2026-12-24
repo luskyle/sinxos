@@ -11658,3 +11658,13 @@ error=0`：四核各自完成PMUv3探测、周期/事件/事件组与近溢出�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-smp-pmu-hw-20261224-arm64`。
 长期计数、与其他用户互斥、温控/时钟联动与溢出风暴仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B执行
+`sd open ro→status→read 0/1/2048→close`，报告`open=1 write=0
+sectors=62333952 size=512 available=1`，扇区0/1/2048 CRC分别为
+`2d26bb8d`/`b2aa7578`/`dcdbe134`；扇区0与U-Boot独立计算的MBR CRC一致
+（原实现输出未做初值/终值互补的原始CRC，已改为标准CRC32）。原SD恢复且
+CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-hw-20261224-arm64`。
+写模式、介质错误、热插拔、FAT写边界与长期恢复仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

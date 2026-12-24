@@ -1003,3 +1003,8 @@ Framebuffer显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_FRA
 `scripts/build_rpi4b_cli.sh --bt-cli --bt-hcd FILE --bt-license FILE` 生成默认关闭的独立运行镜像，组合真实 AUX UART、GPIO/pinctrl、电源、BCM4345 HCD 资源、HCI ACL、LE secure GATT、SMP、RAM bond store、reconnect、cooperative worker 与 `bt` shell。启动路径不调用 runtime、worker 或蓝牙硬件；只有显式 `bt open` 后才创建 worker，`bt start` 才上电并下载 HCD。构建要求现有 HCD 与许可证文件，拒绝 QEMU、SMP 和缺失资源；PL011 控制台占用 GPIO32/33 时由蓝牙资源校验返回 `EBUSY`，不会静默移动控制台引脚。
 
 测试 HCD 只用于 ARM64 编译链接验证，不能把测试 HCD 镜像作为可上板生产固件或真机验收证据。真实 BCM4345 HCD/许可证、控制台引脚迁移、上电时序、固件下载、HCI/配对/GATT/重连和失败恢复仍待真机验收。
+
+SD只读块设备CLI（2026-12-24）：`--sd-cli`真机通过`sd open ro→status→read
+0/1/2048→close`；`read`报告的CRC改为标准CRC32（初值0xffffffff、末尾取反），
+使扇区0输出`crc=2d26bb8d`与U-Boot独立计算一致。原SD/CRC恢复；写模式、介质
+错误、热插拔和长期恢复仍未验收。
