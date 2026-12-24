@@ -4074,3 +4074,5 @@ BCM43455 SDIO Function 2中断后续：显式提供SDIO core intstatus地址后�
 PCI INTx会话后续：设备INTx Disable状态机与调用方显式GIC路由组成可回滚会话，启动先接GIC再开设备、停止先关设备，失败保留recover路径；桥级接线、VL805请求和真机投递仍待实现。
 
 BCM43455 SDIO Function 2确认限定后续：中断状态只有在CCCR.INTx的Function 2 pending与设备`I_RI`同时置位时才形成ACK快照；单独设备位不会成为本层可确认状态，新增反向控制验证旧快照行为会被拒绝。真实中断路由、worker通知和板级验收仍未完成。
+
+SDIO卡中断通知主机后续：主机ISR进入CARD_INT时先屏蔽Signal Enable并发出合并通知，普通命令等待不会提前重开卡中断；新增`sdhci_sdio_wait_function_irq`在任务上下文等待，ACK在读回主机Status Enable后重新武装Signal Enable。BCM43455 ACK改为先清除并读回设备`I_RI`、后调用主机ACK，5份反向控制覆盖通知屏蔽、读回和错误顺序。真实GIC投递、worker调度和板卡验收仍未完成。

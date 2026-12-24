@@ -99,6 +99,12 @@ int sdhci_sdio_disable_function_irq(struct sdhci_sdio_host_s *host,
                                     unsigned int function);
 int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *host,
                                     uint8_t *pending);
+/* Wait for a host CARD_INT notification. The ISR masks the host CARD_INT
+ * signal and leaves the device pending source for the serialized caller.
+ * Zero means a source is pending and must be consumed before ACK. Timeout
+ * keeps the configured function interrupt armed for a later call. */
+int sdhci_sdio_wait_function_irq(struct sdhci_sdio_host_s *host,
+                                 unsigned int timeout_us);
 int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host);
 
 struct sdhci_sdio_info_s

@@ -253,6 +253,8 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
   uint32_t status;
   uint32_t signal;
   uint32_t card;
+  uint32_t masked;
+  bool notify = false;
   int ret = 0;
 
   if (host == NULL || !host->irq_enabled)
@@ -265,30 +267,43 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
   signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
   card = status & signal & SDHCI_INT_CARD_INT;
   status &= signal & ~SDHCI_INT_CARD_INT;
+  masked = signal;
   if (status != 0)
     {
       /* Preserve W1C status until the waiting task consumes it. Masking
        * prevents a level interrupt storm and keeps coalesced events intact.
        */
 
-      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
-                  signal & SDHCI_INT_CARD_INT);
+      masked &= SDHCI_INT_CARD_INT;
       host->irq_count++;
-      if (!host->irq_notified)
-        {
-          host->irq_notified = true;
-          ret = host->event.notify(host->event.context);
-          if (ret < 0)
-            {
-              host->irq_error = ret;
-            }
-        }
+      notify = true;
     }
 
   if (card != 0)
     {
+      /* CARD_INT is level generated until the function driver clears its
+       * device source. Mask the host signal here so the level cannot storm;
+       * function_irq_ack re-arms it only after the caller consumed the
+       * device interrupt. */
+      masked &= ~SDHCI_INT_CARD_INT;
       host->card_irq_pending = true;
       host->card_irq_count++;
+      notify = true;
+    }
+
+  if (masked != signal)
+    {
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE, masked);
+    }
+
+  if (notify && !host->irq_notified)
+    {
+      host->irq_notified = true;
+      ret = host->event.notify(host->event.context);
+      if (ret < 0)
+        {
+          host->irq_error = ret;
+        }
     }
 
   host->event.unlock(host->event.context, flags);
@@ -452,28 +467,45 @@ int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host)
   unsigned long flags;
   uint32_t signal;
   uint32_t enabled;
-  int ret = 0;
+  uint32_t armed;
 
   if (host == NULL || !host->irq_enabled || host->ops.read == NULL ||
-      host->ops.write == NULL || host->card_irq_pending == false)
+      host->ops.write == NULL || host->card_irq_pending == false ||
+      host->card_irq_signal == 0)
     {
       return -EINVAL;
     }
   flags = host->event.lock(host->event.context);
   signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
   enabled = sdhci_read(host, SDHCI_STATUS_ENABLE);
-  if ((signal & SDHCI_INT_CARD_INT) != 0 &&
-      (enabled & SDHCI_INT_CARD_INT) != 0)
+  armed = signal | host->card_irq_signal;
+  if ((enabled & SDHCI_INT_CARD_INT) != 0)
     {
-      sdhci_write(host, SDHCI_SIGNAL_ENABLE, signal);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE, armed);
+      if ((sdhci_read(host, SDHCI_SIGNAL_ENABLE) &
+           SDHCI_INT_CARD_INT) != 0)
+        {
+          host->card_irq_pending = false;
+          host->irq_notified = false;
+        }
+      else
+        {
+          host->event.unlock(host->event.context, flags);
+          return -EUCLEAN;
+        }
     }
   else
     {
-      ret = -EUCLEAN;
+      host->event.unlock(host->event.context, flags);
+      return -EUCLEAN;
     }
-  host->card_irq_pending = false;
   host->event.unlock(host->event.context, flags);
-  return ret;
+  return 0;
+}
+
+static uint32_t sdhci_card_interrupt_mask(struct sdhci_sdio_host_s *host)
+{
+  return host->card_irq_pending ? 0 : host->card_irq_signal;
 }
 
 static void sdhci_arm_interrupt(struct sdhci_sdio_host_s *host,
@@ -481,7 +513,7 @@ static void sdhci_arm_interrupt(struct sdhci_sdio_host_s *host,
 {
   uint32_t mask = wanted |
                   (sdhci_read(host, SDHCI_STATUS_ENABLE) & SDHCI_ERROR_MASK) |
-                  host->card_irq_signal;
+                  sdhci_card_interrupt_mask(host);
 
   sdhci_write(host, SDHCI_SIGNAL_ENABLE, mask);
 }
@@ -540,7 +572,73 @@ static int sdhci_wait_event(struct sdhci_sdio_host_s *host,
           continue;
         }
 
-      sdhci_write(host, SDHCI_SIGNAL_ENABLE, 0);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  sdhci_card_interrupt_mask(host));
+      host->event.unlock(host->event.context, flags);
+      return ret;
+    }
+}
+
+int sdhci_sdio_wait_function_irq(struct sdhci_sdio_host_s *host,
+                                 unsigned int timeout_us)
+{
+  uint64_t start;
+  uint64_t elapsed;
+  unsigned long flags;
+  int wake = 0;
+  int ret;
+
+  if (host == NULL || !host->irq_enabled || !host->function_irq_enabled ||
+      host->card_irq_signal == 0)
+    {
+      return -EINVAL;
+    }
+  start = host->event.time_us(host->event.context);
+  for (;;)
+    {
+      flags = host->event.lock(host->event.context);
+      if (host->irq_error < 0)
+        {
+          ret = host->irq_error;
+        }
+      else if (host->card_irq_pending)
+        {
+          host->irq_notified = false;
+          ret = 0;
+        }
+      else
+        {
+          elapsed = host->event.time_us(host->event.context) - start;
+          if (elapsed >= timeout_us)
+            {
+              ret = -ETIMEDOUT;
+            }
+          else
+            {
+              sdhci_arm_interrupt(host, 0);
+              host->irq_waits++;
+              host->event.unlock(host->event.context, flags);
+              wake = host->event.wait(host->event.context,
+                                      timeout_us - (unsigned int)elapsed);
+              if (wake < 0)
+                {
+                  flags = host->event.lock(host->event.context);
+                  sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                              sdhci_card_interrupt_mask(host));
+                  host->event.unlock(host->event.context, flags);
+                  return wake;
+                }
+              if (wake == 0)
+                {
+                  flags = host->event.lock(host->event.context);
+                  host->irq_notified = false;
+                  host->event.unlock(host->event.context, flags);
+                }
+              continue;
+            }
+        }
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  sdhci_card_interrupt_mask(host));
       host->event.unlock(host->event.context, flags);
       return ret;
     }

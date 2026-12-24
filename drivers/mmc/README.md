@@ -31,6 +31,13 @@ CARD_INT；最后一个 function 关闭时才清 master 和主机信号，读回
 保留 sticky `irq_error`。ACK 只确认本地 pending/重新武装主机位，具体
 SDIO function 的卡侧清除仍由该 function 驱动负责。
 
+CARD_INT 进入 ISR 时先屏蔽 host Signal Enable 并把通知合并为一个待消费
+token；普通 command/PIO 等待只排出自身的 W1C 状态，不会提前重开卡中断。
+`sdhci_sdio_wait_function_irq`在任务上下文等待并保留设备 pending源，
+`sdhci_sdio_function_irq_ack`在读到主机 CARD_INT Status Enable 后重新
+武装 Signal Enable并校验读回。超时/取消重新武装尚未关闭的主机条件，
+通知失败和读回失败保留 sticky 状态，不能据此声明真实 SDIO IRQ 已验收。
+
 未实现：DMA、SDIO function/card IRQ 层以外的设备类 IRQ、高速/低速时序协商、读等待、热插拔和
 卡移除恢复。CMD53 成功块写入后续通过 BCM43455 背板 RAM 真机诊断；
 原 SDIO 诊断已验证

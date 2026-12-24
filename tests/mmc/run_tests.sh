@@ -60,6 +60,18 @@ mutations = {
         '        }\n',
         '      (void)signal;\n',
     ),
+    'card-interrupt-isr-leaves-signal-enabled': (
+        '      masked &= ~SDHCI_INT_CARD_INT;\n'
+        '      host->card_irq_pending = true;\n',
+        '      host->card_irq_pending = true;\n',
+    ),
+    'function-ack-skips-signal-readback': (
+        '      sdhci_write(host, SDHCI_SIGNAL_ENABLE, armed);\n'
+        '      if ((sdhci_read(host, SDHCI_SIGNAL_ENABLE) &\n'
+        '           SDHCI_INT_CARD_INT) != 0)\n',
+        '      sdhci_write(host, SDHCI_SIGNAL_ENABLE, armed);\n'
+        '      if (1)\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-sdhci-sdio-close-') as work:
     for name, (old, new) in mutations.items():

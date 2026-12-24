@@ -558,14 +558,34 @@ static void test_irq(struct sdhci_sdio_host_s *host)
   reset_fake();
   fake.status_enable = 0x07ff0033u | 0x100u;
   assert(sdhci_sdio_enable_irq(host, &event) == 0);
+  assert(sdhci_sdio_enable_function_irq(host, 2u) == 0);
   fake.signals = 0x100u;
   fake.status = 0x100u;
   assert(sdhci_sdio_interrupt(host) == 0);
   assert(host->card_irq_pending && host->card_irq_count == 1);
-  assert(fake.signals == 0x100u && fake.status == 0x100u);
+  assert(fake.signals == 0 && fake.status == 0x100u &&
+         fake.tokens == 1u && host->irq_notified);
+  fake.tokens = 0;
+  assert(sdhci_sdio_wait_function_irq(host, 1000u) == 0);
+  fake.ignore_signal_irq = 1;
+  assert(sdhci_sdio_function_irq_ack(host) == -EUCLEAN);
+  assert(host->card_irq_pending && !host->irq_notified);
+  fake.ignore_signal_irq = 0;
   assert(sdhci_sdio_function_irq_ack(host) == 0);
-  assert(!host->card_irq_pending && fake.status == 0x100u);
+  assert(!host->card_irq_pending && host->irq_notified == false);
+  assert((fake.signals & 0x100u) != 0 && fake.status == 0x100u);
   assert(sdhci_sdio_function_irq_ack(host) == -EINVAL);
+
+  fake.tokens = 0;
+  fake.deferred = 0;
+  assert(sdhci_sdio_wait_function_irq(host, 1000u) == -ETIMEDOUT);
+  assert((fake.signals & 0x100u) != 0);
+
+  fake.wait_error = -ECANCELED;
+  fake.tokens = 0;
+  assert(sdhci_sdio_wait_function_irq(host, 1000u) == -ECANCELED);
+  fake.wait_error = 0;
+  assert((fake.signals & 0x100u) != 0);
   sdhci_sdio_disable_irq(host);
 }
 

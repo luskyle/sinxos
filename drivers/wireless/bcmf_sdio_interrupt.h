@@ -35,8 +35,9 @@ int bcmf_sdio_interrupt_initialize(struct bcmf_sdio_interrupt_s *interrupt,
 int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
                              bool *function_pending);
 
-/* Clear the CARD_INT host state and the exact observed I_RI device bit only
- * after the caller has consumed the function interrupt. A failed write or
- * readback leaves the snapshot and reports -EUCLEAN so the caller must
- * recover; the successful host-side clear is not hidden by this return. */
+/* Clear the exact observed I_RI device bit and verify it before re-arming the
+ * host CARD_INT state, only after the caller has consumed the function
+ * interrupt. A device failure leaves the snapshot and host interrupt masked;
+ * a failed host ACK leaves the already-cleared device source and reports
+ * -EUCLEAN for recovery. */
 int bcmf_sdio_interrupt_ack(struct bcmf_sdio_interrupt_s *interrupt);

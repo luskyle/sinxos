@@ -53,6 +53,16 @@ mutations = {
         '                      (status & (1u << 16)) != 0;\n'
         '  return *function_pending ? 1 : 0;\n',
     ),
+    'sdio-interrupt-rearms-host-before-device-clear': (
+        '  ret = bcmf_sdio_write32(interrupt->bus, interrupt->status_address,\n'
+        '                          interrupt->pending);\n',
+        '  if (sdhci_sdio_function_irq_ack(interrupt->bus->host) < 0)\n'
+        '    {\n'
+        '      return -EUCLEAN;\n'
+        '    }\n'
+        '  ret = bcmf_sdio_write32(interrupt->bus, interrupt->status_address,\n'
+        '                          interrupt->pending);\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-bcmf-sdio-intr-') as work:
     for name, (old, new) in mutations.items():

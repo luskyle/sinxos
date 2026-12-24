@@ -146,9 +146,9 @@ Pi BSP 提供 `raspi4b_wifi_register()`，在关联前精确核对显式地区�
 初始化拒绝其他backplane地址。poll同时读取CCCR.INTx的Function 2
 pending位和设备status的Receive Interrupt（`I_RI`），只有两者均置位才报告
 Function 2 pending。只保存两者共同确认的`I_RI`源；无CCCR Function 2
-pending时单独置位的设备位不会被本层ACK。ACK先清除host CARD_INT，再以W1C
-写回本次观察的status并读回确认；失败保留pending并返回`-EUCLEAN`。
-该层不制造固件中未定义的地址、
+pending时单独置位的设备位不会被本层ACK。ACK先以W1C写回本次观察的status
+并读回确认设备位，再重新武装host CARD_INT；设备失败保留pending，主机ACK
+失败保留已清设备位并返回`-EUCLEAN`。该层不制造固件中未定义的地址、
 不启动worker，也不启用CCCR;真实Function 2中断、worker唤醒和无线并发恢复
 仍待板级接入，`hardware_verified=false`。
 固件就绪与控制查询是独立子项，不能视为无线联网支持。

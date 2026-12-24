@@ -73,11 +73,6 @@ int bcmf_sdio_interrupt_ack(struct bcmf_sdio_interrupt_s *interrupt)
     {
       return -EINVAL;
     }
-  ret = sdhci_sdio_function_irq_ack(interrupt->bus->host);
-  if (ret < 0)
-    {
-      return -EUCLEAN;
-    }
   ret = bcmf_sdio_write32(interrupt->bus, interrupt->status_address,
                           interrupt->pending);
   if (ret < 0)
@@ -87,6 +82,11 @@ int bcmf_sdio_interrupt_ack(struct bcmf_sdio_interrupt_s *interrupt)
   ret = bcmf_sdio_read32(interrupt->bus, interrupt->status_address,
                          &remaining);
   if (ret < 0 || (remaining & interrupt->pending) != 0)
+    {
+      return -EUCLEAN;
+    }
+  ret = sdhci_sdio_function_irq_ack(interrupt->bus->host);
+  if (ret < 0)
     {
       return -EUCLEAN;
     }

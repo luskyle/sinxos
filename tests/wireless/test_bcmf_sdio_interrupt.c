@@ -39,6 +39,7 @@ int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *h,
 int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *h)
 {
   assert(h == &host);
+  assert((status & (1u << 16)) == 0);
   ack_calls++;
   return host_ack_error;
 }
@@ -154,7 +155,10 @@ int main(void)
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 1);
   host_ack_error = -EIO;
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EUCLEAN &&
-         status == (1u << 16) && interrupt.pending == status);
+         status == 0 && interrupt.pending == (1u << 16));
+  host_ack_error = 0;
+  assert(bcmf_sdio_interrupt_ack(&interrupt) == 0 &&
+         interrupt.pending == 0);
 
   puts("BCM43455 SDIO Function-2 interrupt tests passed.");
   return 0;
