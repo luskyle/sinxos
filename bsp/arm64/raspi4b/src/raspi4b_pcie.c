@@ -243,6 +243,32 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int fdt_size,
       return ret;
     }
 
+  {
+    const unsigned char *names;
+    const unsigned char *parent;
+    const unsigned char *controller;
+    int names_length;
+    int parent_length;
+    int controller_length;
+
+    names = dtb_property(fdt, node, "interrupt-names", &names_length);
+    parent = dtb_property(fdt, node, "msi-parent", &parent_length);
+    controller = dtb_property(fdt, node, "msi-controller",
+                              &controller_length);
+    if (names == NULL || names_length != 9 ||
+        memcmp(names, "pcie\0msi", 9) != 0 ||
+        parent == NULL || parent_length != 4 ||
+        dtb_phandle_node(fdt,
+          ((uint32_t)parent[0] << 24) | ((uint32_t)parent[1] << 16) |
+          ((uint32_t)parent[2] << 8) | parent[3]) != node ||
+        controller == NULL || controller_length != 0)
+      {
+        return -ENODEV;
+      }
+
+    result.msi_controller = true;
+  }
+
   *resources = result;
   return 0;
 }
@@ -526,6 +552,27 @@ int raspi4b_pcie_bringup_owned(
       }
     ret = 0;
   }
+
+  if (resources.msi_controller)
+    {
+      uint32_t observed = 0;
+
+      ret = pcie_brcmstb_msi_initialize(&pcie);
+      local.msi_error = ret < 0 ? (uint32_t)-ret : 0;
+      local.msi_receiver_enabled =
+        pcie.msi_receiver_enabled ? 1u : 0u;
+      local.msi_target_lo = pcie.msi_target_lo;
+      local.msi_target_hi = pcie.msi_target_hi;
+      local.msi_data = pcie.msi_data;
+      if (ret == 0)
+        {
+          ret = pcie_brcmstb_msi_mask(&pcie, UINT32_MAX, &observed);
+          local.msi_status = observed;
+          local.msi_error = ret < 0 ? (uint32_t)-ret : 0;
+        }
+
+      ret = 0;
+    }
 
   ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
                                 PCIE_BRIDGE_DEVFN, 0x10u, &value);

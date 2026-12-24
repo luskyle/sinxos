@@ -21,6 +21,7 @@ struct raspi4b_pcie_resources_s
   unsigned long long dma_size;
   unsigned int irq[2];
   unsigned int irq_flags[2];
+  bool msi_controller;
 };
 
 struct raspi4b_pcie_bringup_result_s
@@ -51,6 +52,12 @@ struct raspi4b_pcie_bringup_result_s
   uint32_t capability_pcie;
   uint32_t capability_interrupt_line;
   uint32_t capability_interrupt_pin;
+  uint32_t msi_error;
+  uint32_t msi_receiver_enabled;
+  uint32_t msi_target_lo;
+  uint32_t msi_target_hi;
+  uint32_t msi_data;
+  uint32_t msi_status;
   uint32_t xhci_cap0;
   uint32_t xhci_hcsparams1;
   uint32_t xhci_hccparams1;

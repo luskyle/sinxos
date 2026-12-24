@@ -42,6 +42,8 @@ static void cells(void *fdt, const char *path, const char *name,
 
 static void setup(void *fdt)
 {
+  uint32_t self;
+
   assert(fdt_add_subnode(fdt, 0, "scb") >= 0);
   assert(fdt_setprop_string(fdt, node(fdt, "/scb"), "compatible",
                             "simple-bus") == 0);
@@ -53,6 +55,14 @@ static void setup(void *fdt)
   cells(fdt, "/scb", "dma-ranges",
         (uint32_t[]){0, 0, 0, 0, 4, 0}, 6);
   assert(fdt_add_subnode(fdt, node(fdt, "/scb"), "pcie") >= 0);
+  self = (uint32_t)node(fdt, PCIE) + 1u;
+  cells(fdt, PCIE, "phandle", &self, 1);
+  cells(fdt, PCIE, "msi-parent", &self, 1);
+  assert(fdt_setprop_string(fdt, node(fdt, PCIE), "interrupt-names",
+                            "pcie") == 0);
+  assert(fdt_appendprop_string(fdt, node(fdt, PCIE), "interrupt-names",
+                               "msi") == 0);
+  assert(fdt_setprop(fdt, node(fdt, PCIE), "msi-controller", NULL, 0) == 0);
   assert(fdt_setprop_string(fdt, node(fdt, PCIE), "compatible",
                             "brcm,bcm2711-pcie") == 0);
   cells(fdt, PCIE, "#address-cells", (uint32_t[]){3}, 1);
@@ -78,11 +88,27 @@ static void expect_success(void *fdt, unsigned int size)
   assert(ret == 0);
   assert(info.address == 0xfd500000 && info.size == 0x9310);
   assert(info.irq[0] == 179 && info.irq[1] == 180);
+  assert(info.msi_controller);
   assert(info.irq_flags[0] == 4 && info.irq_flags[1] == 4);
   assert(info.pci_address == 0x80000000 && info.cpu_address == 0x600000000ULL);
   assert(info.window_size == 0x80000000);
   assert(info.dma_address == 0x400000000ULL && info.dma_cpu_address == 0);
   assert(info.dma_size == 0xc0000000);
+}
+
+static void expect_board_success(void *fdt, unsigned int size)
+{
+  struct raspi4b_pcie_resources_s info;
+
+  assert(raspi4b_pcie_resources(fdt, size, &info) == 0);
+  assert(info.address == 0xfd500000 && info.size == 0x9310);
+  assert(info.irq[0] == 179 && info.irq[1] == 180);
+  assert(info.msi_controller);
+  assert(info.pci_address == 0x80000000 &&
+         info.cpu_address == 0x600000000ULL &&
+         info.window_size == 0x80000000);
+  assert(info.dma_address == 0 && info.dma_cpu_address == 0 &&
+         info.dma_size == 0xc0000000);
 }
 
 static void expect_failure(void *fdt, unsigned int size)
@@ -110,7 +136,7 @@ static void check_board_tree(const char *path)
   assert(fdt != NULL);
   assert(fread(fdt, 1, (size_t)size, input) == (size_t)size);
   assert(fclose(input) == 0);
-  expect_success(fdt, (unsigned int)size);
+  expect_board_success(fdt, (unsigned int)size);
   free(fdt);
   puts("Captured Pi 4B PCIe resources passed.");
 }
@@ -118,6 +144,7 @@ static void check_board_tree(const char *path)
 int main(int argc, char **argv)
 {
   unsigned char buffer[16384] __attribute__((aligned(8)));
+  uint32_t self;
   FILE *input;
   void *fixture;
   long size;
@@ -141,6 +168,18 @@ int main(int argc, char **argv)
                             "disabled") == 0);
   expect_failure(buffer, sizeof(buffer));
   assert(fdt_delprop(buffer, node(buffer, "/scb"), "status") == 0);
+  assert(fdt_delprop(buffer, node(buffer, PCIE), "msi-controller") == 0);
+  expect_failure(buffer, sizeof(buffer));
+  assert(fdt_setprop(buffer, node(buffer, PCIE), "msi-controller", NULL, 0) == 0);
+  assert(fdt_setprop_u32(buffer, node(buffer, PCIE), "msi-parent", 0) == 0);
+  expect_failure(buffer, sizeof(buffer));
+  self = (uint32_t)node(buffer, PCIE) + 1u;
+  assert(fdt_setprop_u32(buffer, node(buffer, PCIE), "msi-parent", self) == 0);
+  assert(fdt_setprop_string(buffer, node(buffer, PCIE), "interrupt-names",
+                            "pcie") == 0);
+  expect_failure(buffer, sizeof(buffer));
+  assert(fdt_appendprop_string(buffer, node(buffer, PCIE), "interrupt-names",
+                               "msi") == 0);
   assert(fdt_setprop(buffer, 0, "iommu-map", NULL, 0) == 0);
   expect_failure(buffer, sizeof(buffer));
   assert(fdt_delprop(buffer, 0, "iommu-map") == 0);

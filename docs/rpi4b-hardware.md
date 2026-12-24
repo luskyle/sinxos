@@ -11437,3 +11437,5 @@ USB存储显式恢复后续：`raspi4b_usb_storage_reset`在共享owner下调用
 PCIe只读能力发现后续：新增标准配置空间 capability list、MSI、MSI-X和INTx字段解析及BCM2711 16位只读适配器，现有 `PCIEBRINGUP CAP` 输出VL805发现结果。解析器校验链表范围/对齐/环路，不做command、BAR或MSI使能写入；INTx/MSI投递、ISR、通用PCI生命周期和真机能力字段仍待实现与验收。
 
 PCIe MSI接收器后续：`pcie_brcmstb_msi_initialize`按BCM2711修订3.x寄存器合同选择MSI目标地址，配置内部MSI接收器和32路MSI状态，先屏蔽并清除旧pending，再回读确认；`msi_mask`支持显式向量屏蔽和残余pending隔离。失败时撤销目标地址和数据并保留不可用状态；该层没有端点MSI分配、GIC路由或ISR，尚无真机中断投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI接收器接入后续：板级DTB必须声明`msi-controller`、指回PCIe自身的`msi-parent`和`pcie\0msi`中断名；`PCIEBRINGUP`在VL805能力查询后初始化BCM2711 MSI接收器并执行全32路屏蔽，输出`PCIEBRINGUP MSI`状态。失败保留诊断错误且不启用端点MSI，当前仍没有GIC路由、ISR或真实中断投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
