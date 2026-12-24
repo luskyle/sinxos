@@ -13,6 +13,7 @@ struct pcie_msi_endpoint_io_s
 {
   int (*read32)(void *context, unsigned int offset, uint32_t *value);
   int (*write32)(void *context, unsigned int offset, uint32_t value);
+  int (*write16)(void *context, unsigned int offset, uint16_t value);
   void (*barrier)(void *context);
   void *context;
 };

@@ -616,6 +616,19 @@ static int pcie_brcmstb_msi_write32(void *context, unsigned int offset,
                                   offset, value);
 }
 
+static int pcie_brcmstb_msi_write16(void *context, unsigned int offset,
+                                    uint16_t value)
+{
+  struct pcie_brcmstb_msi_s *msi = context;
+  if (msi == NULL || msi->identity != msi ||
+      msi->pcie == NULL || (offset & 1u) != 0 || offset > 0xfeu)
+    {
+      return -EINVAL;
+    }
+  return pcie_brcmstb_write_cfg16(msi->pcie, msi->bus, msi->devfn,
+                                  offset, value);
+}
+
 static void pcie_brcmstb_msi_barrier(void *context)
 {
   struct pcie_brcmstb_msi_s *msi = context;
@@ -649,6 +662,7 @@ int pcie_brcmstb_msi_endpoint_initialize(
   msi->devfn = devfn;
   io.read32 = pcie_brcmstb_msi_read32;
   io.write32 = pcie_brcmstb_msi_write32;
+  io.write16 = pcie_brcmstb_msi_write16;
   io.barrier = pcie_brcmstb_msi_barrier;
   io.context = msi;
   ret = pcie_msi_endpoint_initialize(&msi->endpoint, offset, &io);
@@ -682,6 +696,27 @@ int pcie_brcmstb_write_cfg32(const struct pcie_brcmstb_s *pcie,
              (bus << 20) | (devfn << 12));
   pcie_write(pcie, PCIE_EXT_CFG_DATA + (where & 0xfffu), value);
   return 0;
+}
+
+int pcie_brcmstb_write_cfg16(const struct pcie_brcmstb_s *pcie,
+                             unsigned int bus, unsigned int devfn,
+                             unsigned int where, uint16_t value)
+{
+  uint32_t raw;
+  int ret;
+
+  if ((where & 1u) != 0 || where > 0xfeu)
+    {
+      return -EINVAL;
+    }
+  ret = pcie_brcmstb_read_cfg32(pcie, bus, devfn, where & ~3u, &raw);
+  if (ret != 0)
+    {
+      return ret;
+    }
+  raw &= (where & 2u) ? 0x0000ffffu : 0xffff0000u;
+  raw |= (where & 2u) ? (uint32_t)value << 16 : value;
+  return pcie_brcmstb_write_cfg32(pcie, bus, devfn, where & ~3u, raw);
 }
 
 static uint64_t pcie_msi_target(const struct pcie_brcmstb_s *pcie)

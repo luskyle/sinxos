@@ -93,6 +93,9 @@ int pcie_brcmstb_read_cfg32(const struct pcie_brcmstb_s *pcie,
 int pcie_brcmstb_write_cfg32(const struct pcie_brcmstb_s *pcie,
                              unsigned int bus, unsigned int devfn,
                              unsigned int where, uint32_t value);
+int pcie_brcmstb_write_cfg16(const struct pcie_brcmstb_s *pcie,
+                             unsigned int bus, unsigned int devfn,
+                             unsigned int where, uint16_t value);
 
 /* Read-only 16-bit view of one configuration-space address. This adapter
  * is suitable for the capability walker and never writes device state. */

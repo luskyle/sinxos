@@ -33,6 +33,12 @@ Slot ID，校验范围、对齐、重复和环路，并读取 INTx pin、MSI add
 无pending后才注册GIC，显式`arm`才解除单路屏蔽；ISR验证pending、清除、
 回调并在失败时保持全屏蔽和隔离状态。目前没有默认消费者或真实设备接入。
 
+新增 `pcie_msi_session_*` 编排上述两层：start 依次完成控制器全屏蔽、
+GIC attach/enable、单路 arm 和端点 Enable，stop 依次关闭端点源、
+GIC 路由和控制器向量；失败保留所属资源并要求显式 recover。Message Data
+使用16位配置写，BCM2711提供保留相邻半字的`write_cfg16`。没有默认启动
+消费者，也没有把VL805或其他设备绑定到该会话。
+
 主机测试：
 
 ```sh

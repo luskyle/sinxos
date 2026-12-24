@@ -28,7 +28,8 @@ static bool valid(const struct pcie_msi_endpoint_s *endpoint)
 {
   return endpoint != NULL && endpoint->identity == endpoint &&
          endpoint->ready && endpoint->io.read32 != NULL &&
-         endpoint->io.write32 != NULL && endpoint->io.barrier != NULL;
+         endpoint->io.write32 != NULL && endpoint->io.write16 != NULL &&
+         endpoint->io.barrier != NULL;
 }
 
 static int read_word(struct pcie_msi_endpoint_s *endpoint,
@@ -56,6 +57,24 @@ static int write_word(struct pcie_msi_endpoint_s *endpoint,
     }
 
   ret = endpoint->io.write32(endpoint->io.context, offset, value);
+  if (ret == 0)
+    {
+      endpoint->io.barrier(endpoint->io.context);
+    }
+  return ret > 0 ? -EIO : ret;
+}
+
+static int write_halfword(struct pcie_msi_endpoint_s *endpoint,
+                          unsigned int offset, uint16_t value)
+{
+  int ret;
+
+  if ((offset & 1u) != 0 || offset > 0xfeu)
+    {
+      return -EINVAL;
+    }
+
+  ret = endpoint->io.write16(endpoint->io.context, offset, value);
   if (ret == 0)
     {
       endpoint->io.barrier(endpoint->io.context);
@@ -171,7 +190,7 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
   int ret;
 
   if (endpoint == NULL || io == NULL || io->read32 == NULL ||
-      io->write32 == NULL || io->barrier == NULL ||
+      io->write32 == NULL || io->write16 == NULL || io->barrier == NULL ||
       endpoint->identity != NULL || endpoint->ready ||
       offset < 0x40u || offset > PCI_MSI_MAX_OFFSET ||
       (offset & 3u) != 0)
@@ -209,10 +228,6 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
       return -EBUSY;
     }
   if ((candidate.original[0] & PCI_MSI_CONTROL_RESERVED) != 0)
-    {
-      return -ENOTSUP;
-    }
-  if ((candidate.original[2] & 0xffff0000u) != 0)
     {
       return -ENOTSUP;
     }
@@ -256,8 +271,8 @@ int pcie_msi_endpoint_start(struct pcie_msi_endpoint_s *endpoint,
 
   endpoint->active[0] = configured_control(endpoint->original, false);
   endpoint->active[1] = address;
-  data_word = (endpoint->original[2] & 0xffff0000u) | data;
-  endpoint->active[2] = data_word;
+  data_word = endpoint->original[2];
+  endpoint->active[2] = (data_word & 0xffff0000u) | data;
 
   ret = write_word(endpoint, endpoint->offset, endpoint->active[0]);
   if (ret == 0)
@@ -266,7 +281,7 @@ int pcie_msi_endpoint_start(struct pcie_msi_endpoint_s *endpoint,
     }
   if (ret == 0)
     {
-      ret = write_word(endpoint, endpoint->offset + 8u, data_word);
+      ret = write_halfword(endpoint, endpoint->offset + 8u, data);
     }
   if (ret == 0)
     {

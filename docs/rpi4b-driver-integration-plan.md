@@ -4046,3 +4046,5 @@ BCM2711 MSI接收器后续（2026-12-24）：新增`pcie_brcmstb_msi_initialize`
 PCIe MSI接收器接入后续：资源解析现在校验BCM2711 DTB的`msi-controller`、自引用`msi-parent`和`pcie\0msi`中断名；`PCIEBRINGUP`在能力枚举后初始化接收器并显式屏蔽全32路，输出`PCIEBRINGUP MSI`诊断。该阶段未写设备MSI capability，未接GIC/ISR，失败不会启用向量；合成夹具、捕获Pi 4B DTB和主机回归通过。
 
 PCIe MSI端点与GIC层后续（2026-12-24）：新增端点MSI capability事务配置和BCM2711父GIC/向量分发层。端点层只在已初始化接收器上绑定，支持单向量32位模式、回读验证、失败回滚和原状态恢复；GIC层支持32路槽位、显式arm、全屏蔽/清理、ISR分发与失败隔离。该层没有默认启用、设备消费者或真实中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI组合会话后续（2026-12-24）：新增显式`pcie_msi_session_*`编排层，把内部接收器、端点MSI capability、父GIC和单路向量串成可回滚事务；start在端点启用前完成GIC和arm，stop先禁用端点。主机组合测试覆盖正常分发、回调失败、端点配置故障和恢复关闭，仍未选择VL805或其他真实设备请求，未有真机GIC投递证据。

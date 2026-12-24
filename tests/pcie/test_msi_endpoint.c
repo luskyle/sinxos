@@ -46,12 +46,29 @@ static int write32(void *context, unsigned int offset, uint32_t value)
   return 0;
 }
 
+static int write16(void *context, unsigned int offset, uint16_t value)
+{
+  assert(context == words && (offset & 1u) == 0 && offset < sizeof(words));
+  writes++;
+  if (fail_write == writes)
+    {
+      return -EIO;
+    }
+  if (lie_write)
+    {
+      return 0;
+    }
+  words[offset / 4u] = (words[offset / 4u] & 0xffff0000u) | value;
+  return 0;
+}
+
 static void barrier(void *context) { assert(context == words); }
 
 static struct pcie_msi_endpoint_io_s io =
 {
   .read32 = read32,
   .write32 = write32,
+  .write16 = write16,
   .barrier = barrier,
   .context = words,
 };
@@ -118,9 +135,6 @@ static void check_rejections(void)
   reset();
   words[0x80u / 4u] |= 0x00000100u;
   assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == -EILSEQ);
-  reset();
-  words[0x88u / 4u] |= 0x80000000u;
-  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == -ENOTSUP);
   reset();
   assert(pcie_msi_endpoint_initialize(&endpoint, 0x81u, &io) == -EINVAL);
   reset();

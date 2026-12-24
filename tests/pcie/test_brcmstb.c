@@ -256,6 +256,12 @@ static void check_config_access(struct pcie_brcmstb_s *pcie)
   uint16_t half = 0;
   assert(pcie_brcmstb_read_cfg16(pcie, 1, 0, 2, &half) == 0);
   assert(half == 0x1106 || half == 0);
+  fake.cfg_data = 0x12345678u;
+  assert(pcie_brcmstb_write_cfg16(pcie, 1, 0, 0x0a, 0xabcd) == 0);
+  assert(fake.cfg_data == 0xabcd5678u);
+  fake.cfg_data = 0x12345678u;
+  assert(pcie_brcmstb_write_cfg16(pcie, 1, 0, 0x08, 0xabcd) == 0);
+  assert(fake.cfg_data == 0x1234abcdu);
   assert(pcie_brcmstb_read_cfg16(pcie, 1, 0, 1, &half) == -EINVAL);
   assert(pcie_brcmstb_read_cfg16(pcie, 1, 0, 0, NULL) == -EINVAL);
   assert(pcie_brcmstb_read_cfg32(pcie, 0, 1, 0, &value) == -EINVAL);
