@@ -881,6 +881,12 @@ static void test_ignbrk(void)
   g_model.read_error = -EIO;
   g_model.rx_error_mask = PL011_RX_ERROR_BREAK | PL011_RX_ERROR_FRAME;
   assert(g_registered_ops->read(&file, (char *)&byte, 1) == -EIO);
+  g_model.rx_take_error = -EUCLEAN;
+  g_model.read_error = -EIO;
+  g_model.rx_error_mask = PL011_RX_ERROR_BREAK;
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == -EUCLEAN &&
+         dev.fault);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
   assert(g_registered_ops->close(&file) == 0);
   assert(pl011_uart_dev_unregister(&dev) == 0);
