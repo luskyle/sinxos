@@ -3393,6 +3393,38 @@ for line in CONFIG_RASPI4B_FIRMWARE=y CONFIG_RASPI4B_BT_FIRMWARE_TEST=y \
     exit 1
   fi
 done
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --bt-cli \
+  --bt-hcd "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+  --bt-license "${TMP_DIR}/bt-inputs/license.txt" \
+  >"${TMP_DIR}/bt-cli.log" 2>&1
+bt_cli_build="${TEST_ROOT}/_build/raspi4b-cli-bt-cli"
+bt_cli_config="${bt_cli_build}/seen.config"
+for line in CONFIG_RASPI4B_BT_RUNTIME=y CONFIG_RASPI4B_BT_WORKER=y \
+  CONFIG_RASPI4B_BT_CLI=y CONFIG_HCI_LE_SECURE_GATT_SESSION=y \
+  CONFIG_HCI_LE_BOND_STORE=y CONFIG_HCI_LE_RECONNECT_CLIENT=y; do
+  if ! grep -Fxq "${line}" "${bt_cli_config}"; then
+    printf 'Bluetooth CLI dependency missing: %s\n' "${line}" >&2
+    exit 1
+  fi
+done
+if grep -Fxq 'CONFIG_RASPI4B_BT_FIRMWARE_TEST=y' "${bt_cli_config}" ||
+   [[ ! -s "${bt_cli_build}/bt-firmware-resources/manifest.json" ]] ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --bt-cli \
+     --bt-hcd "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+     --bt-license "${TMP_DIR}/bt-inputs/license.txt" \
+     >"${TMP_DIR}/bt-cli-qemu.log" 2>&1 ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --bt-cli \
+     >"${TMP_DIR}/bt-cli-no-input.log" 2>&1; then
+  printf 'Bluetooth CLI profile was not isolated or did not require inputs.\n' >&2
+  exit 1
+fi
+if "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --bt-firmware-test --bt-cli \
+     --bt-hcd "${TMP_DIR}/bt-inputs/BCM4345C0.hcd" \
+     --bt-license "${TMP_DIR}/bt-inputs/license.txt" \
+     >"${TMP_DIR}/bt-cli-conflict.log" 2>&1; then
+  printf 'Conflicting Bluetooth builds were not rejected.\n' >&2
+  exit 1
+fi
 if ! grep -Fxq -- "-DSINXOS_BT_FIRMWARE_RESOURCE_SOURCE=${bt_fw_build}/bt-firmware-resources/resources.c" \
      "${bt_fw_build}/seen.cmake-options" ||
    [[ ! -s "${bt_fw_build}/bt-firmware-resources/manifest.json" ]] ||

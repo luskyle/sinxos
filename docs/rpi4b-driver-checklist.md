@@ -929,3 +929,5 @@ BCM43455 Function 2失败清理阶段（2026-12-24）：`stop`按实际armed/ena
 PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx命令状态机与调用方提供的单路GIC路由组合，start先attach/enable GIC再使能设备并支持失败逆序回滚，stop先恢复设备位再拆路由，recover只续清理且close要求全关闭。尚无Pi 4B桥级INTx映射、VL805实际请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 BCM43455 Function 2板级中断诊断阶段（2026-12-24）：新增默认关闭的`--wifi-control-irq-test`，在真实CDC查询前启用Function 2默认HOSTINTMASK，等待GIC CARD_INT，验证CCCR/INTSTATUS/实际mask并精确ACK，最后恢复CCCR/mask、释放共享IRQ并输出停机与detach状态。配置隔离、MM C/无线回归和871步ARM64清洁构建通过；尚无真机中断投递和寄存器验收，`hardware_verified=false`。
+
+蓝牙专用CLI构建阶段（2026-12-24）：新增默认关闭的`--bt-cli`镜像，复用真实AUX UART/pinctrl/电源、HCI ACL、secure GATT/SMP、RAM bond store、reconnect、cooperative worker与`bt` shell；启动不访问硬件，只有`bt open`/`bt start`才创建队列和上电下载。配置隔离、完整蓝牙回归及默认/原firmware-test/902步专用ARM64清洁构建通过；测试HCD仅用于链接验证，真实HCD/许可证、PL011 GPIO32/33冲突处理、下载、配对/GATT/重连和失败恢复仍待真机验收，`hardware_verified=false`。

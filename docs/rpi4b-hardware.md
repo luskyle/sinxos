@@ -11475,3 +11475,5 @@ SDIO DMA能力核对：Linux v6.12对`brcm,bcm2835-sdhci`使用`missing_caps`，
 BCM43455 Function 2启动失败清理后续：当CCCR使能失败而设备HOSTINTMASK回滚后仍处于enabled/armed不一致状态时，stop按实际状态清理已设置的设备mask，且不会在未armed时重写CCCR。无线回归和2条新增反向控制通过，尚无真机失败注入验收。
 
 BCM43455 Function 2板级中断诊断后续：新增默认关闭的`--wifi-control-irq-test`镜像，在真实固件身份查询前启用Function 2默认HOSTINTMASK，查询后等待GIC CARD_INT并联合读取CCCR/INTSTATUS/实际mask，形成精确快照后ACK；结束时停止CCCR、清设备mask、释放共享IRQ并验证detach。配置隔离、MMC/无线回归及ARM64清洁构建通过；尚无真机GIC 158投递、寄存器读取或ACK验收，不能算中断支持完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+蓝牙专用CLI构建后续：新增默认关闭的`--bt-cli --bt-hcd FILE --bt-license FILE`独立镜像，启动只向shell注册`bt`命令，不调用runtime、worker或蓝牙硬件；`bt open`创建worker，`bt start`才上电和下载HCD。默认镜像无BT符号，原`--bt-firmware-test`镜像仍只运行其诊断；完整蓝牙回归、配置隔离及三种ARM64清洁构建通过。测试HCD只用于编译链接，真实HCD/许可证、PL011控制台占用GPIO32/33时返回EBUSY、下载、HCI/配对/GATT/重连和失败恢复仍待真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

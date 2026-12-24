@@ -4094,3 +4094,5 @@ SDIO DMA能力核对：Linux v6.12对`brcm,bcm2835-sdhci`使用`missing_caps`，
 Function 2启动失败清理后续：`bcmf_sdio_interrupt_start`在CCCR使能失败、随后设备mask回滚成功时可能保留`enabled=true/armed=false`。`stop`现按实际状态只清已设置设备mask，避免因未armed跳过`HOSTINTMASK`；未armed时不会误写CCCR。新增2条反向控制并通过无线回归，尚无真机失败注入。
 
 Function 2板级中断诊断阶段：新增默认关闭的`RASPI4B_WIFI_CONTROL_IRQ_SELFTEST`和独立`--wifi-control-irq-test`镜像。诊断在固件查询前武装Function 2默认HOSTINTMASK，查询后等待GIC CARD_INT，联合读取CCCR/INTSTATUS/实际mask并精确ACK，结束时停止CCCR、清设备mask、释放共享IRQ并核对detach。配置隔离、MM C/无线回归及871步ARM64清洁构建通过；尚无真机GIC 158投递、硬件寄存器值或ACK验收，`hardware_verified=false`。
+
+蓝牙CLI入口阶段：新增默认关闭的`--bt-cli --bt-hcd FILE --bt-license FILE`独立镜像，显式注册`bt`命令而不自动启动，首次`bt open`只创建worker、`bt start`才操作蓝牙硬件；构建拒绝QEMU、缺失资源和与`--bt-firmware-test`同时使用。完整蓝牙回归、配置隔离及默认/固件诊断/CLI三种ARM64清洁构建通过；测试HCD只证明链接与符号隔离，真实HCD/许可、PL011控制台引脚迁移和真机下载/配对/GATT/重连仍未验收，`hardware_verified=false`。
