@@ -51,6 +51,10 @@ static int wifi_open(void *context, struct bcmf_sdpcm_s **session,
           ret = -EPERM;
         }
     }
+  if (ret == 0)
+    {
+      ret = raspi4b_sdio_wifi_irq_start();
+    }
   return ret;
 }
 
@@ -67,6 +71,18 @@ static int wifi_close(void *context)
         }
     }
   return ret;
+}
+
+static int wifi_irq_pending(void *context, bool *pending)
+{
+  (void)context;
+  return raspi4b_sdio_wifi_irq_pending(pending);
+}
+
+static int wifi_irq_ack(void *context)
+{
+  (void)context;
+  return raspi4b_sdio_wifi_irq_ack();
 }
 
 int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
@@ -94,6 +110,9 @@ int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
   netconfig.station = g_wifi.config.station;
   netconfig.open = wifi_open;
   netconfig.close = wifi_close;
+  netconfig.irq.pending = wifi_irq_pending;
+  netconfig.irq.ack = wifi_irq_ack;
+  netconfig.irq.context = &g_wifi;
   ret = bcmf_netdev_register(&netconfig, device);
   g_wifi.registered = ret == 0;
   return ret;

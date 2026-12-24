@@ -15,6 +15,7 @@
 #include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/gpio/bcm2835_firmware_gpio.h"
 #include "drivers/wireless/bcmf_clm.h"
+#include "drivers/wireless/bcmf_sdio_interrupt.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_clock.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_mailbox.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_sd.h"
@@ -43,6 +44,12 @@ static unsigned int releases;
 static unsigned int uploads;
 static unsigned int rearm_attempts;
 static unsigned int queries;
+static unsigned int interrupt_inits;
+static unsigned int interrupt_starts;
+static unsigned int interrupt_stops;
+static bool interrupt_pending;
+static bool interrupt_started;
+static bool interrupt_stop_retry;
 static uint8_t ioex;
 static uint8_t chipclock = 0x40;
 static uint8_t fbr[4] = { 8, 1, 16, 1 };
@@ -584,6 +591,57 @@ int bcmf_clm_load(struct bcmf_sdpcm_s *session, const uint8_t *blob,
   return bad_clm ? -EIO : checkpoint();
 }
 
+int bcmf_sdio_interrupt_initialize(struct bcmf_sdio_interrupt_s *interrupt,
+                                   struct bcmf_sdio_bus_s *bus,
+                                   uint32_t status_address)
+{
+  assert(bus == resident_session->bus && status_address == BCMF_SDIO_INTSTATUS);
+  interrupt_inits++;
+  memset(interrupt, 0, sizeof(*interrupt));
+  interrupt->bus = bus;
+  interrupt->status_address = status_address;
+  interrupt->ready = true;
+  return checkpoint();
+}
+
+int bcmf_sdio_interrupt_start(struct bcmf_sdio_interrupt_s *interrupt,
+                              uint32_t mask)
+{
+  assert(interrupt->bus == resident_session->bus &&
+         mask == BCMF_SDIO_I_HMB_SW_MASK);
+  interrupt_starts++;
+  interrupt_started = true;
+  return checkpoint();
+}
+
+int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
+                             bool *pending)
+{
+  assert(interrupt->bus == resident_session->bus && interrupt_started);
+  *pending = interrupt_pending;
+  return checkpoint();
+}
+
+int bcmf_sdio_interrupt_ack(struct bcmf_sdio_interrupt_s *interrupt)
+{
+  assert(interrupt->bus == resident_session->bus && interrupt_started);
+  interrupt_pending = false;
+  return checkpoint();
+}
+
+int bcmf_sdio_interrupt_stop(struct bcmf_sdio_interrupt_s *interrupt)
+{
+  assert(interrupt->bus == resident_session->bus && interrupt_started);
+  interrupt_stops++;
+  if (interrupt_stop_retry)
+    {
+      interrupt_stop_retry = false;
+      return -EIO;
+    }
+  interrupt_started = false;
+  return checkpoint();
+}
+
 int bcmf_sdio_write32(struct bcmf_sdio_bus_s *bus, uint32_t address,
                       uint32_t value)
 {
@@ -636,7 +694,7 @@ int raspi4b_sd_dma_selftest(struct raspi4b_sd_dma_result_s *result)
 static void restored(void)
 {
   assert(!owned && !irq_attached && !guarded && !guard_open &&
-         !core_touched && !window_changed && !wide);
+         !core_touched && !window_changed && !wide && !interrupt_started);
   assert(ioex == 0 && chipclock == 0x40 &&
          memcmp(fbr, original_fbr, 4) == 0);
 }
@@ -657,6 +715,8 @@ static void baseline(void)
   assert(raspi4b_sdio_wifi_close() == 0);
   total_steps = steps;
   restored();
+  assert(interrupt_inits == 1 && interrupt_starts == 0 &&
+         interrupt_stops == 0);
   closing = false;
   assert(raspi4b_sdio_wifi_open(&session, mac, &acquired) == 0 && acquired);
   assert(initializes == 4 && resets == 3 && uploads == 2);
@@ -665,6 +725,27 @@ static void baseline(void)
   assert(raspi4b_sdio_wifi_close() == 0);
   restored();
   assert(core_restores == 2 && releases == 2);
+  assert(interrupt_inits == 2);
+
+  assert(raspi4b_sdio_wifi_open(&session, mac, &acquired) == 0 && acquired);
+  assert(raspi4b_sdio_wifi_irq_pending(NULL) == -EINVAL);
+  interrupt_pending = true;
+  assert(raspi4b_sdio_wifi_irq_start() == 0);
+  assert(interrupt_starts == 1 && interrupt_started);
+  assert(raspi4b_sdio_wifi_irq_start() == -EBUSY);
+  bool pending = false;
+  assert(raspi4b_sdio_wifi_irq_pending(&pending) == 0 && pending);
+  assert(raspi4b_sdio_wifi_irq_ack() == 0 && !interrupt_pending);
+  interrupt_stop_retry = true;
+  closing = true;
+  assert(raspi4b_sdio_wifi_close() == -EUCLEAN);
+  assert(owned && selected && interrupt_started);
+  assert(raspi4b_sdio_wifi_open(&rejected, mac, &collision) == -EBUSY &&
+         !collision);
+  assert(raspi4b_sdio_wifi_irq_stop() == 0);
+  assert(raspi4b_sdio_wifi_close() == 0);
+  restored();
+  closing = false;
 }
 
 static void injected(void)

@@ -16,6 +16,7 @@
 #include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/gpio/bcm2835_firmware_gpio.h"
 #include "drivers/wireless/bcmf_clm.h"
+#include "drivers/wireless/bcmf_sdio_interrupt.h"
 #include "raspi4b_clock.h"
 #include "raspi4b_mailbox.h"
 #include "raspi4b_sdio.h"
@@ -39,6 +40,7 @@ static struct
   struct bcmf_sdio_bus_s bus;
   struct bcmf43455_chip_s chip;
   struct bcmf_sdpcm_s session;
+  struct bcmf_sdio_interrupt_s interrupt;
   struct bcm2835_firmware_gpio_s gpio;
   struct file guard;
   struct bcmf_firmware_result_s firmware;
@@ -55,6 +57,8 @@ static struct
   bool fbr_changed;
   bool clock_changed;
   bool width_changed;
+  bool interrupt_ready;
+  bool interrupt_started;
   bool close_failed;
 } g_wifi_runtime;
 
@@ -405,6 +409,13 @@ int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **session, uint8_t mac[6],
     }
   if (ret == 0)
     {
+      ret = bcmf_sdio_interrupt_initialize(&g_wifi_runtime.interrupt,
+                                           &g_wifi_runtime.bus,
+                                           BCMF_SDIO_INTSTATUS);
+      g_wifi_runtime.interrupt_ready = ret == 0;
+    }
+  if (ret == 0)
+    {
       ret = bcmf_cdc_getvar(&g_wifi_runtime.session, "cur_etheraddr",
                             mac_reply, sizeof(mac_reply), &length);
     }
@@ -438,6 +449,65 @@ int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **session, uint8_t mac[6],
   return ret;
 }
 
+int raspi4b_sdio_wifi_irq_start(void)
+{
+  int ret;
+
+  if (!g_wifi_runtime.owned || !g_wifi_runtime.interrupt_ready)
+    {
+      return -EINVAL;
+    }
+  if (g_wifi_runtime.interrupt_started)
+    {
+      return -EBUSY;
+    }
+  ret = bcmf_sdio_interrupt_start(&g_wifi_runtime.interrupt,
+                                  BCMF_SDIO_I_HMB_SW_MASK);
+  if (ret == 0)
+    {
+      g_wifi_runtime.interrupt_started = true;
+    }
+  return ret;
+}
+
+int raspi4b_sdio_wifi_irq_pending(bool *pending)
+{
+  if (!g_wifi_runtime.owned || !g_wifi_runtime.interrupt_started)
+    {
+      return -EINVAL;
+    }
+  return bcmf_sdio_interrupt_poll(&g_wifi_runtime.interrupt, pending);
+}
+
+int raspi4b_sdio_wifi_irq_ack(void)
+{
+  if (!g_wifi_runtime.owned || !g_wifi_runtime.interrupt_started)
+    {
+      return -EINVAL;
+    }
+  return bcmf_sdio_interrupt_ack(&g_wifi_runtime.interrupt);
+}
+
+int raspi4b_sdio_wifi_irq_stop(void)
+{
+  int ret;
+
+  if (!g_wifi_runtime.owned || !g_wifi_runtime.interrupt_ready)
+    {
+      return -EINVAL;
+    }
+  if (!g_wifi_runtime.interrupt_started)
+    {
+      return 0;
+    }
+  ret = bcmf_sdio_interrupt_stop(&g_wifi_runtime.interrupt);
+  if (ret == 0)
+    {
+      g_wifi_runtime.interrupt_started = false;
+    }
+  return ret;
+}
+
 int raspi4b_sdio_wifi_close(void)
 {
   uint8_t enabled = 0;
@@ -458,6 +528,16 @@ int raspi4b_sdio_wifi_close(void)
   if (g_wifi_runtime.guarded)
     {
       ret = wifi_feed(NULL);
+    }
+  if (g_wifi_runtime.interrupt_started)
+    {
+      cleanup = raspi4b_sdio_wifi_irq_stop();
+      if (cleanup < 0)
+        {
+          g_wifi_runtime.result.cleanup_error = -EUCLEAN;
+          g_wifi_runtime.result.closed = false;
+          return -EUCLEAN;
+        }
     }
   if (g_wifi_runtime.chip.touched)
     {

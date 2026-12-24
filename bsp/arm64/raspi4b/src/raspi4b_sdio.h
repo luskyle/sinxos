@@ -181,5 +181,9 @@ struct raspi4b_wifi_runtime_result_s
 int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **session, uint8_t mac[6],
                           bool *acquired);
 int raspi4b_sdio_wifi_close(void);
+int raspi4b_sdio_wifi_irq_start(void);
+int raspi4b_sdio_wifi_irq_pending(bool *pending);
+int raspi4b_sdio_wifi_irq_ack(void);
+int raspi4b_sdio_wifi_irq_stop(void);
 int raspi4b_sdio_wifi_runtime_selftest(
   struct raspi4b_wifi_runtime_result_s *result);

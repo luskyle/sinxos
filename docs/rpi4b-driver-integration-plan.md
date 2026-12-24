@@ -4082,3 +4082,5 @@ WLAN worker设备中断服务后续：`bcmf_netdev_config_s.irq`允许单一WLAN
 BCM43455 HOSTINTMASK后续：固件与中断层共享SDIO core地址，Function 2 poll联合读取CCCR pending、`INTSTATUS`和实际`HOSTINTMASK`，只有mask允许的设备事件才形成精确W1C快照；新增mask enable/disable及读回失败测试，6份反向控制确认漏mask和无关位不会被确认。真实板级CCCR使能、worker唤醒与GIC投递仍未接入。
 
 BCM43455 Function 2组合生命周期后续：`bcmf_sdio_interrupt_start`先写入并读回设备HOSTINTMASK，再启用CCCR Function 2；CCCR失败会回滚mask。`stop`先关闭CCCR，再清设备HOSTINTMASK；任一步失败保留armed状态供调用者检查/重试。主机和无线回归通过，真实板级调用、worker调度与中断投递仍待接入。
+
+Pi 4B Function 2板级装配后续：传输会话保存设备中断对象，固件/CLM/MAC通过后适配器才启动Function 2，worker通过pending/ACK回调驱动SDPCM；close先停止中断再恢复芯片，停止失败保留会话。传输故障边界从74扩展到75，适配器IRQ回调、重复启动、停止失败重试及75个首次open/76个复用open故障边界通过；真实GIC投递、硬件寄存器值和长期并发仍未验收。

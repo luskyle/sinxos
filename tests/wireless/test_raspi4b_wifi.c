@@ -20,6 +20,16 @@ static int query_error;
 static int closes;
 static int queries;
 static int runtimes;
+static int irq_starts;
+static int irq_pending_calls;
+static int irq_ack_calls;
+static int irq_stops;
+static bool irq_pending;
+static bool irq_started;
+static int irq_start_error;
+static int irq_pending_error;
+static int irq_ack_error;
+static int irq_stop_error;
 static bool grants = true;
 static bool registered;
 
@@ -67,7 +77,55 @@ int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **out, uint8_t mac[6],
 int raspi4b_sdio_wifi_close(void)
 {
   closes++;
+  if (irq_started)
+    {
+      assert(irq_stops == 0);
+    }
   return close_error;
+}
+
+int raspi4b_sdio_wifi_irq_start(void)
+{
+  irq_starts++;
+  if (irq_start_error != 0)
+    {
+      return irq_start_error;
+    }
+  irq_started = true;
+  return 0;
+}
+
+int raspi4b_sdio_wifi_irq_pending(bool *pending)
+{
+  irq_pending_calls++;
+  if (irq_pending_error != 0)
+    {
+      return irq_pending_error;
+    }
+  *pending = irq_pending;
+  return 0;
+}
+
+int raspi4b_sdio_wifi_irq_ack(void)
+{
+  irq_ack_calls++;
+  if (irq_ack_error != 0)
+    {
+      return irq_ack_error;
+    }
+  irq_pending = false;
+  return 0;
+}
+
+int raspi4b_sdio_wifi_irq_stop(void)
+{
+  irq_stops++;
+  if (irq_stop_error != 0)
+    {
+      return irq_stop_error;
+    }
+  irq_started = false;
+  return 0;
 }
 
 int raspi4b_sdio_wifi_runtime_selftest(
@@ -110,11 +168,26 @@ int main(void)
   config.station.ssid_length = 8;
   assert(raspi4b_wifi_register(&config, &dev) == 0 && dev == &device);
   assert(queries == 0 && closes == 0); /* Registration never prepares RF. */
+  assert(netconfig.irq.pending != NULL && netconfig.irq.ack != NULL &&
+         netconfig.irq.context != NULL);
   assert(raspi4b_wifi_register(&config, &dev) == -EBUSY);
   assert(raspi4b_wifi_runtime_selftest(&result) == -EBUSY && runtimes == 0);
   assert(netconfig.open(NULL, &out, mac) == 0 && out == &session);
+  assert(irq_starts == 1 && irq_started);
+  assert(netconfig.irq.pending(netconfig.irq.context, &irq_pending) == 0);
   assert(netconfig.close(NULL) == 0 && closes == 1);
   assert(netconfig.close(NULL) == 0 && closes == 1);
+
+  irq_start_error = -EIO;
+  assert(netconfig.open(NULL, &out, mac) == -EIO);
+  assert(netconfig.close(NULL) == 0 && irq_starts == 2);
+  irq_start_error = 0;
+  irq_pending = true;
+  assert(netconfig.open(NULL, &out, mac) == 0);
+  assert(netconfig.irq.pending(netconfig.irq.context, &irq_pending) == 0 &&
+         irq_pending);
+  assert(netconfig.irq.ack(netconfig.irq.context) == 0 && irq_ack_calls == 1);
+  assert(netconfig.close(NULL) == 0);
 
   /* Every byte of the two country codes, their terminators and revision is
    * checked before station control can run. No country setter exists here.

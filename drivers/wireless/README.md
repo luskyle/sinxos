@@ -156,6 +156,13 @@ mask；stop先关闭CCCR再清HOSTINTMASK，任一阶段失败保留armed以便�
 仍待板级接入，`hardware_verified=false`。
 固件就绪与控制查询是独立子项，不能视为无线联网支持。
 
+Pi 4B 运行时在固件、CLM 和 MAC 校验完成后初始化 BCM43455 Function 2
+中断对象；`raspi4b_wifi_open` 的国家和安全检查通过后才调用
+`raspi4b_sdio_wifi_irq_start`，并把 pending/ACK 交给单一 WLAN worker。
+close 先停止 Function 2 和 CCCR 通知，再恢复 SDIO/芯片状态；停止失败会
+保留会话和总线，禁止复用或释放。真实中断投递和板级并发验收仍未完成，
+`hardware_verified=false`。
+
 `bcmf_netdev_config_s.irq` 提供可选的 Function 2 pending/ACK 服务契约。
 两者必须成对、context 必须有效；pending 只由已连接的单一 WLAN worker
 调用并返回设备是否有待处理源，worker 排空 SDPCM FIFO 后才调用ACK。
