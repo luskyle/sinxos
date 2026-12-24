@@ -67,7 +67,16 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int size,
                             struct raspi4b_pcie_resources_s *r)
 { assert(fdt && size == 6); memset(r, 0, sizeof(*r)); return 0; }
 int raspi4b_pcie_bringup_selftest(struct raspi4b_pcie_bringup_result_s *r)
-{ memset(r, 0, sizeof(*r)); return bridge_error; }
+{
+  memset(r, 0, sizeof(*r));
+  r->capability_count = 3;
+  r->capability_msi = 1;
+  r->capability_msix = 1;
+  r->capability_pcie = 1;
+  r->capability_interrupt_line = 7;
+  r->capability_interrupt_pin = 1;
+  return bridge_error;
+}
 int raspi4b_pcie_xhci_selftest(struct raspi4b_pcie_bringup_result_s *r)
 { assert(!bridge_error); xhci_calls++; memset(r, 0, sizeof(*r)); return xhci_error; }
 int raspi4b_xhci_selftest(struct raspi4b_xhci_result_s *r)
@@ -130,6 +139,7 @@ int main(void)
           assert(strstr(output, "root=1 hub=3 vid=0x1234 pid=0x5678 config_index=4 interface=9 lun=7 grant_ma=100"));
           if (storage_calls)
             {
+              assert(strstr(output, "PCIEBRINGUP CAP error=0 count=3 msi=1 msix=1 pcie=1 line=7 pin=1"));
               assert(!strstr(output, "USBSTORAGETEST SKIP"));
               assert(strstr(output, storage_error ? "USBSTORAGETEST FAIL" : "USBSTORAGETEST PASS"));
               assert(strstr(output, storage_error == 0 ?

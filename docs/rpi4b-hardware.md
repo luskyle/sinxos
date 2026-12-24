@@ -11433,3 +11433,5 @@ I²C组合传输阶段（2026-12-24）：`i2c xfer TXHEX RXCOUNT`在已打开会
 UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打开会话上调用真实`TIOCMIWAIT`，只接受`cts`并使用配置的timeout作有界等待；`uart counters`调用`TIOCGICOUNT`，只输出真实CTS、收发、帧错误、溢出、校验、break和缓冲溢出计数，不制造未接线的DTR/DSR/DCD/RI数据。两者未打开、参数错误和下层错误均显式返回，`uart open`后的config/session恢复语义不变。完整serial回归（新增2项shell反向控制，原有UART核心/IRQ/RX/设备/manager和shell回归）通过；尚无真实CTS边沿、GIC153 modem等待、计数准确性或排针电平验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 USB存储显式恢复后续：`raspi4b_usb_storage_reset`在共享owner下调用真实BOT reset recovery，要求两条bulk pipe先停止，再按class reset、IN/OUT clear-halt/status和重加端点顺序恢复；成功只恢复传输对象，不代替显式SCSI reprobe。失败保留端点、DMA、Slot和watchdog。模型验证和ARM64链接通过不等同于真实USB介质故障或物理重插验收，块节点持久服务仍未接入。
+
+PCIe只读能力发现后续：新增标准配置空间 capability list、MSI、MSI-X和INTx字段解析及BCM2711 16位只读适配器，现有 `PCIEBRINGUP CAP` 输出VL805发现结果。解析器校验链表范围/对齐/环路，不做command、BAR或MSI使能写入；INTx/MSI投递、ISR、通用PCI生命周期和真机能力字段仍待实现与验收。

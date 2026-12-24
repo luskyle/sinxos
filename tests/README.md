@@ -4738,6 +4738,8 @@ SD块设备显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SD_
 
 USB存储BOT恢复阶段（2026-12-24）：`test_raspi4b_usb_storage.c`新增CSW故障后的显式`raspi4b_usb_storage_reset`会话，核对一次class reset、两条clear-halt/status、无命令重放、SCSI未就绪、重新probe后读取成功；另有无会话、缺owner和未绑定setup三类拒绝控制。完整`tests/usb/run_tests.sh`、配置隔离、启用863步和默认844步ARM64构建通过，恢复符号仅进入启用镜像。
 
+PCIe能力发现阶段（2026-12-24）：`tests/pcie/test_capabilities.c`覆盖 capability链、MSI 32/64 address/data、MSI-X table/PBA、INTx line/pin、坏指针/非对齐/环路/无终止和读错误；`test_brcmstb.c`覆盖真实16位配置适配器。USB存储启动测试核对 `PCIEBRINGUP CAP` 输出。完整PCIe/USB回归、配置隔离、启用864步和默认844步ARM64构建通过，没有中断启用或真机验收。
+
 Watchdog显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_WATCHDOG_CLI`与`--watchdog-cli`专用构建。`wdt status|open|timeout|start|feed|stop|close`只操作已注册的`/dev/watchdog0`；timeout限制1000..60000ms，feed为1..16次有界keepalive，stop/close始终尝试关狗，失败保留错误供显式关闭，启动时不访问或启动看门狗。完整watchdog回归（新增shell单元及4项反向控制，原有PM、设备、guard、共享期限与故障测试）、配置隔离、清洁`--watchdog-cli`853步和默认844步ARM64构建、启用镜像含wdt命令与PM/设备入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-20261224-arm64`。尚无真实看门狗超时复位、暂停/停止、硬件寄存器异常、长时间guard共存或复位后启动恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RNG显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_RNG200_CLI`与`--rng-cli`专用构建。`rng status|open random|urandom|read bytes|close`只打开已注册的已播种`/dev/random`或`/dev/urandom`；读取1..4096字节并只输出长度、CRC32，不打印随机字节；命令不访问原始RNG200寄存器、不重新播种、不自动恢复或启动时采样。完整RNG200回归（新增shell单元及反向控制，原有RNG200、会话、ChaCha20、随机设备、DTB与配置模型）、配置隔离、清洁`--rng-cli`850步和默认844步ARM64构建、启用镜像含rng命令与随机生成器入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng-cli-20261224-arm64`。尚无真实RNG200播种、熵质量/健康字统计、随机节点连续读取、端口复用、断电/低功耗或长期并发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

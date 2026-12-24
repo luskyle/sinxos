@@ -9,10 +9,16 @@ Linux v6.12 `drivers/pci/controller/pcie-brcmstb.c`（GPL-2.0+）核对，
 - 配置 bridge bus/window，通过配置空间访问根桥及直接连接的端点。
 - 提供有界 SSC/MDIO 操作；板级负责 VL805 固件复位通知和 BAR 分配。
 
-这尚未接入通用 `pci_register_controller()` 框架，也没有 INTx/MSI、
+这尚未接入通用 `pci_register_controller()` 框架，也没有 INTx/MSI 启用、
 多桥拓扑、热插拔或运行中故障恢复。BSP 必须检查 DTB、全部映射范围与
 `no-map`，并在可能挂起的访问前启动 PM 看门狗。初始化会改变桥和
 端点状态，不能用纯资源发现选项代替初始化。
+
+新增只读 `pcie_capability_enumerate/read_msi/read_msix`，沿标准
+configuration-space capability list 枚举 MSI、MSI-X、PCI Express、PM 和
+Slot ID，校验范围、对齐、重复和环路，并读取 INTx pin、MSI address/data
+以及 MSI-X table/PBA 字段。它不修改 command、BAR、MSI/MSI-X enable/mask
+或任何设备状态；BCM2711 提供只读 16 位配置访问适配器供该层使用。
 
 主机测试：
 

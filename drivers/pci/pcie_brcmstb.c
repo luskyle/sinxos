@@ -559,6 +559,20 @@ int pcie_brcmstb_read_cfg32(const struct pcie_brcmstb_s *pcie,
   return 0;
 }
 
+int pcie_brcmstb_read_cfg16(const struct pcie_brcmstb_s *pcie,
+                            unsigned int bus, unsigned int devfn,
+                            unsigned int where, uint16_t *value)
+{
+  uint32_t raw;
+  int ret;
+  if (value == NULL || (where & 1u) != 0 || where > 0xfeu)
+    { return -EINVAL; }
+  ret = pcie_brcmstb_read_cfg32(pcie, bus, devfn, where & ~3u, &raw);
+  if (ret != 0) { return ret; }
+  *value = (uint16_t)(raw >> ((where & 2u) ? 16u : 0u));
+  return 0;
+}
+
 int pcie_brcmstb_write_cfg32(const struct pcie_brcmstb_s *pcie,
                              unsigned int bus, unsigned int devfn,
                              unsigned int where, uint32_t value)

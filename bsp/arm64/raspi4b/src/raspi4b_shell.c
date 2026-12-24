@@ -1722,6 +1722,17 @@ int sinxos_shell_main(int argc, char *argv[])
       }
 
     length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP CAP error=%u count=%u msi=%u msix=%u pcie=%u line=%u pin=%u\n",
+                      info.capability_error, info.capability_count,
+                      info.capability_msi, info.capability_msix,
+                      info.capability_pcie, info.capability_interrupt_line,
+                      info.capability_interrupt_pin);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
                       "PCIEBRINGUP WIN lo=0x%08x hi=0x%08x bl=0x%08x bh=0x%08x lh=0x%08x pte=0x%llx bus=0x%08x mem=0x%08x\n",
                       info.outbound_lo, info.outbound_hi,
                       info.outbound_base_limit, info.outbound_base_hi,

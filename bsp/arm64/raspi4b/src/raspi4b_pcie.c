@@ -26,6 +26,23 @@
 #endif
 #include "raspi4b_pcie.h"
 
+#ifdef CONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST
+struct raspi4b_pcie_cfg16_context_s
+{
+  const struct pcie_brcmstb_s *pcie;
+  unsigned int bus;
+  unsigned int devfn;
+};
+
+static int raspi4b_pcie_cfg16_read(void *context, unsigned int offset,
+                                   uint16_t *value)
+{
+  struct raspi4b_pcie_cfg16_context_s *ctx = context;
+  return pcie_brcmstb_read_cfg16(ctx->pcie, ctx->bus, ctx->devfn,
+                                 offset, value);
+}
+#endif
+
 static unsigned long long pcie_read_cells(const unsigned char *data,
                                            unsigned int count)
 {
@@ -490,6 +507,25 @@ int raspi4b_pcie_bringup_owned(
 
   local.dev_class = value;
   stage = 6;
+
+  {
+    struct pcie_capability_list_s capabilities;
+    struct raspi4b_pcie_cfg16_context_s cfg =
+      { &pcie, PCIE_BRIDGE_BUS, PCIE_BRIDGE_DEVFN };
+    ret = pcie_capability_enumerate(raspi4b_pcie_cfg16_read, &cfg,
+                                    &capabilities);
+    local.capability_error = ret < 0 ? (uint32_t)-ret : 0;
+    if (ret == 0)
+      {
+        local.capability_count = capabilities.count;
+        local.capability_msi = capabilities.msi;
+        local.capability_msix = capabilities.msix;
+        local.capability_pcie = capabilities.pci_express;
+        local.capability_interrupt_line = capabilities.interrupt_line;
+        local.capability_interrupt_pin = capabilities.interrupt_pin;
+      }
+    ret = 0;
+  }
 
   ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
                                 PCIE_BRIDGE_DEVFN, 0x10u, &value);

@@ -8,5 +8,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/pcie/test_brcmstb.c" \
-  "${root}/drivers/pci/pcie_brcmstb.c" -o "${binary}"
+  "${root}/drivers/pci/pcie_brcmstb.c" \
+  "${root}/drivers/pci/pcie_capabilities.c" -o "${binary}"
+"${binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/pcie/test_capabilities.c" \
+  "${root}/drivers/pci/pcie_capabilities.c" -o "${binary}"
 "${binary}"

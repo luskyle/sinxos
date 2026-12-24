@@ -44,6 +44,13 @@ struct raspi4b_pcie_bringup_result_s
   uint32_t dev_bar0_size;
   uint32_t dev_bar0_assigned;
   uint32_t dev_command;
+  uint32_t capability_error;
+  uint32_t capability_count;
+  uint32_t capability_msi;
+  uint32_t capability_msix;
+  uint32_t capability_pcie;
+  uint32_t capability_interrupt_line;
+  uint32_t capability_interrupt_pin;
   uint32_t xhci_cap0;
   uint32_t xhci_hcsparams1;
   uint32_t xhci_hccparams1;
