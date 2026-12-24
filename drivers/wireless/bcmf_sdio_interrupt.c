@@ -21,7 +21,67 @@ int bcmf_sdio_interrupt_initialize(struct bcmf_sdio_interrupt_s *interrupt,
   memset(interrupt, 0, sizeof(*interrupt));
   interrupt->bus = bus;
   interrupt->status_address = status_address;
+  interrupt->mask_address = BCMF_SDIO_HOSTINTMASK;
   interrupt->ready = true;
+  return 0;
+}
+
+int bcmf_sdio_interrupt_enable(struct bcmf_sdio_interrupt_s *interrupt,
+                               uint32_t mask)
+{
+  uint32_t actual = 0;
+  int ret;
+
+  if (interrupt == NULL || interrupt->bus == NULL || !interrupt->ready ||
+      !interrupt->bus->active || mask == 0)
+    {
+      return -EINVAL;
+    }
+  if (interrupt->enabled)
+    {
+      return -EBUSY;
+    }
+  ret = bcmf_sdio_write32(interrupt->bus, interrupt->mask_address, mask);
+  if (ret == 0)
+    {
+      ret = bcmf_sdio_read32(interrupt->bus, interrupt->mask_address,
+                             &actual);
+    }
+  if (ret < 0 || (actual & mask) != mask)
+    {
+      interrupt->enabled = false;
+      return -EUCLEAN;
+    }
+  interrupt->enabled = true;
+  return 0;
+}
+
+int bcmf_sdio_interrupt_disable(struct bcmf_sdio_interrupt_s *interrupt)
+{
+  uint32_t actual = 0;
+  int ret;
+
+  if (interrupt == NULL || interrupt->bus == NULL || !interrupt->ready ||
+      !interrupt->bus->active)
+    {
+      return -EINVAL;
+    }
+  if (!interrupt->enabled)
+    {
+      return 0;
+    }
+  ret = bcmf_sdio_write32(interrupt->bus, interrupt->mask_address, 0);
+  if (ret == 0)
+    {
+      ret = bcmf_sdio_read32(interrupt->bus, interrupt->mask_address,
+                             &actual);
+    }
+  if (ret < 0 || actual != 0)
+    {
+      return -EUCLEAN;
+    }
+  interrupt->enabled = false;
+  interrupt->pending = 0;
   return 0;
 }
 
@@ -30,10 +90,12 @@ int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
 {
   uint8_t pending = 0;
   uint32_t status = 0;
+  uint32_t mask = 0;
   int ret;
 
   if (interrupt == NULL || interrupt->bus == NULL ||
-      !interrupt->ready || !interrupt->bus->active ||
+      !interrupt->ready || !interrupt->enabled ||
+      !interrupt->bus->active ||
       function_pending == NULL)
     {
       return -EINVAL;
@@ -48,13 +110,18 @@ int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
     {
       return ret;
     }
-  interrupt->reads++;
-  /* Snapshot only a receive source that is also reported through Function 2.
-   * An unqualified device I_RI remains owned by another consumer and must not
-   * become eligible for this layer's acknowledge. */
-  if ((pending & (1u << 2)) != 0 && (status & (1u << 16)) != 0)
+  ret = bcmf_sdio_read32(interrupt->bus, interrupt->mask_address, &mask);
+  if (ret < 0)
     {
-      interrupt->pending = 1u << 16;
+      return ret;
+    }
+  interrupt->reads++;
+  /* Snapshot only status sources enabled in HOSTINTMASK and reported through
+   * Function 2. A device bit owned by another consumer must not become
+   * eligible for this layer's acknowledge. */
+  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)
+    {
+      interrupt->pending = status & mask;
       *function_pending = true;
       return 1;
     }

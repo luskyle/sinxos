@@ -4078,3 +4078,5 @@ BCM43455 SDIO Function 2确认限定后续：中断状态只有在CCCR.INTx的Fu
 SDIO卡中断通知主机后续：主机ISR进入CARD_INT时先屏蔽Signal Enable并发出合并通知，普通命令等待不会提前重开卡中断；新增`sdhci_sdio_wait_function_irq`在任务上下文等待，ACK在读回主机Status Enable后重新武装Signal Enable。BCM43455 ACK改为先清除并读回设备`I_RI`、后调用主机ACK，5份反向控制覆盖通知屏蔽、读回和错误顺序。真实GIC投递、worker调度和板卡验收仍未完成。
 
 WLAN worker设备中断服务后续：`bcmf_netdev_config_s.irq`允许单一WLAN worker在已连接状态查询Function 2设备源，只有排空SDPCM FIFO后才调用ACK；预算耗尽保留设备中断到下一轮，pending/ACK半配置和非空context校验被拒绝。该层不启用CCCR或绑定GIC，真实板级中断唤醒仍待接入。
+
+BCM43455 HOSTINTMASK后续：固件与中断层共享SDIO core地址，Function 2 poll联合读取CCCR pending、`INTSTATUS`和实际`HOSTINTMASK`，只有mask允许的设备事件才形成精确W1C快照；新增mask enable/disable及读回失败测试，6份反向控制确认漏mask和无关位不会被确认。真实板级CCCR使能、worker唤醒与GIC投递仍未接入。

@@ -10,6 +10,12 @@
 
 #define BCMF_SDIO_CORE       0x18004000u
 #define BCMF_SDIO_INTSTATUS  (BCMF_SDIO_CORE + 0x20u)
+#define BCMF_SDIO_HOSTINTMASK (BCMF_SDIO_CORE + 0x24u)
+
+/* SDIO-core status bits documented by the Linux/NuttX BCM43xx SDIO drivers. */
+#define BCMF_SDIO_I_HMB_SW_MASK  0x000000f0u
+#define BCMF_SDIO_I_RI           (1u << 16)
+#define BCMF_SDIO_I_CHIPACTIVE   (1u << 29)
 
 struct bcmf_firmware_image_s
 {

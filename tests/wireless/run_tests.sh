@@ -27,11 +27,11 @@ root = pathlib.Path(sys.argv[1])
 source = (root / 'drivers/wireless/bcmf_sdio_interrupt.c').read_text()
 mutations = {
     'sdio-interrupt-ignores-function-pending': (
-        '  if ((pending & (1u << 2)) != 0 && (status & (1u << 16)) != 0)\n',
-        '  if ((status & (1u << 16)) != 0)\n',
+        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n',
+        '  if ((status & mask) != 0)\n',
     ),
     'sdio-interrupt-ignores-device-status': (
-        '  if ((pending & (1u << 2)) != 0 && (status & (1u << 16)) != 0)\n',
+        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n',
         '  if ((pending & (1u << 2)) != 0)\n',
     ),
     'sdio-interrupt-ack-clears-all': (
@@ -39,18 +39,18 @@ mutations = {
         '                          0xffffffffu);\n',
     ),
     'sdio-interrupt-latches-unqualified-status': (
-        '  if ((pending & (1u << 2)) != 0 && (status & (1u << 16)) != 0)\n'
+        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n'
         '    {\n'
-        '      interrupt->pending = 1u << 16;\n'
+        '      interrupt->pending = status & mask;\n'
         '      *function_pending = true;\n'
         '      return 1;\n'
         '    }\n'
         '  interrupt->pending = 0;\n'
         '  *function_pending = false;\n'
         '  return 0;\n',
-        '  interrupt->pending = status & (1u << 16);\n'
+        '  interrupt->pending = status;\n'
         '  *function_pending = (pending & (1u << 2)) != 0 &&\n'
-        '                      (status & (1u << 16)) != 0;\n'
+        '                      (status & mask) != 0;\n'
         '  return *function_pending ? 1 : 0;\n',
     ),
     'sdio-interrupt-rearms-host-before-device-clear': (
@@ -62,6 +62,14 @@ mutations = {
         '    }\n'
         '  ret = bcmf_sdio_write32(interrupt->bus, interrupt->status_address,\n'
         '                          interrupt->pending);\n',
+    ),
+    'sdio-interrupt-ignores-host-mask': (
+        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n'
+        '    {\n'
+        '      interrupt->pending = status & mask;\n',
+        '  if ((pending & (1u << 2)) != 0 && status != 0)\n'
+        '    {\n'
+        '      interrupt->pending = status;\n',
     ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-bcmf-sdio-intr-') as work:

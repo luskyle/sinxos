@@ -16,11 +16,14 @@ static struct sdhci_sdio_host_s host;
 static struct bcmf_sdio_bus_s bus;
 static uint8_t pending;
 static uint32_t status;
+static uint32_t mask;
 static unsigned int pending_calls;
 static unsigned int ack_calls;
 static int pending_error;
 static int status_read_error;
 static int status_write_error;
+static int mask_read_error;
+static int mask_write_error;
 static int host_ack_error;
 
 int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *h,
@@ -39,7 +42,7 @@ int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *h,
 int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *h)
 {
   assert(h == &host);
-  assert((status & (1u << 16)) == 0);
+  assert((status & mask) == 0);
   ack_calls++;
   return host_ack_error;
 }
@@ -47,29 +50,52 @@ int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *h)
 int bcmf_sdio_read32(struct bcmf_sdio_bus_s *b, uint32_t address,
                      uint32_t *value)
 {
-  assert(b == &bus && address == BCMF_SDIO_INTSTATUS && value != NULL &&
-         b->active);
-  if (status_read_error != 0)
+  assert(b == &bus && value != NULL && b->active);
+  if (address == BCMF_SDIO_INTSTATUS)
     {
-      int ret = status_read_error;
-      status_read_error = 0;
+      if (status_read_error != 0)
+        {
+          int ret = status_read_error;
+          status_read_error = 0;
+          return ret;
+        }
+      *value = status;
+      return 0;
+    }
+  assert(address == BCMF_SDIO_HOSTINTMASK);
+  if (mask_read_error != 0)
+    {
+      int ret = mask_read_error;
+      mask_read_error = 0;
       return ret;
     }
-  *value = status;
+  *value = mask;
   return 0;
 }
 
 int bcmf_sdio_write32(struct bcmf_sdio_bus_s *b, uint32_t address,
                       uint32_t value)
 {
-  assert(b == &bus && address == BCMF_SDIO_INTSTATUS && b->active);
-  if (status_write_error != 0)
+  assert(b == &bus && b->active);
+  if (address == BCMF_SDIO_INTSTATUS)
     {
-      int ret = status_write_error;
-      status_write_error = 0;
+      if (status_write_error != 0)
+        {
+          int ret = status_write_error;
+          status_write_error = 0;
+          return ret;
+        }
+      status &= ~value;
+      return 0;
+    }
+  assert(address == BCMF_SDIO_HOSTINTMASK);
+  if (mask_write_error != 0)
+    {
+      int ret = mask_write_error;
+      mask_write_error = 0;
       return ret;
     }
-  status &= ~value;
+  mask = value & BCMF_SDIO_I_HMB_SW_MASK;
   return 0;
 }
 
@@ -81,8 +107,10 @@ static void reset(void)
   bus.active = true;
   pending = 0;
   status = 0;
+  mask = 0;
   pending_calls = ack_calls = 0;
   pending_error = status_read_error = status_write_error = 0;
+  mask_read_error = mask_write_error = 0;
   host_ack_error = 0;
 }
 
@@ -91,6 +119,8 @@ static void setup(struct bcmf_sdio_interrupt_s *interrupt)
   reset();
   assert(bcmf_sdio_interrupt_initialize(interrupt, &bus,
                                         BCMF_SDIO_INTSTATUS) == 0);
+  assert(bcmf_sdio_interrupt_enable(interrupt,
+                                    BCMF_SDIO_I_HMB_SW_MASK) == 0);
 }
 
 int main(void)
@@ -112,30 +142,30 @@ int main(void)
          !function_pending);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
   pending = 1u << 2;
-  status = (1u << 16) | (1u << 17);
+  status = (1u << 6) | BCMF_SDIO_I_RI;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 1 &&
-         function_pending && interrupt.pending == (1u << 16) &&
+         function_pending && interrupt.pending == (1u << 6) &&
          interrupt.reads == 2u);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == 0 &&
-         (status & (1u << 16)) == 0 && (status & (1u << 17)) != 0 &&
+         (status & (1u << 6)) == 0 && (status & BCMF_SDIO_I_RI) != 0 &&
          interrupt.pending == 0 && interrupt.clears == 1u &&
          ack_calls == 1u);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
 
   setup(&interrupt);
+  pending = 1u << 2;
+  status = BCMF_SDIO_I_RI;
+  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
+         !function_pending && interrupt.pending == 0);
   pending = 1u << 1;
-  status = 1u << 16;
+  status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
          !function_pending && interrupt.pending == 0);
   pending = 0;
-  status = 1u << 16;
+  status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
          !function_pending && interrupt.pending == 0);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
-  pending = 1u << 2;
-  status = 1u << 15;
-  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending && interrupt.pending == 0);
 
   setup(&interrupt);
   pending_error = -EIO;
@@ -143,22 +173,45 @@ int main(void)
   pending_error = 0;
   status_read_error = -EIO;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == -EIO);
+  mask_read_error = -EIO;
+  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == -EIO);
   pending = 1u << 2;
-  status = 1u << 16;
+  status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 1);
   status_write_error = -EIO;
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EUCLEAN &&
-         interrupt.pending == (1u << 16) && status == (1u << 16));
+         interrupt.pending == (1u << 6) && status == (1u << 6));
+  assert(bcmf_sdio_interrupt_ack(&interrupt) == 0 &&
+         interrupt.pending == 0);
+
   setup(&interrupt);
   pending = 1u << 2;
-  status = 1u << 16;
+  status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 1);
   host_ack_error = -EIO;
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EUCLEAN &&
-         status == 0 && interrupt.pending == (1u << 16));
+         status == 0 && interrupt.pending == (1u << 6));
   host_ack_error = 0;
   assert(bcmf_sdio_interrupt_ack(&interrupt) == 0 &&
          interrupt.pending == 0);
+
+  setup(&interrupt);
+  assert(bcmf_sdio_interrupt_disable(&interrupt) == 0 && mask == 0);
+  assert(bcmf_sdio_interrupt_disable(&interrupt) == 0);
+  assert(bcmf_sdio_interrupt_enable(&interrupt, 0) == -EINVAL);
+  assert(bcmf_sdio_interrupt_enable(&interrupt,
+                                    BCMF_SDIO_I_CHIPACTIVE) == -EUCLEAN &&
+         !interrupt.enabled);
+  mask_write_error = -EIO;
+  assert(bcmf_sdio_interrupt_enable(&interrupt,
+                                    BCMF_SDIO_I_HMB_SW_MASK) == -EUCLEAN);
+  mask_write_error = 0;
+  assert(bcmf_sdio_interrupt_enable(&interrupt,
+                                    BCMF_SDIO_I_HMB_SW_MASK) == 0);
+  mask_write_error = -EIO;
+  assert(bcmf_sdio_interrupt_disable(&interrupt) == -EUCLEAN);
+  mask_write_error = 0;
+  assert(bcmf_sdio_interrupt_disable(&interrupt) == 0);
 
   puts("BCM43455 SDIO Function-2 interrupt tests passed.");
   return 0;
