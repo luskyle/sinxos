@@ -4118,3 +4118,5 @@ Wi-Fi Function 2中断真机验收（2026-12-24）：修复BCM43455经Function 1
 Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B执行open→timeout 10000→start→feed 3→stop→close全部`error=0`，状态回读`timeleft=9992`、停止后`active=0`，原SD/CRC恢复；同时修复`wdt timeout`按指针调用`WDIOC_SETTIMEOUT`（恒`-EINVAL`）及60000ms超出驱动15秒上限。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-hw-20261224-arm64`。故意超时复位、长期guard共存与断电恢复仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RNG随机节点CLI真机验收（2026-12-24）：`--rng-cli`在Pi 4B完成`rng status→open urandom→read 64→read 512→close`，全部`error=0`且只输出长度与CRC32，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rng-cli-hw-20261224-arm64`。熵质量、再播种、长期健康与并发读取仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成`otp open→status→probe otp|cust|priv→close`，`otp`区664字节60非零，`cust`/`priv`各32字节全零，仅输出计数，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-otp-cli-hw-20261224-arm64`。熔丝写入、ECC、EEPROM更新与断电行为仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

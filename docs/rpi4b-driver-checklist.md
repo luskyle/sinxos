@@ -945,3 +945,5 @@ Wi-Fi Function 2中断真机验收（2026-12-24）：`--wifi-control-irq-test`�
 Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B通过（open/timeout 10000/start/feed/stop/close全部`error=0`，`timeleft=9992`、停止后`active=0`），并修复`WDIOC_SETTIMEOUT`传指针导致恒`-EINVAL`及60000ms越上限的缺陷；原SD/CRC恢复，故意超时复位和长期共存仍待验收，`hardware_verified=false`。
 
 RNG随机节点CLI真机验收（2026-12-24）：`--rng-cli`在Pi 4B通过（open urandom、read 64/512、close全部`error=0`，仅输出长度与CRC32），原SD/CRC恢复；熵质量、再播种、长期健康与并发仍未验收，`hardware_verified=false`。
+
+OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成open/status/probe/close，`otp`区664字节60非零、`cust`/`priv`各32字节全零且不打印内容，原SD/CRC恢复；熔丝写入、ECC与断电行为仍未验收，`hardware_verified=false`。

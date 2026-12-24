@@ -11594,3 +11594,11 @@ CRC32，不打印随机字节），全部`error=0`；原SD恢复且CRC32保持`2
 `bff4c85f`。这只验证已播种随机节点在真机上的消费路径，不证明熵质量、
 再播种、长期健康、端口复用或并发读取；`hardware_verified=false`，全部20类
 硬件目标仍未完成。
+
+OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成
+`otp open→status→probe otp|cust|priv→close`会话：`otp`区664字节中60个非零，
+`cust`/`priv`各32字节全零，只报告字节与非零计数、不打印内容且无写命令；
+open/close前后未打开时`otp status`按设计返回`-ENODEV`。原SD恢复且CRC32保持
+`2d26bb8d`/`bff4c85f`。仅验收单次只读探测，OTP位布局、ECC、熔丝写入、
+EEPROM更新与断电行为仍未验收；`hardware_verified=false`，全部20类硬件目标
+仍未完成。
