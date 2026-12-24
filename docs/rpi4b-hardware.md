@@ -11604,3 +11604,13 @@ EEPROM更新与断电行为仍未验收；`hardware_verified=false`，全部20�
 仍未完成。
 
 LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B执行`leds status→open→act off/on→pwr off/on→restore`：`leds act`写入与回读均`error=0`（BCM GPIO42）；`leds pwr`对固件expgpio line 2（`PWR_LED_OFF`）写入后读回不变，稳定返回`-EIO`。真机暴露`leds restore`会重写PWR而失败并卡住会话，已改为先读后写、目标状态已满足则跳过，修复后`restore error=0`、`session=0`、ACT恢复`off`。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-hw-20261224-arm64`。PWR灯由固件持有、LED触发器、断电状态与启动写仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Watchdog故意超时复位真机验收（2026-12-24）：`--watchdog-reset-test`在Pi 4B
+完成`WATCHDOGTEST PASS error=0 timeout_ms=3000 before=1949 after=2998
+restart=2998`（含超时编程、剩余时间递减、keepalive刷新、STOP与重启），
+随后`WATCHDOGRESET ARMED timeout_ms=3000`、停止喂狗并触发硬件复位，
+runner观测到`Watchdog reset confirmed after 10.273s`，原SD启动恢复且
+CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-reset-hw-20261224-arm64`。
+尚未验收长期多客户端截止期仲裁、真实寄存器故障保留与断电恢复，
+`hardware_verified=false`，全部20类硬件目标仍未完成。
