@@ -971,3 +971,5 @@ GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B通过引脚17�
 SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDREADTEST PASS`（只读几何/扇区0/1/末扇区/越界拒绝，扇区0 CRC与U-Boot MBR一致），原SD/CRC恢复；写路径、介质错误与热插拔仍未验收，`hardware_verified=false`。
 
 RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B通过`RPIVIDTEST PASS version=0x00000202 ictrl=0x88800044 active1=0 active2=0 clock=1/1`，只读识别后原SD/CRC恢复；复位、IRQ、作业调度与HEVC输出仍未验收，`hardware_verified=false`。
+
+RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B通过（clocked=0、restored=1、identity version=0x202），firmware clock11所有权与恢复生效，原SD/CRC恢复；clock关闭/开启路径、IRQ130、复位与HEVC输出仍未验收，`hardware_verified=false`。

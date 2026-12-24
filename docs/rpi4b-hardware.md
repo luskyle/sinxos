@@ -11719,3 +11719,13 @@ active2=0 clock=1/1`：经准入的DTB资源读到RPiVid版本2.2、ICTRL值，�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-hw-20261224-arm64`。
 仅接受只读识别；复位、时钟/电源所有权、IRQ、作业调度、HEVC解码输出与渲染
 仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B输出
+`RPIVIDSESSIONTEST PASS error=0 clocked=0 version=0x00000202
+ictrl=0x88800044 restored=1 recovery_error=0`：claim firmware clock-state
+owner后读身份，clock11原本已开启（clocked=0无需开启），健康关闭精确恢复原
+状态；未写RPiVid MMIO、复位、IRQ或作业。原SD恢复且CRC32保持
+`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-session-hw-20261224-arm64`。
+尚未覆盖clock11关闭再开启路径、IRQ130投递、复位、phase-1/2作业与HEVC输出；
+`hardware_verified=false`，全部20类硬件目标仍未完成。
