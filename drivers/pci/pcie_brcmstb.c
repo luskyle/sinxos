@@ -46,6 +46,21 @@
 #define PCIE_MISC_RC_BAR3_CONFIG_HI               0x4040u
 #define PCIE_MISC_RC_BAR_CONFIG_LO_SIZE_MASK      0x0000001fu
 
+#define PCIE_MISC_MSI_BAR_CONFIG_LO               0x4044u
+#define PCIE_MISC_MSI_BAR_CONFIG_HI               0x4048u
+#define PCIE_MISC_MSI_DATA_CONFIG                 0x404cu
+#define PCIE_MSI_DATA_CONFIG_VAL_32               0xffe06540u
+#define PCIE_MSI_INTR2_BASE                       0x4500u
+#define PCIE_MSI_INT_STATUS                       0x0000u
+#define PCIE_MSI_INT_CLR                          0x0008u
+#define PCIE_MSI_INT_MASK_SET                     0x0010u
+#define PCIE_MSI_INT_MASK_CLR                     0x0014u
+#define PCIE_MSI_VECTORS                          32u
+#define PCIE_MSI_VECTOR_MASK                      0xffffffffu
+#define PCIE_MSI_TARGET_LT_4G                     0x0fffffffcull
+#define PCIE_MSI_TARGET_GT_4G                     0x0ffffffffcull
+#define PCIE_MSI_ENABLE                           (1u << 0)
+
 #define PCIE_MISC_PCIE_CTRL                       0x4064u
 #define PCIE_MISC_PCIE_STATUS                     0x4068u
 #define PCIE_MISC_STATUS_PORT_MODE                (1u << 7)
@@ -594,6 +609,140 @@ int pcie_brcmstb_write_cfg32(const struct pcie_brcmstb_s *pcie,
   pcie_write(pcie, PCIE_EXT_CFG_INDEX,
              (bus << 20) | (devfn << 12));
   pcie_write(pcie, PCIE_EXT_CFG_DATA + (where & 0xfffu), value);
+  return 0;
+}
+
+static uint64_t pcie_msi_target(const struct pcie_brcmstb_s *pcie)
+{
+  uint64_t rounded_size;
+
+  /* Match the Linux v6.12 inbound-window-2 rule: prefer a target below
+   * 4 GiB when that window is entirely above 4 GiB, or entirely below it.
+   * An inbound window spanning 4 GiB cannot use the low target. */
+  if (pcie_round_up_pow2(pcie->inbound_size, &rounded_size) != 0)
+    {
+      return PCIE_MSI_TARGET_GT_4G;
+    }
+
+  if (pcie->inbound_pci >= 0x100000000ull ||
+      rounded_size < 0x100000000ull - pcie->inbound_pci)
+    {
+      return PCIE_MSI_TARGET_LT_4G;
+    }
+
+  return PCIE_MSI_TARGET_GT_4G;
+}
+
+static int pcie_msi_read_result(const struct pcie_brcmstb_s *pcie,
+                                uintptr_t offset, uint32_t expected)
+{
+  return pcie_read(pcie, offset) == expected ? 0 : -EIO;
+}
+
+int pcie_brcmstb_msi_initialize(struct pcie_brcmstb_s *pcie)
+{
+  uint32_t target_lo;
+  uint32_t target_hi;
+  int ret;
+  int cleanup;
+
+  if (pcie == NULL || pcie->base == 0 || pcie->revision < 0x0303u)
+    {
+      return -ENOTSUP;
+    }
+
+  pcie->msi_ready = false;
+  pcie->msi_receiver_enabled = false;
+
+  pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_LO, 0);
+  pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_HI, 0);
+  pcie_write(pcie, PCIE_MISC_MSI_DATA_CONFIG, 0);
+  pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_MASK_SET,
+             PCIE_MSI_VECTOR_MASK);
+  pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_CLR,
+             PCIE_MSI_VECTOR_MASK);
+
+  ret = pcie_msi_read_result(pcie, PCIE_MSI_INTR2_BASE +
+                             PCIE_MSI_INT_STATUS, 0);
+
+  if (ret != 0)
+    {
+      return ret;
+    }
+
+  uint64_t target = pcie_msi_target(pcie);
+  target_lo = (uint32_t)target | PCIE_MSI_ENABLE;
+  target_hi = (uint32_t)(target >> 32);
+  pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_LO, target_lo);
+  pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_HI, target_hi);
+  pcie_write(pcie, PCIE_MISC_MSI_DATA_CONFIG, PCIE_MSI_DATA_CONFIG_VAL_32);
+
+  ret = pcie_msi_read_result(pcie, PCIE_MISC_MSI_BAR_CONFIG_LO, target_lo);
+  if (ret == 0)
+    {
+      ret = pcie_msi_read_result(pcie, PCIE_MISC_MSI_BAR_CONFIG_HI,
+                                 target_hi);
+    }
+
+  if (ret == 0)
+    {
+      ret = pcie_msi_read_result(pcie, PCIE_MISC_MSI_DATA_CONFIG,
+                                 PCIE_MSI_DATA_CONFIG_VAL_32);
+    }
+
+  if (ret != 0)
+    {
+      pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_LO, 0);
+      pcie_write(pcie, PCIE_MISC_MSI_BAR_CONFIG_HI, 0);
+      pcie_write(pcie, PCIE_MISC_MSI_DATA_CONFIG, 0);
+      pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_MASK_SET,
+                 PCIE_MSI_VECTOR_MASK);
+      pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_CLR,
+                 PCIE_MSI_VECTOR_MASK);
+      cleanup =
+        pcie_msi_read_result(pcie, PCIE_MISC_MSI_BAR_CONFIG_LO, 0);
+      cleanup |= pcie_msi_read_result(pcie, PCIE_MISC_MSI_BAR_CONFIG_HI, 0);
+      cleanup |= pcie_msi_read_result(pcie, PCIE_MISC_MSI_DATA_CONFIG, 0);
+      cleanup |= pcie_msi_read_result(
+        pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_STATUS, 0);
+      return cleanup == 0 ? ret : -EUCLEAN;
+    }
+
+  pcie->msi_target_lo = target_lo;
+  pcie->msi_target_hi = target_hi;
+  pcie->msi_data = PCIE_MSI_DATA_CONFIG_VAL_32;
+  pcie->msi_ready = true;
+  pcie->msi_receiver_enabled = true;
+  return 0;
+}
+
+int pcie_brcmstb_msi_mask(struct pcie_brcmstb_s *pcie,
+                          uint32_t vector_mask, uint32_t *observed)
+{
+  if (pcie == NULL || !pcie->msi_ready || observed == NULL)
+    {
+      return -EINVAL;
+    }
+  if (vector_mask == 0)
+    {
+      return -EINVAL;
+    }
+
+  /* Mask first so a new arrival cannot reappear between the clear and
+   * the status observation. Windows 15:0 are read-only mask state; the
+   * observable proof is that no selected pending bit remains. */
+  pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_MASK_SET,
+             vector_mask);
+  pcie_write(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_CLR, vector_mask);
+  *observed = pcie_read(pcie, PCIE_MSI_INTR2_BASE + PCIE_MSI_INT_STATUS) &
+              vector_mask;
+  if (*observed != 0)
+    {
+      pcie->msi_ready = false;
+      pcie->msi_receiver_enabled = false;
+      return -EIO;
+    }
+
   return 0;
 }
 

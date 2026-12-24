@@ -4040,3 +4040,5 @@ UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打
 USB存储显式恢复后续：`raspi4b_usb_storage_reset`组合真实`usb_bot_reset`，只接受已保留的BOT会话，先quiesce两条bulk pipe，再执行BOT class reset、CLEAR_FEATURE、GET_STATUS和端点重建。恢复不清除SCSI ready的判断，调用者必须显式reprobe；不重放旧命令，不改变Slot/端口/watchdog/DMA。完整USB回归和两种ARM64镜像已通过，仍无真实介质故障或端点恢复证据，块节点绑定和全部20类硬件验收继续保留。
 
 PCIe只读能力发现后续：`pcie_capability_enumerate/read_msi/read_msix`提供 capability list、MSI/MSI-X 与 INTx 字段只读解析，BCM2711 配16位配置读取适配器；`PCIEBRINGUP CAP`接入VL805诊断。没有启用中断、分配IVT或实现通用PCI设备生命周期；下一步才是INTx/MSI路由和运行中恢复，真机能力字段仍待验收。
+
+BCM2711 MSI接收器后续（2026-12-24）：新增`pcie_brcmstb_msi_initialize`和`pcie_brcmstb_msi_mask`，按Linux v6.12的BCM2711寄存器合同初始化内部MSI接收器，选择目标地址、配置数据、屏蔽全部32路、清除旧pending并在写入后回读；失败撤销配置并保留隔离状态。此处仍只有硬件接收器层，没有端点MSI能力配置、向量分配、GIC中断路由或ISR，不能据此声明MSI/INTx投递。硬件模型和失败注入测试通过，`hardware_verified=false`，全部20类硬件目标仍未完成。

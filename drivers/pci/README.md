@@ -20,6 +20,12 @@ Slot ID，校验范围、对齐、重复和环路，并读取 INTx pin、MSI add
 以及 MSI-X table/PBA 字段。它不修改 command、BAR、MSI/MSI-X enable/mask
 或任何设备状态；BCM2711 提供只读 16 位配置访问适配器供该层使用。
 
+新增 `pcie_brcmstb_msi_initialize/msi_mask`，按 BCM2711 修订 3.x 的
+内部 MSI 接收器寄存器合同选择目标地址、配置数据、屏蔽全部 32 路并
+清除旧 pending。初始化仅在该层成功后把接收器标记为可用，所有向量仍
+保持屏蔽；任何回读或清理失败都会撤销地址/数据并保留隔离状态。它不
+分配向量、不写设备 MSI capability、不接 GIC 或 ISR。
+
 主机测试：
 
 ```sh

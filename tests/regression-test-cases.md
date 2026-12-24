@@ -1233,3 +1233,5 @@ I²C组合传输阶段（2026-12-24）：`i2c xfer TXHEX RXCOUNT`在已打开会
 UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打开会话上调用真实`TIOCMIWAIT`，只接受`cts`并使用配置的timeout作有界等待；`uart counters`调用`TIOCGICOUNT`，只输出真实CTS、收发、帧错误、溢出、校验、break和缓冲溢出计数，不制造未接线的DTR/DSR/DCD/RI数据。两者未打开、参数错误和下层错误均显式返回，`uart open`后的config/session恢复语义不变。完整serial回归（新增2项shell反向控制，原有UART核心/IRQ/RX/设备/manager和shell回归）通过；尚无真实CTS边沿、GIC153 modem等待、计数准确性或排针电平验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 USB存储BOT恢复阶段（2026-12-24）：真实BSP会话/owner/MSC/BOT/xHCI测试新增CSW损坏后的显式恢复，要求IN/OUT停止后仅发一次class reset及两条clear/status，恢复成功仍拒绝读取直到显式SCSI reprobe；无会话、缺owner、setup失败三类反向控制验证零写硬件。完整USB回归、配置隔离和启用/默认ARM64镜像通过；没有真机故障恢复证据。
+
+PCIe MSI接收器阶段（2026-12-24）：BCM2711主机控制器新增内部MSI接收器初始化与向量屏蔽接口，覆盖低于/高于4 GiB目标地址、寄存器读回、全32路屏蔽、旧pending清除、非法状态、版本拒绝、读回失败和清理失败；`tests/pcie/run_tests.sh`、USB主机回归和配置隔离通过。尚未实现端点MSI配置、向量分配、GIC路由和ISR，`hardware_verified=false`，全部20类硬件目标仍未完成。

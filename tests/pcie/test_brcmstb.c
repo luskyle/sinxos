@@ -25,6 +25,13 @@ struct fake_pcie_s
   bool link_after_perst;
   bool link_wait;
   bool reset_asserted;
+  uint32_t msi_masked;
+  uint32_t msi_sticky;
+  bool msi_readback_fault;
+  bool msi_status_fault;
+  bool msi_fail_last_readback;
+  bool msi_cleanup_fault;
+  unsigned int msi_clear_writes;
 };
 
 static struct fake_pcie_s fake;
@@ -39,6 +46,8 @@ static void fake_reset(void)
   fake.link_after_perst = true;
   fake.link_wait = true;
   fake.reset_asserted = true;
+  fake.msi_masked = 0xffffffffu;
+  fake.msi_clear_writes = 0;
 }
 
 static uint32_t fake_read32(void *arg, uintptr_t address)
@@ -59,6 +68,23 @@ static uint32_t fake_read32(void *arg, uintptr_t address)
   if (offset == 0x4068u && fake.link_wait && fake.elapsed_us >= 100000u)
     {
       return 0xb0u;
+    }
+
+  if (offset == 0x4500u)
+    {
+      return fake.regs[offset / 4u] | fake.msi_sticky;
+    }
+
+  if (offset == 0x4044u && fake.msi_readback_fault &&
+      fake.regs[offset / 4u] != 0)
+    {
+      return 0;
+    }
+
+  if (offset == 0x404cu && fake.msi_fail_last_readback)
+    {
+      fake.msi_fail_last_readback = false;
+      return 0;
     }
 
   if (offset >= 0x8000u && offset <= 0x8ffcu)
@@ -99,6 +125,35 @@ static void fake_write32(void *arg, uintptr_t address, uint32_t value)
     {
       fake.last_index = value;
       fake.index_writes++;
+      return;
+    }
+
+  if (offset == 0x4508u)
+    {
+      fake.regs[0x4500u / 4u] &= ~value;
+      fake.msi_clear_writes++;
+      if (fake.msi_status_fault)
+        {
+          fake.regs[0x4500u / 4u] = 1u;
+        }
+
+      if (fake.msi_cleanup_fault && fake.msi_clear_writes == 2)
+        {
+          fake.regs[0x4500u / 4u] = 0x80u;
+        }
+
+      return;
+    }
+
+  if (offset == 0x4510u)
+    {
+      fake.msi_masked |= value;
+      return;
+    }
+
+  if (offset == 0x4514u)
+    {
+      fake.msi_masked &= ~value;
       return;
     }
 
@@ -278,6 +333,80 @@ static void check_link_timeout(void)
   assert(value == 0x12345678u);
 }
 
+static void check_msi_configuration(void)
+{
+  struct pcie_brcmstb_s pcie;
+  uint32_t observed = 0;
+
+  memset(&pcie, 0, sizeof(pcie));
+  assert(pcie_brcmstb_msi_mask(&pcie, 1u, &observed) == -EINVAL);
+
+  init_driver(&pcie, NULL);
+  fake.msi_masked = 0;
+  fake.regs[0x4500u / 4u] = 0x80000000u;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == 0);
+  assert(pcie.msi_ready && pcie.msi_receiver_enabled);
+  assert(fake.msi_masked == 0xffffffffu);
+  assert(pcie.msi_target_lo == 0xfffffffdull);
+  assert(fake.regs[0x4044u / 4u] == pcie.msi_target_lo);
+  assert(fake.regs[0x4048u / 4u] == 0);
+  assert(fake.regs[0x404cu / 4u] == 0xffe06540u);
+  assert(fake.regs[0x4500u / 4u] == 0);
+  assert(pcie_brcmstb_msi_mask(&pcie, 0x20u, &observed) == 0);
+  assert(observed == 0 && fake.msi_masked == 0xffffffffu);
+  assert(pcie_brcmstb_msi_mask(&pcie, 0, &observed) == -EINVAL);
+  assert(pcie_brcmstb_msi_mask(NULL, 1, &observed) == -EINVAL);
+  assert(pcie_brcmstb_msi_mask(&pcie, 1, NULL) == -EINVAL);
+  assert(pcie_brcmstb_msi_mask(&pcie, 0xffffffffu, &observed) == 0);
+
+  init_driver(&pcie, NULL);
+  pcie.inbound_pci = 0x100000000ull;
+  pcie.inbound_size = 0x100000000ull;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == 0);
+  assert(pcie.msi_target_lo == 0xfffffffdull &&
+         pcie.msi_target_hi == 0x0u);
+
+  init_driver(&pcie, NULL);
+  pcie.inbound_pci = 0;
+  pcie.inbound_size = 0xc0000000ull;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == 0);
+  assert(pcie.msi_target_lo == 0xfffffffdull &&
+         pcie.msi_target_hi == 0xfu);
+
+  init_driver(&pcie, NULL);
+  fake.msi_readback_fault = true;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == -EIO);
+  assert(!pcie.msi_ready && !pcie.msi_receiver_enabled);
+  assert(fake.msi_masked == 0xffffffffu);
+  assert(fake.regs[0x4044u / 4u] == 0);
+
+  init_driver(&pcie, NULL);
+  fake.msi_fail_last_readback = true;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == -EIO);
+  assert(!pcie.msi_ready && !pcie.msi_receiver_enabled);
+  assert(fake.msi_masked == 0xffffffffu);
+  assert(fake.regs[0x4044u / 4u] == 0);
+
+  init_driver(&pcie, NULL);
+  fake.msi_readback_fault = true;
+  fake.msi_cleanup_fault = true;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == -EUCLEAN);
+  assert(!pcie.msi_ready && !pcie.msi_receiver_enabled);
+  assert(fake.msi_masked == 0xffffffffu);
+  assert(fake.regs[0x4044u / 4u] == 0);
+
+  init_driver(&pcie, NULL);
+  assert(pcie_brcmstb_msi_initialize(&pcie) == 0);
+  fake.msi_status_fault = true;
+  assert(pcie_brcmstb_msi_mask(&pcie, 1u, &observed) == -EIO);
+  assert(observed == 1u && !pcie.msi_ready &&
+         !pcie.msi_receiver_enabled);
+
+  init_driver(&pcie, NULL);
+  pcie.revision = 0x0200u;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == -ENOTSUP);
+}
+
 int main(void)
 {
   struct pcie_brcmstb_s pcie;
@@ -287,6 +416,7 @@ int main(void)
   check_config_access(&pcie);
   check_initial_validation();
   check_link_timeout();
+  check_msi_configuration();
   puts("BCM2711 PCIe host controller tests passed.");
   return 0;
 }
