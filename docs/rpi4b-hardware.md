@@ -11777,3 +11777,8 @@ bit0：pending读IIR、handle走既有8字节FIFO中断路径、quiesce关IER bi
 与完整蓝牙回归通过，含该适配的`--bt-cli` ARM64构建通过。尚无板级槽位装配
 或真实GIC 125中断收发验收，`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+AUX中断配置隔离与门禁兼容（2026-12-24）：`tests/test_rpi4b_build_config.sh`新增
+`RASPI4B_AUX_IRQ`缺少`BCM2835_AUX_UART`/`ARCH_ARM64`/`BUILD_FLAT`或开启`SMP`时
+必须被拒绝的用例；同时让构建脚本仅在真实ELF存在时运行栈帧门禁，避免伪工具链
+配置测试误报。PR配置文件隔离测试与真实默认ARM64构建均通过。

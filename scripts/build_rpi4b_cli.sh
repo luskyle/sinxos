@@ -2149,8 +2149,11 @@ aarch64-none-elf-objcopy -O binary \
 
 # Reject oversized stack frames before an image can be loaded on hardware.
 # A 16 KiB frame in the RPiVid command selftest overflowed the 8 KiB init
-# task stack on Pi 4B; see tests/test_arm64_stack_frame.sh.
-bash "${ROOT_DIR}/tests/test_arm64_stack_frame.sh" "${BUILD_DIR}" >/dev/null
+# task stack on Pi 4B; see tests/test_arm64_stack_frame.sh. Skip only when a
+# mock toolchain produced no ELF (the build-config isolation harness).
+if [[ -f "${BUILD_DIR}/sinxos-init" ]]; then
+  bash "${ROOT_DIR}/tests/test_arm64_stack_frame.sh" "${BUILD_DIR}" >/dev/null
+fi
 
 printf '\nBuild complete: %s/sinxos-init\n' "${BUILD_DIR}"
 printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"

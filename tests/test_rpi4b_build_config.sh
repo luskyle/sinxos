@@ -3946,6 +3946,27 @@ for missing in ARCH_ARM64 BUILD_FLAT SMP; do
     cat "${TMP_DIR}/pl011-uart-invalid.log" >&2; exit 1
   fi
 done
+for missing in BCM2835_AUX_UART ARCH_ARM64 BUILD_FLAT SMP; do
+  cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+    "${TMP_DIR}/aux-irq-invalid.config"
+  printf '\nCONFIG_RASPI4B_AUX_IRQ=y\n' \
+    >>"${TMP_DIR}/aux-irq-invalid.config"
+  if [[ "${missing}" == SMP ]]; then
+    printf '\nCONFIG_SMP=y\n' >>"${TMP_DIR}/aux-irq-invalid.config"
+  else
+    sed -i "/^CONFIG_${missing}=y$/d" "${TMP_DIR}/aux-irq-invalid.config"
+  fi
+  if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/aux-irq-${missing}" \
+       -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+       -DSINXOS_CONFIG_FILE="${TMP_DIR}/aux-irq-invalid.config" \
+       >"${TMP_DIR}/aux-irq-invalid.log" 2>&1 ||
+     ! grep -Fq 'AUX shared IRQ dispatcher requires' \
+       "${TMP_DIR}/aux-irq-invalid.log"; then
+    printf 'AUX shared IRQ invalid dependency %s was not rejected.\n' \
+      "${missing}" >&2
+    cat "${TMP_DIR}/aux-irq-invalid.log" >&2; exit 1
+  fi
+done
 for missing in BCM2711_SPI SPI_EXCHANGE ARCH_ARM64 BUILD_FLAT SMP; do
   cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
     "${TMP_DIR}/spi-master-invalid.config"
