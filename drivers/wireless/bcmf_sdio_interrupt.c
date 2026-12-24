@@ -85,6 +85,58 @@ int bcmf_sdio_interrupt_disable(struct bcmf_sdio_interrupt_s *interrupt)
   return 0;
 }
 
+int bcmf_sdio_interrupt_start(struct bcmf_sdio_interrupt_s *interrupt,
+                              uint32_t mask)
+{
+  int cleanup;
+  int ret;
+
+  if (interrupt == NULL || interrupt->bus == NULL || !interrupt->ready ||
+      !interrupt->bus->active || interrupt->armed)
+    {
+      return -EINVAL;
+    }
+  ret = bcmf_sdio_interrupt_enable(interrupt, mask);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  ret = sdhci_sdio_enable_function_irq(interrupt->bus->host, 2u);
+  if (ret < 0)
+    {
+      cleanup = bcmf_sdio_interrupt_disable(interrupt);
+      return cleanup < 0 ? -EUCLEAN : ret;
+    }
+  interrupt->armed = true;
+  return 0;
+}
+
+int bcmf_sdio_interrupt_stop(struct bcmf_sdio_interrupt_s *interrupt)
+{
+  int ret;
+
+  if (interrupt == NULL || interrupt->bus == NULL || !interrupt->ready ||
+      !interrupt->bus->active)
+    {
+      return -EINVAL;
+    }
+  if (!interrupt->armed)
+    {
+      return 0;
+    }
+  ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);
+  if (ret == 0)
+    {
+      ret = bcmf_sdio_interrupt_disable(interrupt);
+    }
+  if (ret < 0)
+    {
+      return -EUCLEAN;
+    }
+  interrupt->armed = false;
+  return 0;
+}
+
 int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
                              bool *function_pending)
 {

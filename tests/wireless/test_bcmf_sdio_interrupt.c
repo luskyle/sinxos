@@ -25,6 +25,26 @@ static int status_write_error;
 static int mask_read_error;
 static int mask_write_error;
 static int host_ack_error;
+static int enable_error;
+static int disable_error;
+static unsigned int enable_calls;
+static unsigned int disable_calls;
+
+int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *h,
+                                   unsigned int function)
+{
+  assert(h == &host && function == 2u);
+  enable_calls++;
+  return enable_error;
+}
+
+int sdhci_sdio_disable_function_irq(struct sdhci_sdio_host_s *h,
+                                    unsigned int function)
+{
+  assert(h == &host && function == 2u);
+  disable_calls++;
+  return disable_error;
+}
 
 int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *h,
                                     uint8_t *value)
@@ -112,6 +132,8 @@ static void reset(void)
   pending_error = status_read_error = status_write_error = 0;
   mask_read_error = mask_write_error = 0;
   host_ack_error = 0;
+  enable_error = disable_error = 0;
+  enable_calls = disable_calls = 0;
 }
 
 static void setup(struct bcmf_sdio_interrupt_s *interrupt)
@@ -198,6 +220,34 @@ int main(void)
   setup(&interrupt);
   assert(bcmf_sdio_interrupt_disable(&interrupt) == 0 && mask == 0);
   assert(bcmf_sdio_interrupt_disable(&interrupt) == 0);
+
+  reset();
+  assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
+                                        BCMF_SDIO_INTSTATUS) == 0);
+  assert(bcmf_sdio_interrupt_start(&interrupt,
+                                   BCMF_SDIO_I_HMB_SW_MASK) == 0 &&
+         interrupt.armed && interrupt.enabled && enable_calls == 1);
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 &&
+         !interrupt.armed && !interrupt.enabled && disable_calls == 1 &&
+         mask == 0);
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 && disable_calls == 1);
+
+  reset();
+  assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
+                                        BCMF_SDIO_INTSTATUS) == 0);
+  enable_error = -EIO;
+  assert(bcmf_sdio_interrupt_start(&interrupt,
+                                   BCMF_SDIO_I_HMB_SW_MASK) == -EIO &&
+         !interrupt.armed && !interrupt.enabled && mask == 0);
+  enable_error = 0;
+  assert(bcmf_sdio_interrupt_start(&interrupt,
+                                   BCMF_SDIO_I_HMB_SW_MASK) == 0);
+  disable_error = -EIO;
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == -EUCLEAN &&
+         interrupt.armed && interrupt.enabled && mask != 0);
+  disable_error = 0;
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 &&
+         !interrupt.armed && !interrupt.enabled && mask == 0);
   assert(bcmf_sdio_interrupt_enable(&interrupt, 0) == -EINVAL);
   assert(bcmf_sdio_interrupt_enable(&interrupt,
                                     BCMF_SDIO_I_CHIPACTIVE) == -EUCLEAN &&

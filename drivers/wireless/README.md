@@ -141,14 +141,17 @@ Pi BSP 提供 `raspi4b_wifi_register()`，在关联前精确核对显式地区�
 
 ## BCM43455 SDIO Function 2 中断状态（2026-12-24）
 
-新增`bcmf_sdio_interrupt_initialize/enable/poll/ack/disable`。固件层和中断层
+新增`bcmf_sdio_interrupt_initialize/enable/poll/ack/disable/start/stop`。
+固件层和中断层
 共用`BCMF_SDIO_CORE=0x18004000`、`BCMF_SDIO_INTSTATUS=0x18004020`和
 `BCMF_SDIO_HOSTINTMASK=0x18004024`，初始化拒绝其他backplane地址。poll
 同时读取CCCR.INTx的Function 2 pending位、设备status和实际HOSTINTMASK；
 只有mask允许且CCCR报告pending才形成ACK快照。ACK先以W1C精确清除本次观察的
 status位并读回确认，再重新武装host CARD_INT；设备失败保留pending，主机
 ACK失败保留已清设备位并返回`-EUCLEAN`。enable/disable只管理设备
-HOSTINTMASK并读回，不代替SDHCI的CCCR生命周期。该层不制造固件中未定义的地址、
+HOSTINTMASK并读回；start先写mask再启用CCCR Function 2，后者失败时回滚设备
+mask；stop先关闭CCCR再清HOSTINTMASK，任一阶段失败保留armed以便检查/重试。
+该层不制造固件中未定义的地址、
 不启动worker，也不启用CCCR;真实Function 2中断、worker唤醒和无线并发恢复
 仍待板级接入，`hardware_verified=false`。
 固件就绪与控制查询是独立子项，不能视为无线联网支持。

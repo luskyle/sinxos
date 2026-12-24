@@ -22,6 +22,7 @@ struct bcmf_sdio_interrupt_s
   unsigned int reads;
   unsigned int clears;
   bool enabled;
+  bool armed;
   bool ready;
 };
 
@@ -40,6 +41,15 @@ int bcmf_sdio_interrupt_enable(struct bcmf_sdio_interrupt_s *interrupt,
  * This does not call the SDHCI CCCR shutdown; the caller owns that ordered
  * transition. */
 int bcmf_sdio_interrupt_disable(struct bcmf_sdio_interrupt_s *interrupt);
+/* Start the complete Function-2 notification lifecycle: program the device
+ * HOSTINTMASK with readback, then enable CCCR Function 2 and the host
+ * CARD_INT path. If CCCR enable fails, the device mask is disabled again.
+ */
+int bcmf_sdio_interrupt_start(struct bcmf_sdio_interrupt_s *interrupt,
+                              uint32_t mask);
+/* Disable CCCR Function 2 before clearing HOSTINTMASK. If either stage
+ * fails, no register is replayed and the object remains ready for retry. */
+int bcmf_sdio_interrupt_stop(struct bcmf_sdio_interrupt_s *interrupt);
 
 /* Read CCCR.INTx and the device status, returning 1 when both report a
  * Function-2 interrupt, 0 otherwise, or a negative errno. Only the

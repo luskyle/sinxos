@@ -4080,3 +4080,5 @@ SDIO卡中断通知主机后续：主机ISR进入CARD_INT时先屏蔽Signal Enab
 WLAN worker设备中断服务后续：`bcmf_netdev_config_s.irq`允许单一WLAN worker在已连接状态查询Function 2设备源，只有排空SDPCM FIFO后才调用ACK；预算耗尽保留设备中断到下一轮，pending/ACK半配置和非空context校验被拒绝。该层不启用CCCR或绑定GIC，真实板级中断唤醒仍待接入。
 
 BCM43455 HOSTINTMASK后续：固件与中断层共享SDIO core地址，Function 2 poll联合读取CCCR pending、`INTSTATUS`和实际`HOSTINTMASK`，只有mask允许的设备事件才形成精确W1C快照；新增mask enable/disable及读回失败测试，6份反向控制确认漏mask和无关位不会被确认。真实板级CCCR使能、worker唤醒与GIC投递仍未接入。
+
+BCM43455 Function 2组合生命周期后续：`bcmf_sdio_interrupt_start`先写入并读回设备HOSTINTMASK，再启用CCCR Function 2；CCCR失败会回滚mask。`stop`先关闭CCCR，再清设备HOSTINTMASK；任一步失败保留armed状态供调用者检查/重试。主机和无线回归通过，真实板级调用、worker调度与中断投递仍待接入。
