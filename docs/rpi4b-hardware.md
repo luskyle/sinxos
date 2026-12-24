@@ -11755,3 +11755,10 @@ RPiVid栈帧溢出修复与静态检查（2026-12-24）：`--rpivid-command-test
 （6944字节）同样在栈上复制6828字节的runner。二者改为原地更新后，
 `--rpivid-command-test`镜像全部函数栈帧≤6144字节，媒体主机回归通过。
 板卡因先前栈溢出需物理断电，修正镜像仍待上板复验，`hardware_verified=false`。
+
+栈帧门禁接入构建（2026-12-24）：`scripts/build_rpi4b_cli.sh`在objcopy生成镜像后
+调用`tests/test_arm64_stack_frame.sh`，任何函数栈帧超过6144字节即构建失败；
+已用临时注入6848字节栈副本的反向控制确认能拦住并报
+`stack frame too large: rpivid_job_begin_build: 6944 bytes`。默认镜像和12个
+代表性真机镜像（PMU、SMP+PMU、Wi-Fi runtime/IRQ、BT、SD、GPIO、watchdog、
+thermal、DMA）均通过该检查。

@@ -714,7 +714,7 @@ if [[ ( "${LED_CLI}" -eq 1 || "${OTP_CLI}" -eq 1 ) && "${SMP}" -eq 1 ]]; then
 fi
 
 for tool in cmake ninja flock aarch64-none-elf-gcc aarch64-none-elf-g++ \
-  aarch64-none-elf-objcopy; do
+  aarch64-none-elf-objcopy aarch64-none-elf-objdump; do
   if ! command -v "${tool}" >/dev/null 2>&1; then
     printf 'Missing required build tool: %s\n' "${tool}" >&2
     exit 127
@@ -2146,6 +2146,11 @@ cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja \
 cmake --build "${BUILD_DIR}" --target sinxos-init
 aarch64-none-elf-objcopy -O binary \
   "${BUILD_DIR}/sinxos-init" "${BUILD_DIR}/sinxos-rpi4b.img"
+
+# Reject oversized stack frames before an image can be loaded on hardware.
+# A 16 KiB frame in the RPiVid command selftest overflowed the 8 KiB init
+# task stack on Pi 4B; see tests/test_arm64_stack_frame.sh.
+bash "${ROOT_DIR}/tests/test_arm64_stack_frame.sh" "${BUILD_DIR}" >/dev/null
 
 printf '\nBuild complete: %s/sinxos-init\n' "${BUILD_DIR}"
 printf 'Raspberry Pi boot image: %s/sinxos-rpi4b.img\n' "${BUILD_DIR}"
