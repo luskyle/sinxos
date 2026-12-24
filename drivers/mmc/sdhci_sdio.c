@@ -181,6 +181,72 @@ void sdhci_sdio_disable_irq(struct sdhci_sdio_host_s *host)
     }
 }
 
+int sdhci_sdio_recover_close(struct sdhci_sdio_host_s *host)
+{
+  unsigned long flags;
+  uint8_t enabled = 0;
+  uint8_t flags8 = 0;
+  uint32_t status_enable;
+  uint32_t signal;
+  int ret;
+
+  if (host == NULL || !host->irq_enabled)
+    {
+      return host == NULL ? -EINVAL : 0;
+    }
+
+  flags = host->event.lock(host->event.context);
+  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX, &enabled, &flags8);
+  if (ret == 0 && flags8 != 0)
+    {
+      ret = -EIO;
+    }
+  if (ret == 0 && enabled != 0)
+    {
+      ret = sdhci_sdio_write_byte(host, 0, SDIO_CCCR_IENX, 0, &flags8);
+      if (ret == 0 && flags8 != 0)
+        {
+          ret = -EIO;
+        }
+      if (ret == 0)
+        {
+          ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX,
+                                    &enabled, &flags8);
+          if (ret == 0 && (flags8 != 0 || enabled != 0))
+            {
+              ret = -EIO;
+            }
+        }
+    }
+  if (ret == 0)
+    {
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE, 0);
+      signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+      status_enable = sdhci_read(host, SDHCI_STATUS_ENABLE) &
+                      ~SDHCI_INT_CARD_INT;
+      sdhci_write(host, SDHCI_STATUS_ENABLE, status_enable);
+      status_enable = sdhci_read(host, SDHCI_STATUS_ENABLE);
+      if ((signal & SDHCI_INT_CARD_INT) != 0 ||
+          (status_enable & SDHCI_INT_CARD_INT) != 0)
+        {
+          ret = -EIO;
+        }
+    }
+  if (ret == 0)
+    {
+      host->card_irq_signal = 0;
+      host->function_irq_enabled = false;
+      host->card_irq_pending = false;
+      host->irq_enabled = false;
+    }
+  else if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  host->event.unlock(host->event.context, flags);
+  return ret;
+}
+
 int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
 {
   unsigned long flags;

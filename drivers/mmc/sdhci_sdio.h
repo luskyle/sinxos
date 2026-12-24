@@ -79,6 +79,11 @@ struct sdhci_sdio_host_s
 int sdhci_sdio_enable_irq(struct sdhci_sdio_host_s *host,
                           const struct sdhci_sdio_event_ops_s *event);
 void sdhci_sdio_disable_irq(struct sdhci_sdio_host_s *host);
+/* Retry-safe shutdown for controller owners. Unlike disable_irq(), this
+ * returns an error and keeps irq_enabled plus the callback context until a
+ * fresh CCCR.IENx readback is zero and both CARD_INT mask bits read back
+ * clear. A failed hardware write/readback is not treated as detach consent. */
+int sdhci_sdio_recover_close(struct sdhci_sdio_host_s *host);
 int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host);
 
 /* Enable one CCCR function interrupt only while the host event channel is

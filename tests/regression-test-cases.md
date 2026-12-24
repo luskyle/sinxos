@@ -1251,3 +1251,5 @@ PL011接收行错误分类阶段（2026-12-24）：新增FE/PE/BE/OE分类快照
 xHCI主中断器阶段（2026-12-24）：新增IMAN.IE启停和IMAN.IP确认的寄存器模型，覆盖无pending拒绝、保留IE、读错误、写丢失及4份反向控制；尚无VL805/PCIe INTx/MSI、GIC路由、真实xHC IRQ或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCI INTx命令状态阶段（2026-12-24）：新增command快照绑定、INTx Disable启停、零写入已启用路径、精确写后读回、失败保持可恢复及多份反向控制；尚无桥级INTx路由、GIC接线或真机中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO中断恢复关闭阶段（2026-12-24）：新增CCCR与主机mask双重读回关闭、失败保留重试和已关闭幂等测试，3份反向控制验证提前释放、跳过CCCR读回和跳过mask检查均被拒绝；尚无真实功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

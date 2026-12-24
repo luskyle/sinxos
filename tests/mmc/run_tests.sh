@@ -10,6 +10,77 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/mmc/test_sdhci_sdio.c" \
   "${root}/drivers/mmc/sdhci_sdio.c" -o "${binary}"
 "${binary}"
+
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/mmc/sdhci_sdio.c').read_text()
+mutations = {
+    'recover-close-keeps-irq-after-cccr-failure': (
+        '  if (ret == 0)\n'
+        '    {\n'
+        '      host->card_irq_signal = 0;\n'
+        '      host->function_irq_enabled = false;\n'
+        '      host->card_irq_pending = false;\n'
+        '      host->irq_enabled = false;\n'
+        '    }\n'
+        '  else if (ret > 0)\n'
+        '    {\n'
+        '      ret = -EIO;\n'
+        '    }\n',
+        '  host->card_irq_signal = 0;\n'
+        '  host->function_irq_enabled = false;\n'
+        '  host->card_irq_pending = false;\n'
+        '  host->irq_enabled = false;\n',
+    ),
+    'recover-close-skips-cccr-readback': (
+        '          if (ret == 0 && (flags8 != 0 || enabled != 0))\n'
+        '            {\n'
+        '              ret = -EIO;\n'
+        '            }\n',
+        '',
+    ),
+    'recover-close-skips-irq-mask-check': (
+        '      if ((signal & SDHCI_INT_CARD_INT) != 0 ||\n'
+        '          (status_enable & SDHCI_INT_CARD_INT) != 0)\n'
+        '        {\n'
+        '          ret = -EIO;\n'
+        '        }\n',
+        '      (void)signal;\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-sdhci-sdio-close-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing SDHCI SDIO mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/genet/include'), '-I', str(root),
+             '-I', str(root / 'drivers/mmc'),
+             str(root / 'tests/mmc/test_sdhci_sdio.c'), str(changed),
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'SDHCI SDIO mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'SDHCI SDIO mutation not rejected: {name}')
+print(f'SDHCI SDIO reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/netdev_include" \

@@ -136,3 +136,13 @@ SDIO 回调注册后、1/4 位读取期间以及回调移除后的 10 次 SD ADM
 公共背板接口及限制见 `../wireless/README.md`。卡端 DMA/function IRQ
 和 Wi-Fi 固件/网络仍未实现；512 字节字节模式被此卡拒绝，完整内存
 传输使用 FBR 块模式。
+
+## SDIO 中断恢复关闭（2026-12-24）
+
+新增`sdhci_sdio_recover_close`，为SDHCI event IRQ提供有返回值的恢复关闭：
+先确认CCCR.IENx读回0，再清CARD_INT的Status/Signal Enable并读回验证，
+成功后释放`irq_enabled`，失败则保留事件回调上下文以便重试。模型覆盖CCCR
+写失败后重试、主机mask写丢失后重试及已关闭幂等路径；3份反向控制确认不会
+在CCCR写失败时提前释放、不会跳过CCCR读回和主机mask检查。尚无真实SDIO
+功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件
+目标仍未完成。

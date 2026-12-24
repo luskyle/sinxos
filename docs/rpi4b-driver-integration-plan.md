@@ -4058,3 +4058,5 @@ PL011接收行错误分类后续：保留最近待消费硬件字的FE/PE/BE/OE�
 xHCI主中断器后续：为主中断器增加显式IE切换和IP确认，确认先读pending再写1清除，保留其余控制位。它尚未连接PCIe INTx/MSI或GIC，也没有真实xHC中断/HPD处理，事件环仍由轮询推进。
 
 PCI INTx命令状态后续：能力枚举快照command，新增只管理COMMAND.INTx Disable的可恢复状态机；写入精确读回，写结果不确定时保留active供调用者复核恢复。尚未建立桥级INTx路由、GIC连接或实际VL805中断。
+
+SDIO中断恢复关闭后续：`sdhci_sdio_recover_close`在CCCR.IENx和CARD_INT主机mask均读回关闭后才释放事件会话；失败保留回调上下文供重试，尚待真实功能设备中断和板级清理验收。

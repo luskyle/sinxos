@@ -38,6 +38,7 @@ struct fake_host_s
   int ignore_signal_irq;
   int ignore_cccr_irq;
   int ignore_cccr_irq_write;
+  int ignore_status_irq;
   int bad_wide_readback;
   uint32_t argument;
   uint32_t block;
@@ -336,7 +337,10 @@ static void fake_write(void *context, unsigned int offset, uint32_t value)
 
       break;
     case 0x34:
-      fake.status_enable = value;
+      if (!fake.ignore_status_irq)
+        {
+          fake.status_enable = value;
+        }
       break;
     case 0x38:
       fake.signals = value;
@@ -914,6 +918,35 @@ int main(void)
       sdhci_sdio_disable_irq(&host);
       assert(host.irq_error < 0 && fake.signals == 0);
       fake.ignore_cccr_irq_write = 0;
+    }
+    {
+      struct sdhci_sdio_event_ops_s close_event =
+        {
+          .lock = event_lock, .unlock = event_unlock, .wait = event_wait,
+          .notify = event_notify, .time_us = event_time, .context = &fake
+        };
+      reset_fake();
+      fake.status_enable = 0x07ff0033u;
+      assert(sdhci_sdio_enable_irq(&host, &close_event) == 0);
+      assert(sdhci_sdio_enable_function_irq(&host, 2u) == 0);
+      fake.ignore_cccr_irq_write = 1;
+      assert(sdhci_sdio_recover_close(&host) == -EIO && host.irq_enabled);
+      fake.ignore_cccr_irq_write = 0;
+      assert(sdhci_sdio_recover_close(&host) == 0 && !host.irq_enabled);
+      assert(fake.cccr[4] == 0 && (fake.signals & 0x100u) == 0 &&
+             (fake.status_enable & 0x100u) == 0);
+
+      reset_fake();
+      fake.status_enable = 0x07ff0033u;
+      assert(sdhci_sdio_enable_irq(&host, &close_event) == 0);
+      assert(sdhci_sdio_enable_function_irq(&host, 2u) == 0);
+      fake.ignore_status_irq = 1;
+      assert(sdhci_sdio_recover_close(&host) == -EIO && host.irq_enabled);
+      fake.ignore_status_irq = 0;
+      fake.status_enable &= ~0x100u;
+      assert(sdhci_sdio_recover_close(&host) == 0 && !host.irq_enabled);
+      assert(sdhci_sdio_recover_close(&host) == 0);
+      assert(sdhci_sdio_recover_close(NULL) == -EINVAL);
     }
   }
   puts("SDHCI SDIO tests passed.");

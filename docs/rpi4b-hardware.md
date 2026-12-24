@@ -11453,3 +11453,5 @@ PL011接收行错误分类后续：`pl011_rx`按硬件字的FE/PE/BE/OE保留待
 xHCI主中断器后续：新增主中断器IMAN.IE启停和IMAN.IP确认，确认只在IP已置位时写1并保留IE；不修改事件环寄存器或事件分发。尚无VL805 PCIe中断路由、GIC投递和真实xHC IRQ/热插拔处理，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCI INTx命令状态后续：能力枚举保留command快照，INTx状态机只管理COMMAND.INTx Disable并要求写后精确读回；保留已启用状态的无写路径和不确定写后的恢复重试。尚未配置桥窗口/INTx路由、连接GIC或验证VL805请求，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO中断恢复关闭后续：新增有错误返回的IRQ恢复关闭，只有CCCR功能中断和CARD_INT主机mask都读回关闭才释放会话；失败保留回调上下文供显式重试。尚无真实SDIO功能设备中断、板级IRQ清理或无线验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
