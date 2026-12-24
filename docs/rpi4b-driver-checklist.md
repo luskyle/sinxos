@@ -901,3 +901,5 @@ PCIe MSI端点与GIC层阶段（2026-12-24）：新增`pcie_msi_endpoint_*`保�
 PCIe MSI组合会话阶段（2026-12-24）：新增`pcie_msi_session_*`，只在已初始化且启用的BCM2711内部接收器上绑定端点MSI capability；初始化只验证/预留，start按“屏蔽控制器→attach并enable父GIC→arm向量→最后使能端点”顺序执行，stop按相反顺序关闭，失败保留所属资源并禁止隐式重试。新增BCM2711 16位配置写辅助函数和端点Message Data半字写，组合主机测试验证GIC捕获handler、端点回读/Failure清理和可恢复关闭。该层仍不是实际设备接入，尚无VL805 MSI请求、真机GIC路由或中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 xHCI端口变更监测阶段（2026-12-24）：新增`xhci_port_change_read/clear`，读取单个根端口的PORTSC变更位；clear只写调用方明确确认的CSC/PEC等W1C位，拒绝活动slot、过流/过流变化，保留其他状态与未确认变化，写后回读确认。241个寄存器场景覆盖五端口隔离、写丢失/读回错误和拒绝路径；不自动枚举、复位或声称热插拔完成，无真实拔插或xHC IRQ验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO功能中断主机层阶段（2026-12-24）：`sdhci_sdio_enable_function_irq/disable_function_irq/pending/ack`在已启用的SDHCI event IRQ会话上管理CCCR.IENx（master与function位）、Status/Signal Enable和CARD_INT，命令等待保留卡端信号，最后一个function关闭才清master，清除失败保留sticky `irq_error`；测试覆盖多function保留、inhibit、CCCR写入/读回失败和ACK。尚未绑定真实SDIO功能/无线设备，无function级卡侧ISR或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

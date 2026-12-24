@@ -24,11 +24,19 @@
   通知合并为最多一个待消费 token，避免持续快速命令累积 semaphore；
   虚假唤醒共用绝对超时，通知失败保持故障直至 disable/enable。
 
-未实现：DMA、SDIO function/card IRQ、高速/低速时序协商、读等待、热插拔和
+新增 `sdhci_sdio_enable_function_irq/disable_function_irq/pending/ack`，
+在已启用的主机 event IRQ 通道上管理 CCCR.IENx（master bit 0 与 function
+bit 1..7）和 SDHCI CARD_INT 的 Status/Signal Enable。任何命令等待均保留
+CARD_INT；最后一个 function 关闭时才清 master 和主机信号，读回失败会
+保留 sticky `irq_error`。ACK 只确认本地 pending/重新武装主机位，具体
+SDIO function 的卡侧清除仍由该 function 驱动负责。
+
+未实现：DMA、SDIO function/card IRQ 层以外的设备类 IRQ、高速/低速时序协商、读等待、热插拔和
 卡移除恢复。CMD53 成功块写入后续通过 BCM43455 背板 RAM 真机诊断；
 原 SDIO 诊断已验证
 Function 1 的字节/块模式读取、拒绝写入后的恢复和 4 位总线读取。
-`raspi4b_sdio.c` 负责验证 `mmcnr@7e300000` 的设备树资源、SDIO 引脚、
+该主机层尚未绑定真实 SDIO function 或启用 Wi-Fi；后续需由设备类驱动
+在确认 function 能力后显式调用。`raspi4b_sdio.c` 负责验证 `mmcnr@7e300000` 的设备树资源、SDIO 引脚、
 CPRMAN EMMC 时钟和 WL_ON 固件 GPIO。基础诊断使用轮询模式，不占用共享
 的 GIC IRQ 158。
 

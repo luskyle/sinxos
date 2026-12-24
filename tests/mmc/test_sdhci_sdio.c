@@ -34,6 +34,10 @@ struct fake_host_s
   int ignore_card_wide;
   int ignore_card_narrow;
   int ignore_host_wide;
+  int ignore_card_irq;
+  int ignore_signal_irq;
+  int ignore_cccr_irq;
+  int ignore_cccr_irq_write;
   int bad_wide_readback;
   uint32_t argument;
   uint32_t block;
@@ -261,7 +265,11 @@ static void fake_write(void *context, unsigned int offset, uint32_t value)
               if ((argument & (1u << 31)) != 0 &&
                   !(address == 7u &&
                     ((fake.ignore_card_wide && (argument & 3u) == 2u) ||
-                     (fake.ignore_card_narrow && (argument & 3u) == 0u))))
+                     (fake.ignore_card_narrow && (argument & 3u) == 0u))) &&
+                  !(address == 4u &&
+                    (fake.ignore_cccr_irq ||
+                     (fake.ignore_cccr_irq_write &&
+                      (argument & 0xffu) == 0))))
                 {
                   fake.cccr[address] = argument & 0xffu;
                 }
@@ -332,6 +340,10 @@ static void fake_write(void *context, unsigned int offset, uint32_t value)
       break;
     case 0x38:
       fake.signals = value;
+      if (fake.ignore_signal_irq)
+        {
+          fake.signals &= ~0x100u;
+        }
       break;
     default:
       assert(0);
@@ -437,7 +449,7 @@ static void test_irq(struct sdhci_sdio_host_s *host)
   unsigned int i;
 
   reset_fake();
-  fake.status_enable = 0x07ff0033u;
+  fake.status_enable = 0x07ff0033u | 0x100u;
   assert(sdhci_sdio_enable_irq(NULL, &event) == -EINVAL);
   assert(sdhci_sdio_enable_irq(host, NULL) == -EINVAL);
   event.notify = NULL;
@@ -533,6 +545,19 @@ static void test_irq(struct sdhci_sdio_host_s *host)
   sdhci_sdio_disable_irq(host);
   assert(sdhci_sdio_interrupt(host) == 0);
   sdhci_sdio_disable_irq(NULL);
+
+  reset_fake();
+  fake.status_enable = 0x07ff0033u | 0x100u;
+  assert(sdhci_sdio_enable_irq(host, &event) == 0);
+  fake.signals = 0x100u;
+  fake.status = 0x100u;
+  assert(sdhci_sdio_interrupt(host) == 0);
+  assert(host->card_irq_pending && host->card_irq_count == 1);
+  assert(fake.signals == 0x100u && fake.status == 0x100u);
+  assert(sdhci_sdio_function_irq_ack(host) == 0);
+  assert(!host->card_irq_pending && fake.status == 0x100u);
+  assert(sdhci_sdio_function_irq_ack(host) == -EINVAL);
+  sdhci_sdio_disable_irq(host);
 }
 
 static void seed_transfer(const uint8_t *data, size_t length)
@@ -810,6 +835,87 @@ int main(void)
   assert(host.last_data_stage == SDHCI_SDIO_STAGE_DATA);
 
   test_irq(&host);
+  {
+    uint8_t pending = 0;
+    struct sdhci_sdio_event_ops_s function_event =
+      {
+        .lock = event_lock, .unlock = event_unlock, .wait = event_wait,
+        .notify = event_notify, .time_us = event_time, .context = &fake
+      };
+    reset_fake();
+    fake.status_enable = 0x07ff0033u;
+    assert(sdhci_sdio_enable_irq(&host, &function_event) == 0);
+    assert(sdhci_sdio_enable_function_irq(&host, 3u) == 0);
+    assert(fake.cccr[4] == 0x09u && (fake.signals & 0x100u) != 0);
+    assert((fake.status_enable & 0x100u) != 0);
+    fake.cccr[5] = 0x08u;
+    assert(sdhci_sdio_function_irq_pending(&host, &pending) == 0 &&
+           pending == 0x08u);
+    assert(sdhci_sdio_disable_function_irq(&host, 3u) == 0);
+    assert(fake.cccr[4] == 0 && (fake.signals & 0x100u) == 0);
+    assert((fake.status_enable & 0x100u) == 0);
+    assert(sdhci_sdio_enable_function_irq(&host, 0) == -EINVAL);
+    assert(sdhci_sdio_enable_function_irq(&host, 8) == -EINVAL);
+    assert(sdhci_sdio_function_irq_pending(&host, NULL) == -EINVAL);
+    fake.present = 1;
+    assert(sdhci_sdio_enable_function_irq(&host, 2u) == -EINVAL);
+    fake.present = 0;
+    fake.cccr[4] = 0;
+    fake.ignore_cccr_irq = 1;
+    assert(sdhci_sdio_enable_function_irq(&host, 2u) == -EIO);
+    assert(fake.cccr[4] == 0);
+    fake.ignore_cccr_irq = 0;
+    fake.cccr[4] = 0x01u;
+    fake.cccr[5] = 0;
+    fake.signals = 0x100u;
+    fake.status_enable |= 0x100u;
+    assert(sdhci_sdio_enable_function_irq(&host, 4u) == 0);
+    assert(sdhci_sdio_enable_function_irq(&host, 2u) == 0);
+    assert(sdhci_sdio_disable_function_irq(&host, 2u) == 0);
+    assert(fake.cccr[4] == 0x11u && (fake.signals & 0x100u) != 0);
+    assert(sdhci_sdio_disable_function_irq(&host, 4u) == 0);
+    assert(fake.cccr[4] == 0x00u && (fake.signals & 0x100u) == 0);
+    fake.cccr[4] = 0x11u;
+    fake.signals = 0;
+    fake.ignore_signal_irq = 1;
+    assert(sdhci_sdio_enable_function_irq(&host, 2u) == -EIO);
+    assert(fake.cccr[4] == 0x11u);
+    fake.ignore_signal_irq = 0;
+    sdhci_sdio_disable_irq(&host);
+    {
+      struct sdhci_sdio_event_ops_s cleanup_event =
+        {
+          .lock = event_lock, .unlock = event_unlock, .wait = event_wait,
+          .notify = event_notify, .time_us = event_time, .context = &fake
+        };
+      reset_fake();
+      fake.status_enable = 0x07ff0033u;
+      assert(sdhci_sdio_enable_irq(&host, &cleanup_event) == 0);
+      fake.cccr[4] = 0x11u;
+      fake.signals = 0;
+      assert(sdhci_sdio_enable_function_irq(&host, 2u) == 0);
+      sdhci_sdio_disable_irq(&host);
+      assert(fake.cccr[4] == 0 && (fake.signals & 0x100u) == 0);
+      assert((fake.status_enable & 0x100u) == 0);
+      assert(host.irq_error == 0);
+    }
+    {
+      struct sdhci_sdio_event_ops_s cleanup_event =
+        {
+          .lock = event_lock, .unlock = event_unlock, .wait = event_wait,
+          .notify = event_notify, .time_us = event_time, .context = &fake
+        };
+      reset_fake();
+      fake.status_enable = 0x07ff0033u;
+      assert(sdhci_sdio_enable_irq(&host, &cleanup_event) == 0);
+      fake.cccr[4] = 0x11u;
+      assert(sdhci_sdio_enable_function_irq(&host, 2u) == 0);
+      fake.ignore_cccr_irq_write = 1;
+      sdhci_sdio_disable_irq(&host);
+      assert(host.irq_error < 0 && fake.signals == 0);
+      fake.ignore_cccr_irq_write = 0;
+    }
+  }
   puts("SDHCI SDIO tests passed.");
   return 0;
 }

@@ -65,6 +65,10 @@ struct sdhci_sdio_host_s
   int irq_error;
   unsigned int irq_count;
   unsigned int irq_waits;
+  unsigned int card_irq_count;
+  bool card_irq_pending;
+  uint32_t card_irq_signal;
+  bool function_irq_enabled;
 };
 
 /* Enable after polled initialization, with controller signals masked and
@@ -76,6 +80,21 @@ int sdhci_sdio_enable_irq(struct sdhci_sdio_host_s *host,
                           const struct sdhci_sdio_event_ops_s *event);
 void sdhci_sdio_disable_irq(struct sdhci_sdio_host_s *host);
 int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host);
+
+/* Enable one CCCR function interrupt only while the host event channel is
+ * active. CCCR.IENx bit 0 is the master enable; function bits 1..7 are
+ * independent. The host CARD_INT bit is kept in both Status Enable and
+ * Signal Enable and survives command waits. Function disable clears the
+ * master and host bits only when the last enabled function is removed.
+ * Per-function device registers and the pending acknowledge remain the
+ * function driver's responsibility. */
+int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *host,
+                                   unsigned int function);
+int sdhci_sdio_disable_function_irq(struct sdhci_sdio_host_s *host,
+                                    unsigned int function);
+int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *host,
+                                    uint8_t *pending);
+int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host);
 
 struct sdhci_sdio_info_s
 {

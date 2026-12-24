@@ -1243,3 +1243,5 @@ PCIe MSI端点与GIC层阶段（2026-12-24）：新增端点MSI capability配置
 PCIe MSI组合会话阶段（2026-12-24）：新增`pcie_msi_session_*`编排控制器接收器、端点MSI、父GIC和单路向量，覆盖正常启动/停止、GIC回调分发、端点写入失败、配置读回失败、清理与recover/close；BCM2711 16位配置写回读测试通过。尚未启用任何真实设备MSI或验证GIC真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 xHCI端口变更监测阶段（2026-12-24）：新增根端口PORTSC change读取和显式W1C清除，覆盖五端口隔离、确认子集、写丢失、读回错误、活动槽和过流拒绝；未验证真实拔插、重枚举、xHC IRQ或设备类热插拔恢复，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO功能中断主机层阶段（2026-12-24）：新增CCCR.IENx function使能、INTx pending读取、CARD_INT主机信号和ACK测试，覆盖多function保留、inhibit、CCCR读写失败、sticky错误及全局IRQ清理；未验证真实SDIO功能设备中断或无线联网，`hardware_verified=false`，全部20类硬件目标仍未完成。

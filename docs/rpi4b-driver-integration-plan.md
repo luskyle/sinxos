@@ -4050,3 +4050,5 @@ PCIe MSI端点与GIC层后续（2026-12-24）：新增端点MSI capability事务
 PCIe MSI组合会话后续（2026-12-24）：新增显式`pcie_msi_session_*`编排层，把内部接收器、端点MSI capability、父GIC和单路向量串成可回滚事务；start在端点启用前完成GIC和arm，stop先禁用端点。主机组合测试覆盖正常分发、回调失败、端点配置故障和恢复关闭，仍未选择VL805或其他真实设备请求，未有真机GIC投递证据。
 
 xHCI端口变更监测后续：新增端口级change位读取与显式W1C清除，要求运行且无活动根槽，拒绝过流并保留未确认变化，写后回读。设备重枚举/热插拔状态机、xHC IRQ和真实端口拔插仍待实现与验收。
+
+SDIO功能中断主机层后续：SDHCI支持在活动event IRQ上显式使能/禁用SDIO CCCR功能中断、读取INTx pending并保留CARD_INT主机信号。尚无真实function消费、无线外部中断和板级卡中断状态机，不能据此宣称Wi-Fi/蓝牙IRQ完成。

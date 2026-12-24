@@ -37,8 +37,12 @@
 #define SDHCI_INT_ERROR         (1u << 15)
 #define SDHCI_INT_CMD_TIMEOUT   (1u << 16)
 #define SDHCI_INT_DATA_TIMEOUT  (1u << 20)
+#define SDHCI_INT_CARD_INT      (1u << 8)
 #define SDHCI_STATUS_ERRORS     0xffff8000u
 #define SDHCI_ERROR_MASK        (SDHCI_INT_ERROR | 0xffff0000u)
+
+#define SDIO_CCCR_IENX          0x04u
+#define SDIO_CCCR_INTX          0x05u
 #define SDHCI_PRESENT_INHIBIT   3u
 #define SDHCI_PRESENT_SPACE     0x00000400u
 #define SDHCI_PRESENT_AVAILABLE 0x00000800u
@@ -114,8 +118,12 @@ int sdhci_sdio_enable_irq(struct sdhci_sdio_host_s *host,
   host->event = *event;
   host->irq_error = 0;
   host->irq_count = 0;
+  host->card_irq_count = 0;
+  host->card_irq_pending = false;
   host->irq_waits = 0;
   host->irq_notified = false;
+  host->card_irq_signal = 0;
+  host->function_irq_enabled = false;
   host->irq_enabled = true;
   return 0;
 }
@@ -123,11 +131,51 @@ int sdhci_sdio_enable_irq(struct sdhci_sdio_host_s *host,
 void sdhci_sdio_disable_irq(struct sdhci_sdio_host_s *host)
 {
   unsigned long flags;
+  uint8_t enabled = 0;
+  uint8_t flags8 = 0;
+  int ret = 0;
 
   if (host != NULL && host->irq_enabled)
     {
       flags = host->event.lock(host->event.context);
+      if (host->function_irq_enabled)
+        {
+          ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX,
+                                    &enabled, &flags8);
+          if (ret == 0 && flags8 != 0)
+            {
+              ret = -EIO;
+            }
+          if (ret == 0)
+            {
+              ret = sdhci_sdio_write_byte(host, 0, SDIO_CCCR_IENX, 0,
+                                          &flags8);
+              if (ret == 0 && flags8 != 0)
+                {
+                  ret = -EIO;
+                }
+              if (ret == 0)
+                {
+                  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX,
+                                             &enabled, &flags8);
+                  if (ret == 0 && (flags8 != 0 || enabled != 0))
+                    {
+                      ret = -EIO;
+                    }
+                }
+            }
+          if (ret != 0)
+            {
+              host->irq_error = ret < 0 ? ret : -EIO;
+            }
+        }
       sdhci_write(host, SDHCI_SIGNAL_ENABLE, 0);
+      sdhci_write(host, SDHCI_STATUS_ENABLE,
+                  sdhci_read(host, SDHCI_STATUS_ENABLE) &
+                  ~SDHCI_INT_CARD_INT);
+      host->card_irq_signal = 0;
+      host->function_irq_enabled = false;
+      host->card_irq_pending = false;
       host->irq_enabled = false;
       host->event.unlock(host->event.context, flags);
     }
@@ -137,6 +185,8 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
 {
   unsigned long flags;
   uint32_t status;
+  uint32_t signal;
+  uint32_t card;
   int ret = 0;
 
   if (host == NULL || !host->irq_enabled)
@@ -145,15 +195,18 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
     }
 
   flags = host->event.lock(host->event.context);
-  status = sdhci_read(host, SDHCI_STATUS) &
-           sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+  status = sdhci_read(host, SDHCI_STATUS);
+  signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+  card = status & signal & SDHCI_INT_CARD_INT;
+  status &= signal & ~SDHCI_INT_CARD_INT;
   if (status != 0)
     {
       /* Preserve W1C status until the waiting task consumes it. Masking
        * prevents a level interrupt storm and keeps coalesced events intact.
        */
 
-      sdhci_write(host, SDHCI_SIGNAL_ENABLE, 0);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  signal & SDHCI_INT_CARD_INT);
       host->irq_count++;
       if (!host->irq_notified)
         {
@@ -166,6 +219,193 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
         }
     }
 
+  if (card != 0)
+    {
+      host->card_irq_pending = true;
+      host->card_irq_count++;
+    }
+
+  host->event.unlock(host->event.context, flags);
+  return ret;
+}
+
+static int sdhci_sdio_function_irq_state(struct sdhci_sdio_host_s *host,
+                                         uint8_t *enabled)
+{
+  uint8_t flags = 0;
+  int ret;
+
+  if (host == NULL || enabled == NULL || !host->irq_enabled ||
+      host->ops.read == NULL ||
+      host->ops.write == NULL || sdhci_read(host, SDHCI_PRESENT_STATE) &
+      SDHCI_PRESENT_INHIBIT)
+    {
+      return -EINVAL;
+    }
+  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX, enabled, &flags);
+  return ret < 0 ? ret : flags != 0 ? -EIO : 0;
+}
+
+int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *host,
+                                   unsigned int function)
+{
+  uint8_t enabled = 0;
+  uint8_t desired;
+  uint8_t readback = 0;
+  uint8_t flags = 0;
+  uint32_t signal;
+  int ret;
+  int cleanup;
+
+  if (function == 0 || function > 7 ||
+      sdhci_sdio_function_irq_state(host, &enabled) != 0)
+    {
+      return -EINVAL;
+    }
+  desired = enabled | 1u | (uint8_t)(1u << function);
+  ret = sdhci_sdio_write_byte(host, 0, SDIO_CCCR_IENX, desired, &flags);
+  if (ret < 0 || flags != 0)
+    {
+      return ret < 0 ? ret : -EIO;
+    }
+  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX, &readback, &flags);
+  if (ret < 0 || flags != 0 || readback != desired)
+    {
+      return ret < 0 ? ret : -EIO;
+    }
+
+  signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+  if ((signal & SDHCI_INT_CARD_INT) == 0)
+    {
+      uint32_t status_enable = sdhci_read(host, SDHCI_STATUS_ENABLE);
+
+      sdhci_write(host, SDHCI_STATUS_ENABLE,
+                  status_enable | SDHCI_INT_CARD_INT);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  signal | SDHCI_INT_CARD_INT);
+      if ((sdhci_read(host, SDHCI_STATUS_ENABLE) & SDHCI_INT_CARD_INT) == 0 ||
+          (sdhci_read(host, SDHCI_SIGNAL_ENABLE) & SDHCI_INT_CARD_INT) == 0)
+        {
+          cleanup = sdhci_sdio_write_byte(host, 0, SDIO_CCCR_IENX,
+                                           enabled, &flags);
+          if (cleanup == 0 && flags == 0)
+            {
+              cleanup = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX,
+                                             &readback, &flags);
+            }
+          return cleanup == 0 && flags == 0 && readback == enabled ?
+                 -EIO : -EUCLEAN;
+        }
+    }
+  host->card_irq_signal = SDHCI_INT_CARD_INT;
+  host->function_irq_enabled = true;
+  return 0;
+}
+
+int sdhci_sdio_disable_function_irq(struct sdhci_sdio_host_s *host,
+                                    unsigned int function)
+{
+  uint8_t enabled = 0;
+  uint8_t desired;
+  uint8_t readback = 0;
+  uint8_t flags = 0;
+  uint32_t signal;
+  int ret;
+
+  if (function == 0 || function > 7 ||
+      sdhci_sdio_function_irq_state(host, &enabled) != 0)
+    {
+      return -EINVAL;
+    }
+  desired = enabled & ~(uint8_t)(1u << function);
+  if ((desired & 0xfeu) == 0)
+    {
+      desired = 0;
+    }
+  ret = sdhci_sdio_write_byte(host, 0, SDIO_CCCR_IENX, desired, &flags);
+  if (ret < 0 || flags != 0)
+    {
+      return ret < 0 ? ret : -EIO;
+    }
+  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX, &readback, &flags);
+  if (ret < 0 || flags != 0 || readback != desired)
+    {
+      return ret < 0 ? ret : -EIO;
+    }
+
+  signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+  if ((desired & 0xfeu) == 0)
+    {
+      uint32_t status_enable = sdhci_read(host, SDHCI_STATUS_ENABLE);
+
+      sdhci_write(host, SDHCI_STATUS_ENABLE,
+                  status_enable & ~SDHCI_INT_CARD_INT);
+      signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  signal & ~SDHCI_INT_CARD_INT);
+      if ((sdhci_read(host, SDHCI_STATUS_ENABLE) & SDHCI_INT_CARD_INT) != 0 ||
+          (sdhci_read(host, SDHCI_SIGNAL_ENABLE) & SDHCI_INT_CARD_INT) != 0)
+        {
+          return -EUCLEAN;
+        }
+      host->card_irq_signal = 0;
+      host->function_irq_enabled = false;
+    }
+  else
+    {
+      sdhci_write(host, SDHCI_STATUS_ENABLE,
+                  sdhci_read(host, SDHCI_STATUS_ENABLE) |
+                  SDHCI_INT_CARD_INT);
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE,
+                  signal | SDHCI_INT_CARD_INT);
+      host->card_irq_signal = SDHCI_INT_CARD_INT;
+      host->function_irq_enabled = true;
+    }
+  return 0;
+}
+
+int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *host,
+                                    uint8_t *pending)
+{
+  uint8_t flags = 0;
+  int ret;
+
+  if (host == NULL || pending == NULL || !host->irq_enabled ||
+      host->ops.read == NULL ||
+      host->ops.write == NULL || sdhci_read(host, SDHCI_PRESENT_STATE) &
+      SDHCI_PRESENT_INHIBIT)
+    {
+      return -EINVAL;
+    }
+  ret = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_INTX, pending, &flags);
+  return ret < 0 ? ret : flags != 0 ? -EIO : 0;
+}
+
+int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host)
+{
+  unsigned long flags;
+  uint32_t signal;
+  uint32_t enabled;
+  int ret = 0;
+
+  if (host == NULL || !host->irq_enabled || host->ops.read == NULL ||
+      host->ops.write == NULL || host->card_irq_pending == false)
+    {
+      return -EINVAL;
+    }
+  flags = host->event.lock(host->event.context);
+  signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
+  enabled = sdhci_read(host, SDHCI_STATUS_ENABLE);
+  if ((signal & SDHCI_INT_CARD_INT) != 0 &&
+      (enabled & SDHCI_INT_CARD_INT) != 0)
+    {
+      sdhci_write(host, SDHCI_SIGNAL_ENABLE, signal);
+    }
+  else
+    {
+      ret = -EUCLEAN;
+    }
+  host->card_irq_pending = false;
   host->event.unlock(host->event.context, flags);
   return ret;
 }
@@ -174,7 +414,8 @@ static void sdhci_arm_interrupt(struct sdhci_sdio_host_s *host,
                                 uint32_t wanted)
 {
   uint32_t mask = wanted |
-                  (sdhci_read(host, SDHCI_STATUS_ENABLE) & SDHCI_ERROR_MASK);
+                  (sdhci_read(host, SDHCI_STATUS_ENABLE) & SDHCI_ERROR_MASK) |
+                  host->card_irq_signal;
 
   sdhci_write(host, SDHCI_SIGNAL_ENABLE, mask);
 }
