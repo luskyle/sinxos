@@ -19,6 +19,8 @@ static unsigned int g_closes;
 static unsigned int g_ioctls;
 static int g_ioctl_result;
 static struct i2c_msg_s g_message;
+static struct i2c_msg_s g_messages[2];
+static unsigned int g_message_count;
 static uint8_t g_last_data[32];
 static char g_output[512];
 static size_t g_output_length;
@@ -46,10 +48,25 @@ int file_ioctl(struct file *file, int command, unsigned long argument)
   assert(file != NULL && file->opened && command == I2CIOC_TRANSFER);
   g_ioctls++;
   transfer = (struct i2c_transfer_s *)(uintptr_t)argument;
-  assert(transfer != NULL && transfer->msgc == 1u &&
-         transfer->msgv != NULL);
+  assert(transfer != NULL && transfer->msgc >= 1u &&
+         transfer->msgc <= 2u && transfer->msgv != NULL);
+  g_message_count = transfer->msgc;
+  for (unsigned int i = 0; i < transfer->msgc; i++)
+    {
+      g_messages[i] = transfer->msgv[i];
+    }
   g_message = *transfer->msgv;
-  if (g_message.length > 0)
+  if (transfer->msgc == 2u && (transfer->msgv[1].flags & I2C_M_READ) != 0)
+    {
+      memset(g_last_data, 0, sizeof(g_last_data));
+      for (unsigned int i = 0; i < (size_t)transfer->msgv[1].length; i++)
+        {
+          g_last_data[i] = (uint8_t)(0x80u + i);
+        }
+      memcpy(transfer->msgv[1].buffer, g_last_data,
+             (size_t)transfer->msgv[1].length);
+    }
+  else if (g_message.length > 0)
     {
       memcpy(g_last_data, g_message.buffer, (size_t)g_message.length);
     }
@@ -131,6 +148,19 @@ int main(void)
          g_message.length == 3u && g_last_data[0] == 1u &&
          g_last_data[2] == 3u);
   assert(run("i2c write abc") == -EINVAL && g_ioctls == 2u);
+  assert(run("i2c xfer 0102 2") == 0 && g_ioctls == 3u &&
+         g_message_count == 2u &&
+         (g_messages[0].flags & I2C_M_NOSTOP) != 0u &&
+         g_messages[0].length == 2u &&
+         (g_messages[1].flags & I2C_M_READ) != 0u &&
+         g_messages[1].length == 2u &&
+         g_last_data[0] == 0x80u && g_last_data[1] == 0x81u);
+  assert(run("i2c xfer 01 0") == -EINVAL && g_ioctls == 3u);
+  assert(run("i2c xfer 01 33") == -EINVAL && g_ioctls == 3u);
+  assert(run("i2c xfer 0 1") == -EINVAL && g_ioctls == 3u);
+  g_ioctl_result = -EIO;
+  assert(run("i2c xfer 0102 1") == -EIO && g_ioctls == 4u);
+  g_ioctl_result = 0;
   assert(run("i2c open 3 50 100000") == -EBUSY);
   assert(run("i2c close") == 0 && g_closes == 1u);
   assert(run("i2c close") == -EBUSY);
@@ -141,7 +171,7 @@ int main(void)
 
   g_ioctl_result = -EIO;
   assert(run("i2c open 3 50 100000") == 0);
-  assert(run("i2c read 1") == -EIO && g_ioctls == 3u);
+  assert(run("i2c read 1") == -EIO && g_ioctls == 5u);
   assert(run("i2c status") == 0 &&
          strstr(g_output, "last_error=-5") != NULL);
   assert(run("i2c close") == 0);

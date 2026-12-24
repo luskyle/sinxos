@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <sinxos/sys/types.h>
 #define I2C_M_READ 0x0001
+#define I2C_M_NOSTOP 0x0040
 #define I2CIOC_TRANSFER 0x2101
 struct i2c_msg_s
 {

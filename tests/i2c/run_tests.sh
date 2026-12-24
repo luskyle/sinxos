@@ -112,6 +112,18 @@ mutations = {
         '  ret = file_close(&g_file);',
         '  ret = 0;',
     ),
+    'drop-i2c-combined-read-message': (
+        '  transaction.msgc = 2u;',
+        '  transaction.msgc = 1u;',
+    ),
+    'omit-i2c-combined-nostop': (
+        '  messages[0].flags = I2C_M_NOSTOP;',
+        '  messages[0].flags = 0u;',
+    ),
+    'skip-i2c-xfer-rx-bounds': (
+        '  if (ret < 0 || rx_length == 0u || rx_length > I2C_SHELL_MAX_FRAME)',
+        '  if (ret < 0 || rx_length == 0u)',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) != 1:

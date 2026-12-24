@@ -222,6 +222,75 @@ static int transfer(uint8_t *buffer, size_t length, bool read)
   return ret;
 }
 
+static int xfer_command(const struct sinxos_shell_io_s *io, int argc,
+                        char *argv[])
+{
+  uint8_t tx[I2C_SHELL_MAX_FRAME];
+  uint8_t rx[I2C_SHELL_MAX_FRAME];
+  size_t tx_length;
+  uint32_t rx_length;
+  struct i2c_msg_s messages[2];
+  struct i2c_transfer_s transaction;
+  char text[128];
+  size_t used;
+  int ret;
+
+  if (argc != 4 || !g_open)
+    {
+      return reply(io, "xfer", !g_open ? -EBUSY : -EINVAL);
+    }
+  ret = parse_hex(argv[2], tx, &tx_length);
+  if (ret == 0)
+    {
+      ret = parse_u32(argv[3], &rx_length);
+    }
+  if (ret < 0 || rx_length == 0u || rx_length > I2C_SHELL_MAX_FRAME)
+    {
+      return reply(io, "xfer", ret < 0 ? ret : -EINVAL);
+    }
+  memset(rx, 0, sizeof(rx));
+  memset(messages, 0, sizeof(messages));
+  messages[0].frequency = g_frequency;
+  messages[0].addr = g_address;
+  messages[0].buffer = tx;
+  messages[0].length = (ssize_t)tx_length;
+  messages[0].flags = I2C_M_NOSTOP;
+  messages[1].frequency = g_frequency;
+  messages[1].addr = g_address;
+  messages[1].buffer = rx;
+  messages[1].length = (ssize_t)rx_length;
+  messages[1].flags = I2C_M_READ;
+  transaction.msgv = messages;
+  transaction.msgc = 2u;
+  ret = file_ioctl(&g_file, I2CIOC_TRANSFER,
+                   (unsigned long)(uintptr_t)&transaction);
+  if (ret > 0)
+    {
+      ret = -EIO;
+    }
+  if (ret < 0)
+    {
+      g_last_error = ret;
+      return reply(io, "xfer", ret);
+    }
+  used = (size_t)snprintf(text, sizeof(text), "I2C xfer len=%lu data=",
+                          (unsigned long)rx_length);
+  for (uint32_t i = 0u; i < rx_length && used + 3u < sizeof(text); i++)
+    {
+      used += (size_t)snprintf(text + used, sizeof(text) - used, "%02x",
+                               rx[i]);
+    }
+  g_last_error = 0;
+  if (used < sizeof(text))
+    {
+      text[used++] = '\n';
+      text[used] = '\0';
+      io->write(io->arg, text, used);
+      return 0;
+    }
+  return -EOVERFLOW;
+}
+
 static int read_command(const struct sinxos_shell_io_s *io, int argc,
                         char *argv[])
 {
@@ -335,6 +404,10 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
     {
       return write_command(io, argc, argv);
     }
+  if (strcmp(argv[1], "xfer") == 0)
+    {
+      return xfer_command(io, argc, argv);
+    }
   if (argc == 2 && strcmp(argv[1], "close") == 0)
     {
       return close_command(io);
@@ -346,10 +419,12 @@ const struct sinxos_shell_command_s g_raspi4b_i2c_command =
 {
   "i2c",
   "Control an explicit Raspberry Pi 4B I2C character device",
-  "i2c status|open bus address frequency|read count|write HEX|close",
+  "i2c status|open bus address frequency|read count|write HEX|xfer TXHEX RXCOUNT|close",
   "open selects one already-registered /dev/i2c0..6 node and a 7-bit address "
   "plus 100..400 kHz frequency. read and write each issue one bounded 1..32 "
-  "byte I2CIOC_TRANSFER after final argument validation; no scan, reset, "
+  "byte I2CIOC_TRANSFER; xfer issues one 2-message write/repeated-start/read "
+  "transaction. Every command validates all arguments before ioctl; no scan, "
+  "reset, "
   "retry or boot access is performed.",
   command
 };
