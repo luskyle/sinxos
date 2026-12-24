@@ -159,24 +159,24 @@ static int rpivid_decode_verify_black(const struct bcm2711_rpivid_buffers_s *ws,
 int raspi4b_rpivid_decode_selftest(
   struct raspi4b_rpivid_decode_test_result_s *result)
 {
-  struct raspi4b_rpivid_decode_test_result_s local;
-  struct raspi4b_rpivid_device_s device;
-  struct raspi4b_rpivid_irq_s irq;
-  struct raspi4b_rpivid_buffers_s buffers;
+  static struct raspi4b_rpivid_decode_test_result_s local;
+  static struct raspi4b_rpivid_device_s device;
+  static struct raspi4b_rpivid_irq_s irq;
+  static struct raspi4b_rpivid_buffers_s buffers;
   struct bcm2711_rpivid_buffers_config_s buffer_config =
   {
     512, 4096, 4096, 4096, 12288, 256, 1
   };
-  struct raspi4b_rpivid_phase1_s phase1;
-  struct raspi4b_rpivid_phase2_s phase2;
-  struct bcm2711_rpivid_hevc_job_runner_s runner;
-  struct bcm2711_rpivid_hevc_sps_s sps;
-  struct bcm2711_rpivid_hevc_pps_s pps;
-  struct bcm2711_rpivid_hevc_slice_s slice;
+  static struct raspi4b_rpivid_phase1_s phase1;
+  static struct raspi4b_rpivid_phase2_s phase2;
+  static struct bcm2711_rpivid_hevc_job_runner_s runner;
+  static struct bcm2711_rpivid_hevc_sps_s sps;
+  static struct bcm2711_rpivid_hevc_pps_s pps;
+  static struct bcm2711_rpivid_hevc_slice_s slice;
   struct decode_nal_s sps_nal = { 0 };
   struct decode_nal_s pps_nal = { 0 };
   struct decode_nal_s idr_nal = { 0 };
-  struct bcm2835_pm_wdt_s wdt;
+  static struct bcm2835_pm_wdt_s wdt;
   bool unsafe = false;
   int cleanup = 0;
   int ret;
