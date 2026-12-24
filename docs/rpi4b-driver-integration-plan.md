@@ -4140,3 +4140,5 @@ SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B执行只�
 GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B验证引脚17输入`gpio read`与输出`gpio write 0/1`回读，pinctrl租约保存/恢复与关闭后原状态恢复生效，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-hw-20261224-arm64`。GIC145/146边沿中断、任务信号、电气测量与并发仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 可恢复BRK异常真机验收（2026-12-24）：`--exception-test`在Pi 4B通过`BRKTEST PASS error=0`，临时调试钩子捕获两次`brk #0x5a5a`并恢复执行，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-exception-hw-20261224-arm64`。其他异常类、嵌套异常与EL2/EL3交互仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDREADTEST PASS stage=ready sectors=62333952 first=2d26bb8d second=b2aa7578 last=b2aa7578 error=0`，覆盖只读几何、扇区读取与越界拒绝（末扇区与扇区1同为全零，经U-Boot独立核对），原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-read-hw-20261224-arm64`。写路径、介质错误、热插拔与长期恢复仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

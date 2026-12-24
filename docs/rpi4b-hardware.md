@@ -11700,3 +11700,13 @@ V3D节点准入门禁真机核对（2026-12-24）：`--v3d-test`在Pi 4B原厂DT
 证据：真实V3D hub/core识别需显式overlay或DTB修改及恢复方案，仍未验收；
 reset/MMU/IRQ/队列/作业执行与渲染同样未验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B输出
+`SDREADTEST PASS stage=ready sectors=62333952 first=2d26bb8d second=b2aa7578
+last=b2aa7578 error=0`：验证只读打开（写打开返回`-EACCES`）、512字节几何、
+扇区0/1/末扇区读取、扇区0重复读一致以及越界请求拒绝；扇区0与U-Boot MBR CRC
+一致，末扇区与扇区1同为全零（CRC32 `b2aa7578`，用U-Boot独立核对）。原SD
+恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-read-hw-20261224-arm64`。
+仅只读PIO路径；写路径、介质错误、热插拔、其他卡与长期恢复仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -967,3 +967,5 @@ SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B通过`open
 GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B通过引脚17的`open float→read→close`与`open output-high→write 0/1→read→close`，GPIOC读写与pinctrl恢复生效，原SD/CRC恢复；边沿中断/任务信号、电气负载与并发仍未验收，`hardware_verified=false`。
 
 可恢复BRK异常真机验收（2026-12-24）：`--exception-test`在Pi 4B输出`BRKTEST PASS error=0`（两次brk #0x5a5a精确ELR/ESR匹配并恢复），原SD/CRC恢复；其他异常类、嵌套与异常风暴仍未验收，`hardware_verified=false`。
+
+SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDREADTEST PASS`（只读几何/扇区0/1/末扇区/越界拒绝，扇区0 CRC与U-Boot MBR一致），原SD/CRC恢复；写路径、介质错误与热插拔仍未验收，`hardware_verified=false`。
