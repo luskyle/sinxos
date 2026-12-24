@@ -267,3 +267,20 @@ IRQ，读回 WL_ON 电源状态。诊断拒绝原先运行中的核心，不写 
 原 SD 启动恢复且 MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`。
 首轮 RAM 字节模式和冷切换 WL_ON 的失败记录见硬件指南；
 当前不声称 WL_ON 输出、RAM 字节尾段或无线固件已经通过真机验收。
+
+## Function 2 中断真机验收（2026-12-24）
+
+BCM43455 把主机中断经 SDIO Function 1 上报（Linux v6.12 brcmfmac 同时
+claim Function 1 真实 ISR 与 Function 2 空 handler）；中断层现同时启用
+Function 1 和 Function 2 并接受任一 CCCR.INTx pending 位。`sdhci_sdio_enable_function_irq`
+在 host 事件锁内完成 SIGNAL_ENABLE 写入与读回校验，避免设备已有挂起中断
+时 ISR 立即屏蔽 CARD_INT 导致误判回滚（此前真机 `start_error=-5`）。
+
+真机 `--wifi-control-irq-test` 输出 `WIFICTRLTEST PASS error=0`、
+`WIFICTRLTEST CDC stage=4 tx=2 rx=3 ver=1 mac=1 addr=dc:a6:32:e2:a4:96`、
+`WIFICTRLIRQTEST stage=4 start_error=0 card_irq=5 polls=2 pending=2 acks=2
+reads=2 clears=2 cccr=02 status=00000040 mask=200000f0 stopped=1 detached=1`；
+两次 CDC 查询的 GIC 158 CARD_INT 均投递、轮询、ACK 并恢复原 SD/CRC。
+证据位于 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-function2-irq-pass-20261224-arm64`。
+该诊断仍不覆盖 worker 驱动 RX、netdev 吞吐、长期并发或生产无线联网，
+`hardware_verified=false`。

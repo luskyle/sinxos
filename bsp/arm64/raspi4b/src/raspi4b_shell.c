@@ -1626,8 +1626,9 @@ int sinxos_shell_main(int argc, char *argv[])
 
 #ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
     length = snprintf(result, sizeof(result),
-                      "WIFICTRLIRQTEST stage=%u card_irq=%u polls=%u pending=%u acks=%u reads=%u clears=%u cccr=%02x status=%08x mask=%08x stopped=%u detached=%u\n",
+                      "WIFICTRLIRQTEST stage=%u start_error=%d card_irq=%u polls=%u pending=%u acks=%u reads=%u clears=%u cccr=%02x status=%08x mask=%08x stopped=%u detached=%u\n",
                       info.wifi_control_irq_stage,
+                      info.wifi_control_irq_start_error,
                       info.wifi_control_card_irq,
                       info.wifi_control_irq_polls,
                       info.wifi_control_irq_pending,

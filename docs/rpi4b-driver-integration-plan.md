@@ -4112,3 +4112,5 @@ AUX mini UART中断接收核心阶段（2026-12-24）：`drivers/serial/bcm2835_
 Pi 4B AUX IRQ分发器阶段（2026-12-24）：新增默认关闭的`RASPI4B_AUX_IRQ`，独占GIC 125并分发AUX顶层UART/SPI1/SPI2源，支持pending/handle/quiesce、未归属源报错屏蔽、失败FAULT和恢复关闭；模型、蓝牙回归、配置隔离与903步`--bt-cli` ARM64构建通过，尚无板级槽位装配或真机中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 共享DMA IRQ真机验收（2026-12-24）：`--dma-shared-irq-test`在Pi 4B通过，GIC IRQ119上双通道各一次完成中断（`irq_count=2 irq_waits=1`），`DMA_ENABLE`保存恢复、IRQ解绑并恢复原SD；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-shared-irq-20261224-arm64`。分散聚集、持续调度、外设请求IRQ和在途停机仍未验收，全部20类硬件保持`hardware_verified=false`。
+
+Wi-Fi Function 2中断真机验收（2026-12-24）：修复BCM43455经Function 1上报中断及SDHCI使能CARD_INT与已挂起ISR的竞态后，`--wifi-control-irq-test`在Pi 4B通过：两次CDC查询的GIC 158 CARD_INT均投递、轮询、ACK并恢复原SD/CRC（`WIFICTRLTEST PASS error=0`、`WIFICTRLIRQTEST stage=4 start_error=0 card_irq=5 polls=2 pending=2 acks=2 reads=2 clears=2 stopped=1 detached=1`）。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-function2-irq-pass-20261224-arm64`。worker驱动RX、netdev吞吐、长期并发与真实无线联网仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

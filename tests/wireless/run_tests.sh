@@ -27,19 +27,26 @@ root = pathlib.Path(sys.argv[1])
 source = (root / 'drivers/wireless/bcmf_sdio_interrupt.c').read_text()
 mutations = {
     'sdio-interrupt-ignores-function-pending': (
-        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n',
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 &&\n'
+        '      (status & mask) != 0)\n',
         '  if ((status & mask) != 0)\n',
     ),
     'sdio-interrupt-ignores-device-status': (
-        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n',
-        '  if ((pending & (1u << 2)) != 0)\n',
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 &&\n'
+        '      (status & mask) != 0)\n',
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0)\n',
     ),
     'sdio-interrupt-ack-clears-all': (
         '                          interrupt->pending);\n',
         '                          0xffffffffu);\n',
     ),
     'sdio-interrupt-latches-unqualified-status': (
-        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n'
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 &&\n'
+        '      (status & mask) != 0)\n'
         '    {\n'
         '      interrupt->pending = status & mask;\n'
         '      *function_pending = true;\n'
@@ -49,7 +56,8 @@ mutations = {
         '  *function_pending = false;\n'
         '  return 0;\n',
         '  interrupt->pending = status;\n'
-        '  *function_pending = (pending & (1u << 2)) != 0 &&\n'
+        '  *function_pending = (pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                      (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 &&\n'
         '                      (status & mask) != 0;\n'
         '  return *function_pending ? 1 : 0;\n',
     ),
@@ -64,10 +72,13 @@ mutations = {
         '                          interrupt->pending);\n',
     ),
     'sdio-interrupt-ignores-host-mask': (
-        '  if ((pending & (1u << 2)) != 0 && (status & mask) != 0)\n'
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 &&\n'
+        '      (status & mask) != 0)\n'
         '    {\n'
         '      interrupt->pending = status & mask;\n',
-        '  if ((pending & (1u << 2)) != 0 && status != 0)\n'
+        '  if ((pending & ((1u << BCMF_SDIO_IRQ_FUNC1) |\n'
+        '                  (1u << BCMF_SDIO_IRQ_FUNC2))) != 0 && status != 0)\n'
         '    {\n'
         '      interrupt->pending = status;\n',
     ),
@@ -78,7 +89,13 @@ mutations = {
     'sdio-stop-disables-cccr-without-armed-state': (
         '  if (interrupt->armed)\n'
         '    {\n'
-        '      ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);\n'
+        '      ret = sdhci_sdio_disable_function_irq(interrupt->bus->host,\n'
+        '                                            BCMF_SDIO_IRQ_FUNC2);\n'
+        '      if (ret == 0)\n'
+        '        {\n'
+        '          ret = sdhci_sdio_disable_function_irq(interrupt->bus->host,\n'
+        '                                                BCMF_SDIO_IRQ_FUNC1);\n'
+        '        }\n'
         '    }\n',
         '  ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);\n',
     ),

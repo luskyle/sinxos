@@ -35,7 +35,7 @@ static unsigned int rearm_calls;
 int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *h,
                                    unsigned int function)
 {
-  assert(h == &host && function == 2u);
+  assert(h == &host && (function == 1u || function == 2u));
   enable_calls++;
   return enable_error;
 }
@@ -43,7 +43,7 @@ int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *h,
 int sdhci_sdio_disable_function_irq(struct sdhci_sdio_host_s *h,
                                     unsigned int function)
 {
-  assert(h == &host && function == 2u);
+  assert(h == &host && (function == 1u || function == 2u));
   disable_calls++;
   return disable_error;
 }
@@ -185,14 +185,20 @@ int main(void)
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
 
   setup(&interrupt);
+  /* A pending SDIO bit without a matching HOSTINTMASK-qualified device
+   * event is not a source. */
   pending = 1u << 2;
   status = BCMF_SDIO_I_RI;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
          !function_pending && interrupt.pending == 0 && rearm_calls == 0);
+  /* The BCM43455 reports its interrupt through function 1; function 2 is
+   * also accepted for parity with Linux brcmfmac. */
   pending = 1u << 1;
   status = 1u << 6;
-  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending && interrupt.pending == 0 && rearm_calls == 0);
+  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 1 &&
+         function_pending && interrupt.pending == (1u << 6));
+  assert(bcmf_sdio_interrupt_ack(&interrupt) == 0 &&
+         interrupt.pending == 0 && status == 0);
   pending = 0;
   status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
@@ -236,11 +242,11 @@ int main(void)
                                         BCMF_SDIO_INTSTATUS) == 0);
   assert(bcmf_sdio_interrupt_start(&interrupt,
                                    BCMF_SDIO_I_HMB_SW_MASK) == 0 &&
-         interrupt.armed && interrupt.enabled && enable_calls == 1);
+         interrupt.armed && interrupt.enabled && enable_calls == 2);
   assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 &&
-         !interrupt.armed && !interrupt.enabled && disable_calls == 1 &&
+         !interrupt.armed && !interrupt.enabled && disable_calls == 2 &&
          mask == 0);
-  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 && disable_calls == 1);
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 && disable_calls == 2);
 
   reset();
   assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,

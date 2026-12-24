@@ -345,6 +345,7 @@ int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *host,
   uint8_t readback = 0;
   uint8_t flags = 0;
   uint32_t signal;
+  unsigned long irq_flags;
   int ret;
   int cleanup;
 
@@ -365,6 +366,12 @@ int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *host,
       return ret < 0 ? ret : -EIO;
     }
 
+  /* A pending card interrupt can fire as soon as CARD_INT is written to
+   * SIGNAL_ENABLE. The handler masks CARD_INT and records card_irq_pending,
+   * so the read-back check below must run with the host event lock held;
+   * otherwise a valid enable races the handler and looks like a failure.
+   */
+  irq_flags = host->event.lock(host->event.context);
   signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
   if ((signal & SDHCI_INT_CARD_INT) == 0)
     {
@@ -384,12 +391,14 @@ int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *host,
               cleanup = sdhci_sdio_read_byte(host, 0, SDIO_CCCR_IENX,
                                              &readback, &flags);
             }
+          host->event.unlock(host->event.context, irq_flags);
           return cleanup == 0 && flags == 0 && readback == enabled ?
                  -EIO : -EUCLEAN;
         }
     }
   host->card_irq_signal = SDHCI_INT_CARD_INT;
   host->function_irq_enabled = true;
+  host->event.unlock(host->event.context, irq_flags);
   return 0;
 }
 

@@ -857,6 +857,14 @@ static int sdio_wifi_control_irq_wait(struct sdhci_sdio_host_s *host,
   ret = sdhci_sdio_wait_function_irq(host, 1000000u);
   if (ret < 0)
     {
+      /* Capture device-side state on a missed CARD_INT to separate a
+       * device that never raised Function 2 from a host mask/gate fault.
+       */
+      (void)bcmf_sdio_interrupt_poll(interrupt, &pending);
+      result->wifi_control_cccr_pending =
+        (uint8_t)interrupt->last_pending;
+      result->wifi_control_status_bits = interrupt->last_status;
+      result->wifi_control_mask_bits = interrupt->last_mask;
       return ret;
     }
 
@@ -1200,6 +1208,7 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
           ret = bcmf_sdio_interrupt_start(&interrupt,
                                           BCMF_SDIO_DEFAULT_HOSTINTMASK);
         }
+      result->wifi_control_irq_start_error = ret;
       card_irq_before = host->card_irq_count;
 #endif
       if (ret == 0)

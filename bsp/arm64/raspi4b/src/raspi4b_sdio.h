@@ -115,6 +115,7 @@ struct raspi4b_sdio_test_result_s
   uint8_t wifi_control_cccr_pending;
   uint32_t wifi_control_status_bits;
   uint32_t wifi_control_mask_bits;
+  int wifi_control_irq_start_error;
   bool wifi_control_irq_stopped;
   bool wifi_control_irq_detached;
   unsigned int wifi_mac_reply_length;

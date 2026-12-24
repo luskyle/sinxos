@@ -11564,3 +11564,15 @@ CDC查询阶段失败（`WIFICTRLTEST FAIL error=-117 stage=8`、
 原SD启动。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-control-irq-20261224-arm64/hardware`。
 `hardware_verified=false`。
+
+Wi-Fi Function 2中断真机验收（2026-12-24）：修正两处后`--wifi-control-irq-test`
+在Pi 4B通过：`WIFICTRLTEST PASS error=0`、`WIFICTRLIRQTEST stage=4 start_error=0
+card_irq=5 polls=2 pending=2 acks=2 reads=2 clears=2 cccr=02 status=00000040
+mask=200000f0 stopped=1 detached=1`。根因是BCM43455经SDIO Function 1上报中断
+（Linux同时claim Function 1真实ISR与Function 2空handler），以及设备已有挂起
+中断时SIGNAL_ENABLE写后ISR立即屏蔽CARD_INT造成读回误判（`start_error=-5`）；
+现同时启用两个function并在host事件锁内完成使能读回。两次CDC查询的GIC 158
+CARD_INT均投递、轮询、ACK，原SD/CRC恢复。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-function2-irq-pass-20261224-arm64`。
+仍未覆盖worker驱动RX、netdev吞吐、长期并发和真实无线联网，`hardware_verified=false`，
+全部20类硬件目标仍未完成。
