@@ -11668,3 +11668,10 @@ CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-hw-20261224-arm64`。
 写模式、介质错误、热插拔、FAT写边界与长期恢复仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+只读thermal状态CLI真机验收（2026-12-24）：新增`--thermal-cli`镜像开关（编译
+guard但不启动，避免自动采样），在Pi 4B执行`thermal status`两次均输出
+`THERMAL mode=direct guard=0 temp_mC=55017 raw=0x000106d9 error=0`，读数处于
+合理范围；原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。guard启动后的快照模式、
+告警传输、CPU降频/冷却执行器与长期温升仍未验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

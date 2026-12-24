@@ -248,6 +248,7 @@ CAMERA_CLI=0
 I2S_TONE=0
 RNG_BOOT=0
 THERMAL_BOOT=0
+THERMAL_CLI=0
 UART_MANAGER_BOOT=0
 UART_CLI=0
 PWM_CLI=0
@@ -321,6 +322,7 @@ while [[ $# -gt 0 ]]; do
     --i2s-tone) I2S_TONE=1; shift ;;
     --rng-boot) RNG_BOOT=1; shift ;;
     --thermal-boot) THERMAL_BOOT=1; shift ;;
+    --thermal-cli) THERMAL_CLI=1; shift ;;
     --uart-manager-boot) UART_MANAGER_BOOT=1; shift ;;
     --uart-cli) UART_MANAGER_BOOT=1; UART_CLI=1; shift ;;
     --pwm-cli) PWM_CLI=1; shift ;;
@@ -1714,6 +1716,16 @@ if [[ "${RNG_BOOT}" -eq 1 ]]; then
   if [[ "${RNG_CLI}" -eq 1 ]]; then
     CONFIG_LINES+=("CONFIG_RASPI4B_RNG200_CLI=y")
   fi
+fi
+if [[ "${THERMAL_CLI}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-thermal-cli"
+  CONFIG_LINES+=("CONFIG_BCM2711_THERMAL=y"
+                 "CONFIG_BCM2711_THERMAL_MONITOR=y"
+                 "CONFIG_RASPI4B_THERMAL=y"
+                 "CONFIG_RASPI4B_THERMAL_WORKER=y"
+                 "CONFIG_RASPI4B_THERMAL_GUARD=y"
+                 "CONFIG_RASPI4B_THERMAL_CLI=y"
+                 "CONFIG_SCHED_WORKQUEUE=y")
 fi
 if [[ "${THERMAL_BOOT}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-thermal-boot"
