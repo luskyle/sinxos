@@ -1179,10 +1179,10 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
   if (ret == 0)
     {
       static struct bcmf_sdpcm_s session;
-      struct bcmf_sdio_interrupt_s interrupt = { 0 };
       uint8_t mac_reply[32] = { 0 };
       size_t length = 0;
 #ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      struct bcmf_sdio_interrupt_s interrupt = { 0 };
       bool control_irq_touched = false;
       unsigned int card_irq_before;
 #endif
@@ -1200,8 +1200,8 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
           ret = bcmf_sdio_interrupt_start(&interrupt,
                                           BCMF_SDIO_DEFAULT_HOSTINTMASK);
         }
-#endif
       card_irq_before = host->card_irq_count;
+#endif
       if (ret == 0)
         {
           ret = bcmf_cdc_getvar(&session, "ver", result->wifi_version,
@@ -1234,7 +1234,9 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
            * space needed for its name. Decode the six-byte MAC field from
            * a bounded reply buffer large enough to hold the request name.
            */
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
           card_irq_before = host->card_irq_count;
+#endif
           ret = bcmf_cdc_getvar(&session, "cur_etheraddr", mac_reply,
                                 sizeof(mac_reply), &length);
         }

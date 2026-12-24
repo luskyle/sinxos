@@ -11550,3 +11550,17 @@ INTSTATUS/HOSTINTMASK寄存器值或ACK验收；12-18的CDC通过日志需要与
 对照。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-control-irq-20261224-arm64/hardware`。
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Wi-Fi Function 2对照实验与构建隔离修复（2026-12-24）：`raspi4b_sdio.c`的
+`struct bcmf_sdio_interrupt_s interrupt`与`card_irq_before`原先在未启用
+`CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST`时仍被声明/引用，导致
+`--wifi-control-test`无法编译；现按该选项隔离。用同一份固件资源重建两个
+镜像（配置仅差该选项）：不带中断的`--wifi-control-test`真机通过
+`WIFICTRLTEST PASS ... ver=1 mac=1 addr=dc:a6:32:e2:a4:96 len=32`，
+`WIFIBUSTEST DETAIL error=0`；带中断的`--wifi-control-irq-test`仍在
+CDC查询阶段失败（`WIFICTRLTEST FAIL error=-117 stage=8`、
+`reply raw=00000100 payload=256`）且`WIFICTRLIRQTEST stage=1 card_irq=0`。
+结论收敛到“查询前武装Function 2中断”路径，寄存器级原因待查；两次均恢复
+原SD启动。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-control-irq-20261224-arm64/hardware`。
+`hardware_verified=false`。
