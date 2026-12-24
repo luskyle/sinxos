@@ -913,3 +913,5 @@ PCI INTx命令状态阶段（2026-12-24）：能力枚举保存command快照，�
 SDIO中断恢复关闭阶段（2026-12-24）：新增`sdhci_sdio_recover_close`，要求CCCR.IENx和CARD_INT主机mask均读回清除才释放IRQ会话，失败保留回调上下文供显式重试；覆盖CCCR写失败、主机mask残留和幂等关闭。尚无真实SDIO功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO板级中断路由关闭阶段（2026-12-24）：新增`sdhci_sdio_irq_close`按可验证host关闭→板级路由注销顺序组合，关闭失败不解绑、路由失败不重放硬件关闭；Pi 4B SDIO释放路径和自检清理统一使用该入口，共享MMC IRQ的板级标记只在控制器关闭事实成立后清除。尚无真实GIC/共享IRQ清理或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ERRORS`和可选`rx_errors`桥接，板级到字符设备只读返回FE/PE/BE/OE待消费分类；`uart errors`只在已打开会话上经真实`/dev/ttyS*`查询，不消费错误或改变termios。尚无输入行策略、硬件ECR清除或真实误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

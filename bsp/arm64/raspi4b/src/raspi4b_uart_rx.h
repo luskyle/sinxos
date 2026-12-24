@@ -112,6 +112,10 @@ int raspi4b_uart_rx_modem_disarm(struct raspi4b_uart_rx_s *rx);
 int raspi4b_uart_rx_counters(struct raspi4b_uart_rx_s *rx,
                              struct raspi4b_uart_rx_counters_s *counters);
 
+/* Read the pending PL011 line-error classification without consuming it or
+ * changing the software receive ring. */
+int raspi4b_uart_rx_errors(struct raspi4b_uart_rx_s *rx, uint32_t *mask);
+
 /* Healthy close requires no started receiver. */
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx);
 

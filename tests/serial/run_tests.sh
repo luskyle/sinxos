@@ -290,6 +290,11 @@ mutations = {
         '                   (unsigned long)(uintptr_t)&counters);',
         '  ret = 0;',
     ),
+    'skip-uart-errors-ioctl': (
+        '  ret = file_ioctl(&g_file, PL011_UARTIOC_RX_ERRORS,\n'
+        '                   (unsigned long)(uintptr_t)&mask);',
+        '  ret = 0;',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) != 1:

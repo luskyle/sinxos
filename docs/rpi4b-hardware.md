@@ -11457,3 +11457,5 @@ PCI INTx命令状态后续：能力枚举保留command快照，INTx状态机只�
 SDIO中断恢复关闭后续：新增有错误返回的IRQ恢复关闭，只有CCCR功能中断和CARD_INT主机mask都读回关闭才释放会话；失败保留回调上下文供显式重试。尚无真实SDIO功能设备中断、板级IRQ清理或无线验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO板级中断路由关闭后续：新增host关闭与共享路由注销的有序组合；只有CCCR与CARD_INT mask确认关闭才解绑SDIO回调，关闭失败保留路由，注销失败不重放硬件关闭。Pi 4B释放和自检清理已统一使用，尚无真实共享GIC路径或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011接收错误上层查询后续：新增只读`PL011_UARTIOC_RX_ERRORS`桥接和`uart errors`命令，返回FE/PE/BE/OE待消费分类；查询不消费数据、不改termios。尚无行策略、硬件ECR清除或真机误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

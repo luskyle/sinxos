@@ -1255,3 +1255,5 @@ PCI INTx命令状态阶段（2026-12-24）：新增command快照绑定、INTx Di
 SDIO中断恢复关闭阶段（2026-12-24）：新增CCCR与主机mask双重读回关闭、失败保留重试和已关闭幂等测试，3份反向控制验证提前释放、跳过CCCR读回和跳过mask检查均被拒绝；尚无真实功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO板级中断路由关闭阶段（2026-12-24）：新增host关闭→共享路由注销组合测试，覆盖关闭失败不解绑、注销失败不重放硬件关闭、Pi 4B释放与自检清理路径及2份反向控制；尚无真实共享IRQ或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ERRORS`字符设备、板级/管理器桥接、重复只读查询、错误锁存、`uart errors` shell输出和跳过ioctl反向控制；尚无termios行策略、硬件ECR清除或真实误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

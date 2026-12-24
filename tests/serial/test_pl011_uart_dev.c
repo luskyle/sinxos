@@ -151,6 +151,9 @@ struct model_s
   int modem_cancel_error;
   int modem_counters_error;
   struct pl011_uart_dev_counters_s modem_counts;
+  uint32_t rx_error_mask;
+  int rx_errors_error;
+  unsigned int rx_errors_calls;
   unsigned int modem_wait_calls;
   unsigned int modem_cancel_calls;
   unsigned int modem_counters_calls;
@@ -501,6 +504,20 @@ static int model_modem_counters(
   return 0;
 }
 
+static int model_rx_errors(void *context, uint32_t *mask)
+{
+  assert(context == &g_model && g_model.configured && mask != NULL);
+  g_model.rx_errors_calls++;
+  if (g_model.rx_errors_error != 0)
+    {
+      int ret = g_model.rx_errors_error;
+      g_model.rx_errors_error = 0;
+      return ret;
+    }
+  *mask = g_model.rx_error_mask;
+  return 0;
+}
+
 static int model_discard(void *context)
 {
   assert(context == &g_model && g_model.configured);
@@ -567,7 +584,8 @@ static const struct pl011_uart_dev_ops_s g_ops =
   model_write_byte, model_write_wait, model_write_cancel, model_read,
   model_flush, model_set_break, model_modem_status, model_set_rts,
   model_modem_wait, model_modem_cancel, model_modem_counters,
-  model_discard, model_restore, model_recover, model_ready, &g_model
+  model_rx_errors, model_discard, model_restore, model_recover,
+  model_ready, &g_model
 };
 
 static void reset(void)
@@ -687,6 +705,28 @@ static void test_modem_wait(void)
            (unsigned long)&counts) == -EIO && dev.fault);
   assert(g_registered_ops->ioctl(&file, TIOCGICOUNT,
            (unsigned long)&counts) == -EUCLEAN);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
+         g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+
+  uint32_t rx_errors = 0;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS, 0) ==
+         -EINVAL);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS,
+           (unsigned long)&dev) == -EINVAL);
+  g_model.rx_error_mask = PL011_RX_ERROR_FRAME | PL011_RX_ERROR_BREAK;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS,
+           (unsigned long)&rx_errors) == 0 &&
+         rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_BREAK));
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS,
+           (unsigned long)&rx_errors) == 0 &&
+         rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_BREAK));
+  g_model.rx_errors_error = -EBUSY;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS,
+           (unsigned long)&rx_errors) == -EBUSY && !dev.fault);
+  g_model.rx_errors_error = -EIO;
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RX_ERRORS,
+           (unsigned long)&rx_errors) == -EIO && dev.fault);
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0 &&
          g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
            (unsigned long)&cfg) == 0);

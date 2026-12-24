@@ -825,6 +825,37 @@ static int interface_ioctl(struct file *file, int command,
           }
         break;
 
+      case PL011_UARTIOC_RX_ERRORS:
+        {
+          uint32_t *mask = (uint32_t *)(uintptr_t)argument;
+          if (mask == NULL || wraps(mask, sizeof(*mask)) ||
+              overlaps(mask, sizeof(*mask), dev, sizeof(*dev)))
+            {
+              ret = -EINVAL;
+            }
+          else if (dev->fault)
+            {
+              ret = -EUCLEAN;
+            }
+          else if (!dev->configured)
+            {
+              ret = -EAGAIN;
+            }
+          else if (dev->ops.rx_errors == NULL)
+            {
+              ret = -ENOTSUP;
+            }
+          else
+            {
+              ret = dev->ops.rx_errors(dev->ops.context, mask);
+              if (ret < 0 && ret != -ENOTSUP && ret != -EBUSY)
+                {
+                  fail_device(dev);
+                }
+            }
+        }
+        break;
+
       case TCGETS:
         if (argument == 0 ||
             wraps((void *)(uintptr_t)argument, sizeof(dev->termios)) ||

@@ -9,6 +9,11 @@
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 
+#define PL011_RX_ERROR_FRAME   (1u << 0)
+#define PL011_RX_ERROR_PARITY  (1u << 1)
+#define PL011_RX_ERROR_BREAK   (1u << 2)
+#define PL011_RX_ERROR_OVERRUN (1u << 3)
+
 struct pl011_uart_ops_s
 {
   int (*read)(void *context, unsigned int offset, uint32_t *value);

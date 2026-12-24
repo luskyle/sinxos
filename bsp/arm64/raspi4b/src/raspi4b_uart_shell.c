@@ -498,6 +498,41 @@ static int counters_command(const struct sinxos_shell_io_s *io)
   return -EOVERFLOW;
 }
 
+static int errors_command(const struct sinxos_shell_io_s *io)
+{
+  uint32_t mask = 0;
+  char text[128];
+  int ret;
+  int length;
+
+  if (!g_opened)
+    {
+      return reply(io, "errors", -EBUSY);
+    }
+  ret = file_ioctl(&g_file, PL011_UARTIOC_RX_ERRORS,
+                   (unsigned long)(uintptr_t)&mask);
+  if (ret < 0)
+    {
+      g_last_error = ret;
+      return reply(io, "errors", ret);
+    }
+  length = snprintf(text, sizeof(text),
+                    "UART errors frame=%u parity=%u break=%u overrun=%u "
+                    "mask=0x%x error=0\n",
+                    (mask & PL011_RX_ERROR_FRAME) != 0u ? 1u : 0u,
+                    (mask & PL011_RX_ERROR_PARITY) != 0u ? 1u : 0u,
+                    (mask & PL011_RX_ERROR_BREAK) != 0u ? 1u : 0u,
+                    (mask & PL011_RX_ERROR_OVERRUN) != 0u ? 1u : 0u,
+                    (unsigned int)mask);
+  if (length > 0 && (size_t)length < sizeof(text))
+    {
+      io->write(io->arg, text, (size_t)length);
+      g_last_error = 0;
+      return 0;
+    }
+  return -EOVERFLOW;
+}
+
 static int close_session(void)
 {
   int first = 0;
@@ -598,6 +633,10 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
   if (argc == 2 && strcmp(argv[1], "counters") == 0)
     {
       return counters_command(io);
+    }
+  if (argc == 2 && strcmp(argv[1], "errors") == 0)
+    {
+      return errors_command(io);
     }
   if (argc == 2 && strcmp(argv[1], "close") == 0)
     {

@@ -26,6 +26,7 @@ struct pollfd;
 #define PL011_UARTIOC_RESTORE    0x1442
 #define PL011_UARTIOC_STATUS     0x1443
 #define PL011_UARTIOC_FLUSH      0x1444
+#define PL011_UARTIOC_RX_ERRORS  0x1445
 
 struct pl011_uart_dev_config_s
 {
@@ -99,6 +100,7 @@ struct pl011_uart_dev_ops_s
   int (*modem_cancel)(void *context);
   int (*modem_counters)(void *context,
                         struct pl011_uart_dev_counters_s *counters);
+  int (*rx_errors)(void *context, uint32_t *mask);
   int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);

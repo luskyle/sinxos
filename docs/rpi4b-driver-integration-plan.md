@@ -4062,3 +4062,5 @@ PCI INTx命令状态后续：能力枚举快照command，新增只管理COMMAND.
 SDIO中断恢复关闭后续：`sdhci_sdio_recover_close`在CCCR.IENx和CARD_INT主机mask均读回关闭后才释放事件会话；失败保留回调上下文供重试，尚待真实功能设备中断和板级清理验收。
 
 SDIO板级中断路由关闭后续：`sdhci_sdio_irq_close`把host关闭与共享路由注销组合，关闭失败不解绑、注销失败不重放寄存器；Pi 4B释放与自检清理共用该入口，仍需真实SDIO功能中断与GIC共享IRQ验收。
+
+PL011接收错误上层查询后续：`PL011_UARTIOC_RX_ERRORS`经板级/管理器/字符设备返回待消费错误分类，`uart errors`提供显式只读命令；不实现termios行策略、硬件ECR分类清除或真机误码注入。

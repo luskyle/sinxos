@@ -114,6 +114,14 @@ int file_ioctl(struct file *file, int command, ...)
       counters->buf_overrun = 10;
       return g_ioctl_error;
     }
+  if (command == PL011_UARTIOC_RX_ERRORS)
+    {
+      *(uint32_t *)argument = PL011_RX_ERROR_FRAME |
+                              PL011_RX_ERROR_PARITY |
+                              PL011_RX_ERROR_BREAK |
+                              PL011_RX_ERROR_OVERRUN;
+      return g_ioctl_error;
+    }
   return 0;
 }
 
@@ -213,6 +221,9 @@ int main(void)
   assert(run("uart counters") == 0 &&
          strstr(g_output, "cts=3 rx=4 tx=5") != NULL &&
          strstr(g_output, "buf_overrun=10") != NULL);
+  assert(run("uart errors") == 0 &&
+         strstr(g_output, "frame=1 parity=1 break=1 overrun=1") != NULL &&
+         strstr(g_output, "mask=0xf") != NULL);
   g_ioctl_error = -EIO;
   assert(run("uart wait cts") == -EIO);
   g_ioctl_error = 0;
@@ -222,6 +233,7 @@ int main(void)
   assert(run("uart open 5") == 0 && strcmp(g_path, "/dev/ttyS5") == 0);
   g_ioctl_error = -EIO;
   assert(run("uart counters") == -EIO);
+  assert(run("uart errors") == -EIO);
   g_ioctl_error = 0;
   assert(run("uart config 0 8 0 1 0 1000") == -EINVAL);
   assert(run("uart config 115200 9 0 1 0 1000") == -EINVAL);

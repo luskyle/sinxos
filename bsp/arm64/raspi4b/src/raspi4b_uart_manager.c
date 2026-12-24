@@ -274,6 +274,14 @@ static int bridge_modem_counters(void *context,
          -EUCLEAN : ret;
 }
 
+static int bridge_rx_errors(void *context, uint32_t *mask)
+{
+  struct raspi4b_uart_manager_slot_s *slot = context;
+  int ret = normal(raspi4b_uart_rx_errors(&slot->rx, mask));
+  return ret < 0 && (slot->rx.fault || slot->manager->irq.fault) ?
+         -EUCLEAN : ret;
+}
+
 static int bridge_discard(void *context)
 {
   struct raspi4b_uart_manager_slot_s *slot = context;
@@ -364,6 +372,7 @@ static const struct pl011_uart_dev_ops_s g_bridge_ops =
   .modem_wait = bridge_modem_wait,
   .modem_cancel = bridge_modem_cancel,
   .modem_counters = bridge_modem_counters,
+  .rx_errors = bridge_rx_errors,
   .discard = bridge_discard,
   .restore = bridge_restore,
   .recover = bridge_recover,

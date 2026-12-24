@@ -737,6 +737,17 @@ int main(int argc, char **argv)
   model_push(2u, 0x800u | 'o');
   model_push(2u, 'x');
   assert(dispatch() == 0);
+  uint32_t rx_errors = 0;
+  assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == 0 &&
+         rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
+                       PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+  assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == 0 &&
+         rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
+                       PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+  assert(raspi4b_uart_rx_errors(&g_rx[0], NULL) == -EINVAL);
+  g_interrupt = true;
+  assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == -EPERM);
+  g_interrupt = false;
   assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 100) == -EIO);
   assert(pl011_rx_pop(&g_rx[0].receiver, &one) == 1 && one == 'x');
   assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&

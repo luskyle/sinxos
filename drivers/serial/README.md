@@ -663,3 +663,14 @@ UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打
 默认与启用PL011 RX的ARM64构建及符号隔离验证见后续证据归档。尚无真实线缆误码或break
 注入、termios `IGNBRK`/`BRKINT`等输入策略、硬件ECR分类清除或真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## PL011 接收错误的上层只读查询（2026-12-24）
+
+`pl011_uart`公共头保留FE/PE/BE/OE位定义；`pl011_uart_dev_ops_s`新增
+可选`rx_errors`回调，`PL011_UARTIOC_RX_ERRORS`只返回当前待消费分类位图。
+Pi 4B `raspi4b_uart_rx_errors`要求接收器已启动且无故障，管理器将其桥接到
+独占字符设备，`uart errors`向真实`/dev/ttyS*`发出该ioctl。查询不消费
+错误、不清分类、不改变termios或行规则；设备fault返回`-EUCLEAN`，缺回调
+返回`-ENOTSUP`。模型覆盖参数、重复查询、错误锁存、管理器桥接、shell输出
+及跳过ioctl反向控制。完整串口回归通过；尚无termios `IGNBRK`/`BRKINT`
+信号/丢弃行为、硬件ECR按类清除或真实误码/break验收，`hardware_verified=false`。
