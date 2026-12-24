@@ -139,12 +139,27 @@ int main(void)
   fifo[1] = 'y';
   assert(pl011_rx_interrupt(&rx) == 0 && rx.errors == 1);
   assert(error_clears == 1);
+  uint32_t error_mask = 0;
+  assert(pl011_rx_error_pending(&rx, &error_mask) == 0);
+  assert(error_mask == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
+                        PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+  assert(pl011_rx_error_drained(&rx) == -EBUSY);
+  assert(pl011_rx_error_pending(&rx, &error_mask) == 0);
+  assert(error_mask == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
+                        PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+  assert(pl011_rx_error_drained(NULL) == -EINVAL);
+  assert(pl011_rx_error_drained(&no_rx) == -EINVAL);
+  assert(pl011_rx_error_pending(NULL, &error_mask) == -EINVAL);
+  assert(pl011_rx_error_pending(&rx, NULL) == -EINVAL);
   assert(pl011_rx_counters(&rx, &counts) == 0 &&
          counts.rx == 1256u && counts.frame == 1u &&
          counts.parity == 1u && counts.brk == 1u &&
          counts.overrun == 1u && counts.buf_overrun == 45u);
   assert(pl011_rx_pop(&rx, &byte) == -EIO);
+  assert(pl011_rx_error_pending(&rx, &error_mask) == 0 && error_mask == 0);
+  assert(pl011_rx_error_drained(&rx) == -EBUSY);
   assert(pl011_rx_pop(&rx, &byte) == 1 && byte == 'y');
+  assert(pl011_rx_error_drained(&rx) == 0);
 
   /* Flush drains both queues atomically and reports a stuck FIFO. */
 
@@ -155,8 +170,10 @@ int main(void)
   push(5);
   rx.head = rx.tail = 7u;
   rx.error = -EIO;
+  rx.error_mask = PL011_RX_ERROR_FRAME;
   assert(pl011_rx_flush(&rx) == 0 && consumed == 5 &&
          rx.head == 0 && rx.tail == 0 && rx.error == 0 &&
+         rx.error_mask == 0 &&
          !pl011_rx_ready(&rx));
   assert(pl011_rx_counters(&rx, &counts) == 0 &&
          counts.rx == 1256u && counts.buf_overrun == 45u);

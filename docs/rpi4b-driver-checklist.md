@@ -903,3 +903,5 @@ PCIe MSI组合会话阶段（2026-12-24）：新增`pcie_msi_session_*`，只在
 xHCI端口变更监测阶段（2026-12-24）：新增`xhci_port_change_read/clear`，读取单个根端口的PORTSC变更位；clear只写调用方明确确认的CSC/PEC等W1C位，拒绝活动slot、过流/过流变化，保留其他状态与未确认变化，写后回读确认。241个寄存器场景覆盖五端口隔离、写丢失/读回错误和拒绝路径；不自动枚举、复位或声称热插拔完成，无真实拔插或xHC IRQ验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO功能中断主机层阶段（2026-12-24）：`sdhci_sdio_enable_function_irq/disable_function_irq/pending/ack`在已启用的SDHCI event IRQ会话上管理CCCR.IENx（master与function位）、Status/Signal Enable和CARD_INT，命令等待保留卡端信号，最后一个function关闭才清master，清除失败保留sticky `irq_error`；测试覆盖多function保留、inhibit、CCCR写入/读回失败和ACK。尚未绑定真实SDIO功能/无线设备，无function级卡侧ISR或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011接收行错误分类阶段（2026-12-24）：`pl011_rx`在中断读取`UARTDR`时保留FE/PE/BE/OE分类位图，新增关中断一致快照查询与软件排空状态查询；消费一次错误或成功flush才清分类。模型覆盖组合错误、非消费查询、拒绝未排空确认、正常字节继续读取和flush清除。尚无termios输入策略、硬件分类清除或真机误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

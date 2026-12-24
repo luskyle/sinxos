@@ -6,6 +6,10 @@
 #include "sinxos/stdint.h"
 
 #define PL011_RX_CAPACITY 256u
+#define PL011_RX_ERROR_FRAME   (1u << 0)
+#define PL011_RX_ERROR_PARITY  (1u << 1)
+#define PL011_RX_ERROR_BREAK   (1u << 2)
+#define PL011_RX_ERROR_OVERRUN (1u << 3)
 
 struct pl011_rx_counters_s
 {
@@ -34,6 +38,7 @@ struct pl011_rx_s
   unsigned int parity_errors;
   unsigned int break_errors;
   unsigned int budget_exits;
+  uint32_t error_mask;
   int error;
 };
 
@@ -70,3 +75,13 @@ int pl011_rx_flush(struct pl011_rx_s *rx);
  */
 
 int pl011_rx_pop(struct pl011_rx_s *rx, unsigned char *byte);
+
+/* Inspect the pending line-error classification without consuming it. The
+ * mask is cleared when pl011_rx_pop() consumes the latched error or after
+ * pl011_rx_flush() successfully empties the receiver. */
+int pl011_rx_error_pending(const struct pl011_rx_s *rx, uint32_t *mask);
+
+/* Report success as 0 only while no software byte, error latch, or classified
+ * line error remains; otherwise return -EBUSY. This is a software-state query
+ * and performs no MMIO. */
+int pl011_rx_error_drained(const struct pl011_rx_s *rx);

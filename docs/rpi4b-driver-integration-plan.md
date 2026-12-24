@@ -4052,3 +4052,5 @@ PCIe MSI组合会话后续（2026-12-24）：新增显式`pcie_msi_session_*`编
 xHCI端口变更监测后续：新增端口级change位读取与显式W1C清除，要求运行且无活动根槽，拒绝过流并保留未确认变化，写后回读。设备重枚举/热插拔状态机、xHC IRQ和真实端口拔插仍待实现与验收。
 
 SDIO功能中断主机层后续：SDHCI支持在活动event IRQ上显式使能/禁用SDIO CCCR功能中断、读取INTx pending并保留CARD_INT主机信号。尚无真实function消费、无线外部中断和板级卡中断状态机，不能据此宣称Wi-Fi/蓝牙IRQ完成。
+
+PL011接收行错误分类后续：保留最近待消费硬件字的FE/PE/BE/OE分类并提供一致快照；错误被一次`pop`消费或成功`flush`后清除位图。误码仍按既有`-EIO`锁存返回，未实现termios `IGNBRK`/`BRKINT`等策略或真实ECR按类确认，需真机误码/break验收。

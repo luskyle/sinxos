@@ -647,3 +647,19 @@ UART显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_UART_CLI`�
 
 
 UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打开会话上调用真实`TIOCMIWAIT`，只接受`cts`并使用配置的timeout作有界等待；`uart counters`调用`TIOCGICOUNT`，只输出真实CTS、收发、帧错误、溢出、校验、break和缓冲溢出计数，不制造未接线的DTR/DSR/DCD/RI数据。两者未打开、参数错误和下层错误均显式返回，`uart open`后的config/session恢复语义不变。完整serial回归（新增2项shell反向控制，原有UART核心/IRQ/RX/设备/manager和shell回归）通过；尚无真实CTS边沿、GIC153 modem等待、计数准确性或排针电平验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+## PL011 接收行错误分类（2026-12-24）
+
+`pl011_rx`保留每次中断读取`UARTDR`时的FE、PE、BE、OE分类位，直至软件
+错误锁存被`pl011_rx_pop()`消费，或`pl011_rx_flush()`成功排空。新增
+`pl011_rx_error_pending()`在关中断区间取得一致分类快照且不消费错误；
+`pl011_rx_error_drained()`只在软件字节环、错误锁存和分类位图均为空时返回0，
+否则返回`-EBUSY`。该查询不访问MMIO，不执行此前未验证的PL011错误清除。
+
+`test_pl011_rx`覆盖四类错误组合、重复读取不消费、未排空时确认拒绝、空参数
+拒绝、错误-pop后位图清除、后续正常字节可读、完全排空后确认以及flush清除
+分类位图；4份反向控制确认查询不消费、错误-pop清除分类、排空查询检查字节
+环和flush清除分类。完整`tests/serial/run_tests.sh`、Pi 4B配置隔离、清洁
+默认与启用PL011 RX的ARM64构建及符号隔离验证见后续证据归档。尚无真实线缆误码或break
+注入、termios `IGNBRK`/`BRKINT`等输入策略、硬件ECR分类清除或真机验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -137,21 +137,51 @@ int pl011_rx_pop(struct pl011_rx_s *rx, unsigned char *byte)
       return -EINVAL;
     }
 
+  irqstate_t flags = enter_critical_section();
   if (rx->error != 0)
     {
       error = rx->error;
       rx->error = 0;
+      rx->error_mask = 0;
+      leave_critical_section(flags);
       return error;
     }
 
   if (rx->head == rx->tail)
     {
+      leave_critical_section(flags);
       return -EAGAIN;
     }
 
   *byte = rx->buffer[rx->tail];
   rx->tail = (rx->tail + 1u) % PL011_RX_CAPACITY;
+  leave_critical_section(flags);
   return 1;
+}
+
+int pl011_rx_error_pending(const struct pl011_rx_s *rx, uint32_t *mask)
+{
+  if (rx == NULL || mask == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = enter_critical_section();
+  *mask = rx->error_mask;
+  leave_critical_section(flags);
+  return 0;
+}
+
+int pl011_rx_error_drained(const struct pl011_rx_s *rx)
+{
+  if (rx == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = enter_critical_section();
+  int clear = rx->error == 0 && rx->error_mask == 0 &&
+              rx->head == rx->tail ? 0 : -EBUSY;
+  leave_critical_section(flags);
+  return clear;
 }
 
 int pl011_rx_flush(struct pl011_rx_s *rx)
@@ -180,6 +210,7 @@ int pl011_rx_flush(struct pl011_rx_s *rx)
       rx->head = 0;
       rx->tail = 0;
       rx->error = 0;
+      rx->error_mask = 0;
     }
   ARM64_DSB();
   leave_critical_section(flags);
@@ -230,6 +261,22 @@ int pl011_rx_interrupt(struct pl011_rx_s *rx)
               rx->overrun_errors++;
             }
           rx->error = rx->error != 0 ? rx->error : -EIO;
+          if ((value & UART_DR_FE) != 0)
+            {
+              rx->error_mask |= PL011_RX_ERROR_FRAME;
+            }
+          if ((value & UART_DR_PE) != 0)
+            {
+              rx->error_mask |= PL011_RX_ERROR_PARITY;
+            }
+          if ((value & UART_DR_BE) != 0)
+            {
+              rx->error_mask |= PL011_RX_ERROR_BREAK;
+            }
+          if ((value & UART_DR_OE) != 0)
+            {
+              rx->error_mask |= PL011_RX_ERROR_OVERRUN;
+            }
           putreg32(0, rx->base + UART_ECR);
           continue;
         }

@@ -22,6 +22,67 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/drivers/serial/pl011_rx.c" -o "${binary}"
 "${binary}"
 
+python3 - "${root}" "${binary}.mutations" <<'PY'
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+out = Path(sys.argv[2])
+out.mkdir(parents=True, exist_ok=True)
+source = (root / 'drivers/serial/pl011_rx.c').read_text()
+mutations = {
+    'rx_error_pending_consumes_mask': (
+        '  *mask = rx->error_mask;\n',
+        '  *mask = rx->error_mask;\n'
+        '  ((struct pl011_rx_s *)rx)->error_mask = 0;\n',
+    ),
+    'rx_error_pop_preserves_mask': (
+        '      rx->error_mask = 0;\n'
+        '      leave_critical_section(flags);\n',
+        '      leave_critical_section(flags);\n',
+    ),
+    'rx_error_drained_ignores_bytes': (
+        '  int clear = rx->error == 0 && rx->error_mask == 0 &&\n'
+        '              rx->head == rx->tail ? 0 : -EBUSY;\n',
+        '  int clear = rx->error == 0 && rx->error_mask == 0 ? 0 : -EBUSY;\n',
+    ),
+    'rx_flush_preserves_error_mask': (
+        '      rx->tail = 0;\n'
+        '      rx->error = 0;\n'
+        '      rx->error_mask = 0;\n',
+        '      rx->tail = 0;\n'
+        '      rx->error = 0;\n',
+    ),
+}
+for name, (old, new) in mutations.items():
+    if source.count(old) != 1:
+        raise SystemExit(f'missing PL011 RX mutation anchor: {name}')
+    mutated = out / f'{name}.c'
+    binary = out / name
+    mutated.write_text(source.replace(old, new, 1))
+    build = subprocess.run(
+        [
+            'gcc', '-std=c11', '-g', '-Wall', '-Wextra', '-Werror',
+            '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+            '-I', str(root / 'tests/genet/include'), '-I', str(root),
+            '-I', str(root / 'drivers/serial'),
+            str(root / 'tests/serial/test_pl011_rx.c'),
+            str(mutated), '-o', str(binary),
+        ],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    if build.returncode != 0:
+        sys.stdout.buffer.write(build.stdout)
+        raise SystemExit(f'PL011 RX mutation compile failed: {name}')
+    result = subprocess.run(
+        [str(binary)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    if result.returncode == 0:
+        raise SystemExit(f'PL011 RX mutation was not rejected: {name}')
+print(f'PL011 RX reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \

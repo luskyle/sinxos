@@ -11447,3 +11447,5 @@ PCIe MSI组合会话后续：新增`pcie_msi_session_*`把控制器内部接收�
 xHCI端口变更监测后续：`xhci_port_change_read/clear`只处理指定根端口的CSC/PEC等PORTSC W1C变更，活动设备或过流状态会拒绝，清除写后回读验证并保留未确认变化。尚无真实USB拔插、重枚举、xHC IRQ或设备类热插拔恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO功能中断主机层后续：SDHCI新增CCCR功能中断使能、INTx pending读取和CARD_INT主机信号管理，要求活动IRQ通道，最终功能关闭时恢复主机状态；尚无真实SDIO function/无线设备中断或卡侧ACK验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011接收行错误分类后续：`pl011_rx`按硬件字的FE/PE/BE/OE保留待消费错误分类，提供不消费查询和仅报告软件空/无错误的确认查询；一次错误读取或成功flush清除。尚未实现完整termios输入策略或验证真实误码/break、硬件按类清除，`hardware_verified=false`，全部20类硬件目标仍未完成。
