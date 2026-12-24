@@ -727,6 +727,31 @@ int bcm2835_aux_uart_rx_error_pending(struct bcm2835_aux_uart_s *uart)
   return error;
 }
 
+int bcm2835_aux_uart_rx_pending(struct bcm2835_aux_uart_s *uart)
+{
+  uint32_t iir;
+  int ret;
+
+  if (!valid(uart) || !uart->active || uart->fault)
+    {
+      return -EINVAL;
+    }
+  if (!uart->rx_enabled)
+    {
+      return 0;
+    }
+  ret = reg_read(uart, IIR, &iir);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if ((iir & IIR_NO_PENDING) != 0 || (iir & IIR_ID_MASK) != IIR_ID_RX)
+    {
+      return 0;
+    }
+  return 1;
+}
+
 int bcm2835_aux_uart_rx_counters(
   const struct bcm2835_aux_uart_s *uart,
   struct bcm2835_aux_uart_rx_counters_s *counters)

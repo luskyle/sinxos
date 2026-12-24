@@ -8,6 +8,7 @@ uart_binary="$(mktemp)"
 uart_irq_binary="$(mktemp)"
 aux_irq_binary="$(mktemp)"
 aux_irq_board_binary="$(mktemp)"
+aux_uart_bound_binary="$(mktemp)"
 bus_binary="$(mktemp)"
 platform_binary="$(mktemp)"
 device_binary="$(mktemp)"
@@ -51,7 +52,7 @@ bond_journal_binary="$(mktemp)"
 bond_vfs_binary="$(mktemp)"
 reconnect_binary="$(mktemp)"
 fixture="$(mktemp)"
-trap 'rm -f -- "${binary}" "${uart_binary}" "${uart_irq_binary}" "${aux_irq_binary}" "${aux_irq_board_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${bt_runtime_binary}" "${bt_runtime_persist_binary}" "${bt_worker_binary}" "${bt_shell_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${advertiser_binary}" "${peripheral_session_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_server_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_responder_binary}" "${smp_responder_client_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${bond_journal_binary}" "${bond_vfs_binary}" "${reconnect_binary}" "${fixture}"' EXIT
+trap 'rm -f -- "${binary}" "${uart_binary}" "${uart_irq_binary}" "${aux_irq_binary}" "${aux_irq_board_binary}" "${aux_uart_bound_binary}" "${bus_binary}" "${platform_binary}" "${device_binary}" "${hci_binary}" "${transport_binary}" "${controller_binary}" "${adapter_binary}" "${patch_binary}" "${bringup_binary}" "${bt_test_binary}" "${bt_runtime_binary}" "${bt_runtime_persist_binary}" "${bt_worker_binary}" "${bt_shell_binary}" "${reassembly_binary}" "${l2cap_binary}" "${flow_binary}" "${tx_binary}" "${events_binary}" "${scanner_binary}" "${advertiser_binary}" "${peripheral_session_binary}" "${initiator_binary}" "${connections_binary}" "${att_binary}" "${gatt_binary}" "${gatt_server_binary}" "${gatt_worker_binary}" "${session_binary}" "${smp_crypto_binary}" "${smp_ecc_binary}" "${smp_basic_binary}" "${le_security_binary}" "${smp_initiator_binary}" "${smp_responder_binary}" "${smp_responder_client_binary}" "${smp_client_binary}" "${secure_gatt_binary}" "${bond_store_binary}" "${bond_journal_binary}" "${bond_vfs_binary}" "${reconnect_binary}" "${fixture}"' EXIT
 
 python3 "${root}/tests/test_bcm_hcd_resources_unit.py"
 
@@ -573,6 +574,17 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   "${libfdt}/fdt_addresses.c" "${libfdt}/fdt_overlay.c" \
   "${libfdt}/fdt_check.c" -o "${aux_irq_board_binary}"
 "${aux_irq_board_binary}" "${fixture}"
+
+gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+  -fno-omit-frame-pointer -I"${root}/tests/gpio/include" \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/drivers/serial" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/bluetooth/test_aux_uart_irq_bound.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_uart_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_irq.c" \
+  "${root}/drivers/serial/bcm2835_aux_uart.c" \
+  -o "${aux_uart_bound_binary}"
+"${aux_uart_bound_binary}"
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/clock/include" -I"${root}/tests/genet/include" \

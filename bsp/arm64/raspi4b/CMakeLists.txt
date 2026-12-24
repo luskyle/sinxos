@@ -68,7 +68,8 @@ if(CONFIG_RASPI4B_AUX_IRQ)
      NOT CONFIG_BUILD_FLAT OR CONFIG_SMP OR CONFIG_RASPI4B_QEMU_UNVERIFIED_HEAP)
     message(FATAL_ERROR "AUX shared IRQ dispatcher requires AUX UART, ARM64, flat single-core real hardware")
   endif()
-  target_sources(board PRIVATE src/raspi4b_aux_irq.c src/raspi4b_aux_irq_board.c)
+  target_sources(board PRIVATE src/raspi4b_aux_irq.c src/raspi4b_aux_irq_board.c
+                            src/raspi4b_aux_uart_irq.c)
 endif()
 if(CONFIG_RASPI4B_UART_IRQ)
   if(NOT CONFIG_RASPI4B_UART_RESOURCES OR NOT CONFIG_ARCH_ARM64 OR

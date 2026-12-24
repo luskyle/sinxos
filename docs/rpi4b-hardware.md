@@ -11769,3 +11769,11 @@ AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`
 新增`tests/bluetooth/test_aux_irq_board.c`验证绑定与重复初始化拒绝，完整蓝牙
 回归和含该适配的`--bt-cli` ARM64构建通过。尚无板级槽位接入、真实GIC 125
 投递或AUX中断收发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+AUX UART共享中断槽位适配（2026-12-24）：新增`raspi4b_aux_uart_irq.c/.h`与
+只读`bcm2835_aux_uart_rx_pending`，把已配置的AUX UART挂到共享AUX分发器
+bit0：pending读IIR、handle走既有8字节FIFO中断路径、quiesce关IER bit0，
+不重复寄存器逻辑、不做GIC/MMIO访问；attach拒绝RX已启用的UART。主机测试
+与完整蓝牙回归通过，含该适配的`--bt-cli` ARM64构建通过。尚无板级槽位装配
+或真实GIC 125中断收发验收，`hardware_verified=false`，全部20类硬件目标
+仍未完成。

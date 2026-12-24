@@ -116,6 +116,12 @@ int bcm2835_aux_uart_rx_ready(const struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_rx_pop(struct bcm2835_aux_uart_s *uart, unsigned char *byte);
 int bcm2835_aux_uart_rx_error_pending(struct bcm2835_aux_uart_s *uart);
 
+/* Read-only check of the peripheral's own interrupt status: returns 1 when
+ * IIR reports a pending RX interrupt, 0 when quiet, or a negative errno.
+ * It does not clear the source. Used as the shared AUX dispatcher's pending
+ * callback; the caller owns the GIC and AUX top-level status register. */
+int bcm2835_aux_uart_rx_pending(struct bcm2835_aux_uart_s *uart);
+
 struct bcm2835_aux_uart_rx_counters_s
 {
   unsigned int received;

@@ -745,3 +745,16 @@ pending 为 0，最后一个源移除后拆处理器；`recover_close` 在共享
 窗口地址与二次初始化拒绝；完整蓝牙回归及含该适配的 `--bt-cli` ARM64
 构建通过。尚无板级槽位接入、真实 GIC 125 投递或 AUX 中断收发验收，
 `hardware_verified=false`。
+
+## AUX UART 作为共享 AUX 中断槽位（2026-12-24）
+
+`bsp/arm64/raspi4b/src/raspi4b_aux_uart_irq.c/.h` 把已配置好的 AUX mini UART
+接到共享 AUX 分发器的 UART 槽（bit0）：`attach` 只接受未启用 RX 中断的
+UART，安装 pending（读取 IIR 的 RX id、不清源）、handle（调用已有
+`bcm2835_aux_uart_rx_interrupt` 的 8 字节 FIFO 排空与通知）、quiesce
+（`rx_disable` 关闭 IER bit0）三个回调，不重复寄存器逻辑，也不做 GIC 或
+MMIO 访问。`detach` 要求源已静默后移除槽位。`bcm2835_aux_uart_rx_pending`
+是新增的只读 IIR 检查。消息驱动测试覆盖 attach 拒绝（RX 已启用）与
+挂载后 pending/handle/quiesce/detach 全路径，完整蓝牙回归及含该适配的
+`--bt-cli` ARM64 构建通过。尚无板级槽位装配或真实 GIC 125 中断收发验收，
+`hardware_verified=false`。

@@ -184,6 +184,13 @@ int main(void)
   model.iir = 0xc1;
   assert(bcm2835_aux_uart_rx_interrupt(&uart) == 0);
   assert(notifications == 0 && !bcm2835_aux_uart_rx_ready(&uart));
+  /* rx_pending is read-only and mirrors the IIR RX id. */
+  assert(bcm2835_aux_uart_rx_pending(NULL) == -EINVAL);
+  assert(bcm2835_aux_uart_rx_pending(&uart) == 0);
+  model.iir = 0xc4;
+  assert(bcm2835_aux_uart_rx_pending(&uart) == 1);
+  model.iir = 0xc2;
+  assert(bcm2835_aux_uart_rx_pending(&uart) == 0);
   model.iir = 0xc4;
   model.lsr = 0x61;
   for (unsigned int i = 0; i < 8; i++)

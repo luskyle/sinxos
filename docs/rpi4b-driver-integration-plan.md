@@ -4154,3 +4154,5 @@ RPiVid命令自检失败修复（2026-12-24）：`--rpivid-command-test`真机�
 RPiVid栈帧溢出修复后续（2026-12-24）：新增`tests/test_arm64_stack_frame.sh`检查镜像内函数栈帧（阈值6144字节），据此修复`rpivid_job_initialize_internal`/`rpivid_job_begin_build`在栈上复制约6.8KB runner的问题（改为原地更新）。`--rpivid-command-test`镜像栈帧检查通过、媒体主机回归通过；板卡需断电恢复，镜像待上板复验，`hardware_verified=false`。
 
 AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`完成DTB校验、独占GIC 125、直接`AUX_IRQ`读取与`board_ops`，初始化不触硬件；新增夹具测试，蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配和真机中断验收，`hardware_verified=false`。
+
+AUX UART共享中断槽位适配（2026-12-24）：新增`raspi4b_aux_uart_irq.c/.h`和只读`bcm2835_aux_uart_rx_pending`，将已配置UART挂为共享AUX分发器bit0（pending/handle/quiesce），attach拒绝RX已启用者；主机测试、完整蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配或真机AUX中断验收，`hardware_verified=false`。
