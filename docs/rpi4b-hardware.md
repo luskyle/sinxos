@@ -11540,3 +11540,13 @@ irq_waits=1 en=0x00007fff en_after=0x00007fff restored=1 detached=1`。
 恢复。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-shared-irq-20261224-arm64`。
 仍未覆盖分散聚集、持续调度、外设请求 IRQ、在途停机和故障恢复。
+
+Wi-Fi Function 2中断诊断负结果（2026-12-24）：在Pi 4B上两次XMODEM RAM运行
+`--wifi-control-irq-test`，均在固件查询阶段失败：`WIFICTRLTEST FAIL error=-117
+stage=8`（CDC `ver` 无有效响应）、`WIFIBUSTEST DETAIL error=-110`（超时），
+随后`WIFICTRLIRQTEST stage=1 card_irq=0 polls=0 pending=0 acks=0`，原SD启动和
+CRC恢复。中断诊断没有进入武装后查询状态，不能声明GIC 158投递、CCCR/
+INTSTATUS/HOSTINTMASK寄存器值或ACK验收；12-18的CDC通过日志需要与当前回归
+对照。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-control-irq-20261224-arm64/hardware`。
+`hardware_verified=false`，全部20类硬件目标仍未完成。
