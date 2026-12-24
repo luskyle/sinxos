@@ -11675,3 +11675,13 @@ guard但不启动，避免自动采样），在Pi 4B执行`thermal status`两次
 合理范围；原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。guard启动后的快照模式、
 告警传输、CPU降频/冷却执行器与长期温升仍未验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B完成两条路径：
+`gpio open 17 float→gpio read(1)→gpio close`与
+`gpio open 17 output-high latch-low→write 0→read 0→write 1→read 1→close`。
+显示`ready=1 registered=1 acquired=1`，GPIOC_READ/WRITE与pinctrl租约保存/恢复
+生效，关闭后原引脚状态恢复，原SD/CRC恢复。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-hw-20261224-arm64`。
+仅单引脚逻辑读写，无外部负载/电气测量；GIC145/146边沿中断、任务信号投递、
+其他引脚与高频并发仍未验收，`hardware_verified=false`，全部20类硬件目标
+仍未完成。

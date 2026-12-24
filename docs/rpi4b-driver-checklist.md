@@ -963,3 +963,5 @@ PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过（PMUv3、7计数�
 SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B通过`open ro/status/read 0,1,2048/close`，扇区0 CRC `2d26bb8d`与U-Boot MBR CRC一致（已将报告CRC改为标准CRC32），原SD/CRC恢复；写模式、介质错误与热插拔仍未验收，`hardware_verified=false`。
 
 仅读thermal状态CLI真机验收（2026-12-24）：新增`--thermal-cli`开关，Pi 4B上`thermal status`输出`THERMAL mode=direct guard=0 temp_mC=55017 raw=0x000106d9 error=0`，原SD/CRC恢复；guard采样、告警与冷却/降频执行器仍未验收，`hardware_verified=false`。
+
+GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B通过引脚17的`open float→read→close`与`open output-high→write 0/1→read→close`，GPIOC读写与pinctrl恢复生效，原SD/CRC恢复；边沿中断/任务信号、电气负载与并发仍未验收，`hardware_verified=false`。

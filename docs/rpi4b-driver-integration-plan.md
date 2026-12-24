@@ -4136,3 +4136,5 @@ PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过，Cortex-A72 PMUv3�
 SD只读块设备CLI真机验收（2026-12-24）：`--sd-cli`在Pi 4B执行只读open/status/read/close，扇区0 CRC `2d26bb8d`与U-Boot一致（报告CRC改为标准CRC32），原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-hw-20261224-arm64`。写模式、介质错误、热插拔与长期恢复仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 只读thermal状态CLI真机验收（2026-12-24）：新增`--thermal-cli`构建开关（编译guard但不自动启动），Pi 4B执行`thermal status`两次均`THERMAL mode=direct guard=0 temp_mC=55017 raw=0x000106d9 error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-thermal-cli-hw-20261224-arm64`。guard快照模式、告警传输与冷却/降频执行器仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B验证引脚17输入`gpio read`与输出`gpio write 0/1`回读，pinctrl租约保存/恢复与关闭后原状态恢复生效，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-gpio-cli-hw-20261224-arm64`。GIC145/146边沿中断、任务信号、电气测量与并发仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
