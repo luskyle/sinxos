@@ -113,6 +113,12 @@ int pcie_intx_session_start(struct pcie_intx_session_s *session)
     {
       return -EINVAL;
     }
+  ret = pcie_intx_state_prepare(&session->state);
+  if (ret != 0)
+    {
+      session->last_error = ret;
+      return ret;
+    }
   ret = normalize(session->gic->attach(session->gic_context, session->irq,
                                        session_handler, session));
   if (ret != 0)

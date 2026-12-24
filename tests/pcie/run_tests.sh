@@ -140,6 +140,15 @@ mutations = {
         '  if (ret == 0)\n    {\n      state->active = false;\n    }',
         '  state->active = true;',
     ),
+    'intx-prepare-skips-command-check': (
+        '  uint16_t command = 0;\n'
+        '  int ret;\n',
+        '  uint16_t command = 0;\n'
+        '  int ret;\n'
+        '  (void)command;\n'
+        '  (void)ret;\n'
+        '  return 0;\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-pci-intx-') as work:
     for name, (old, new) in mutations.items():

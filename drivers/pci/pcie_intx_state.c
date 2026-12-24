@@ -106,6 +106,24 @@ int pcie_intx_state_enable(struct pcie_intx_state_s *state)
   return 0;
 }
 
+int pcie_intx_state_prepare(struct pcie_intx_state_s *state)
+{
+  uint16_t command = 0;
+  int ret;
+
+  if (state == NULL || state->identity != state ||
+      state->read16 == NULL || state->write16 == NULL || state->active)
+    {
+      return state != NULL && state->active ? -EBUSY : -EINVAL;
+    }
+  ret = read_command(state, &command);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  return command == state->original_command ? 0 : -EBUSY;
+}
+
 int pcie_intx_state_restore(struct pcie_intx_state_s *state)
 {
   if (state == NULL || state->identity != state || state->read16 == NULL)

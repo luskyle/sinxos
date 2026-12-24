@@ -121,6 +121,10 @@ int main(void)
 
   reset();
   initialize(&caps, &state);
+  assert(pcie_intx_state_prepare(&state) == 0);
+  config[0x04] ^= 2u;
+  assert(pcie_intx_state_prepare(&state) == -EBUSY);
+  config[0x04] ^= 2u;
   assert(pcie_intx_state_enable(&state) == 0);
   assert(state.active && writes == 1);
   assert(config[0x04] == 0x06 && config[0x05] == 0x00);

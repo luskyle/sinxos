@@ -35,6 +35,10 @@ int pcie_intx_state_initialize(struct pcie_intx_state_s *state,
                                void *context,
                                const struct pcie_capability_list_s *caps);
 
+/* Verify that the device command still matches the initialization snapshot
+ * and that it is safe to prepare a GIC route. No hardware write occurs. */
+int pcie_intx_state_prepare(struct pcie_intx_state_s *state);
+
 /* Clear only COMMAND.INTx Disable, verify the exact new command and remember
  * it for restore. Other command bits and all message capability registers
  * remain unchanged. Once the write is attempted, state stays active even on

@@ -175,11 +175,20 @@ int main(void)
 
   reset();
   setup(&session);
+  config[5] = 0;
+  assert(pcie_intx_session_start(&session) == -EBUSY &&
+         attach_calls == 0 && !session.active);
+  assert(pcie_intx_session_stop(&session) == 0);
+
+  reset();
+  setup(&session);
   assert(pcie_intx_session_start(&session) == 0);
   assert(attached && enabled && session.active && attach_calls == 1u &&
          enable_calls == 1u && config[4] == 0x06 && config[5] == 0);
   assert(attached_handler(180, NULL, attached_argument) == 0 &&
          handler_calls == 1u);
+  assert(pcie_intx_session_close(&session) == -EINVAL && session.ready);
+  assert(pcie_intx_session_start(&session) == -EINVAL);
   assert(pcie_intx_session_stop(&session) == 0 && !attached && !enabled &&
          disable_calls == 1u && detach_calls == 1u && !session.active &&
          config[4] == 0x06 && config[5] == 0x04);
@@ -225,6 +234,12 @@ int main(void)
   handler_error = -EIO;
   assert(attached_handler(180, NULL, attached_argument) == -EIO &&
          handler_calls == 1u);
+  assert(pcie_intx_session_stop(&session) == 0);
+  reset();
+  setup(&session);
+  assert(pcie_intx_session_start(&session) == 0);
+  handler_error = 1;
+  assert(attached_handler(180, NULL, attached_argument) == -EIO);
   assert(pcie_intx_session_stop(&session) == 0);
 
   reset();
