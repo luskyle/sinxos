@@ -13,7 +13,22 @@ static struct raspi4b_leds_s *g_leds_owner;
 
 static int led_set_verified(struct gpio_led_s *led, bool on)
 {
-  int ret = gpio_led_set(led, on);
+  bool current;
+  int ret = gpio_led_get(led, &current);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  /* The PWR LED is a VideoCore expgpio line whose state is not writable
+   * from the ARM side: a set request leaves the read-back unchanged. Do not
+   * fail a restore (or an idempotent set) when the LED already matches the
+   * requested state.
+   */
+  if (current == on)
+    {
+      return 0;
+    }
+  ret = gpio_led_set(led, on);
   if (ret < 0)
     {
       return ret;

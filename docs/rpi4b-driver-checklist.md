@@ -947,3 +947,5 @@ Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B通过（open
 RNG随机节点CLI真机验收（2026-12-24）：`--rng-cli`在Pi 4B通过（open urandom、read 64/512、close全部`error=0`，仅输出长度与CRC32），原SD/CRC恢复；熵质量、再播种、长期健康与并发仍未验收，`hardware_verified=false`。
 
 OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成open/status/probe/close，`otp`区664字节60非零、`cust`/`priv`各32字节全零且不打印内容，原SD/CRC恢复；熔丝写入、ECC与断电行为仍未验收，`hardware_verified=false`。
+
+LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B通过ACT灯写入/回读`error=0`，`leds pwr`写firmware expgpio line 2稳定`-EIO`（固件持有）；修复`restore`对已满足状态跳过写后`restore error=0`、session关闭，原SD/CRC恢复。PWR灯控制、触发器与断电状态仍未验收，`hardware_verified=false`。

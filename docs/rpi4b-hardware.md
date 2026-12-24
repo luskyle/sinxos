@@ -11602,3 +11602,5 @@ open/close前后未打开时`otp status`按设计返回`-ENODEV`。原SD恢复�
 `2d26bb8d`/`bff4c85f`。仅验收单次只读探测，OTP位布局、ECC、熔丝写入、
 EEPROM更新与断电行为仍未验收；`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B执行`leds status→open→act off/on→pwr off/on→restore`：`leds act`写入与回读均`error=0`（BCM GPIO42）；`leds pwr`对固件expgpio line 2（`PWR_LED_OFF`）写入后读回不变，稳定返回`-EIO`。真机暴露`leds restore`会重写PWR而失败并卡住会话，已改为先读后写、目标状态已满足则跳过，修复后`restore error=0`、`session=0`、ACT恢复`off`。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-hw-20261224-arm64`。PWR灯由固件持有、LED触发器、断电状态与启动写仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
