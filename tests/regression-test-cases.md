@@ -1247,3 +1247,5 @@ xHCI端口变更监测阶段（2026-12-24）：新增根端口PORTSC change读�
 SDIO功能中断主机层阶段（2026-12-24）：新增CCCR.IENx function使能、INTx pending读取、CARD_INT主机信号和ACK测试，覆盖多function保留、inhibit、CCCR读写失败、sticky错误及全局IRQ清理；未验证真实SDIO功能设备中断或无线联网，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011接收行错误分类阶段（2026-12-24）：新增FE/PE/BE/OE分类快照、非消费查询、软件排空确认、错误消费/flush清除及正常字节续读测试，4份反向控制验证查询不消费、错误消费清除、排空检查软件字节环与flush清除；尚无termios输入策略、硬件按类确认、真实线缆误码/break或GIC153真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+xHCI主中断器阶段（2026-12-24）：新增IMAN.IE启停和IMAN.IP确认的寄存器模型，覆盖无pending拒绝、保留IE、读错误、写丢失及4份反向控制；尚无VL805/PCIe INTx/MSI、GIC路由、真实xHC IRQ或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

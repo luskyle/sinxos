@@ -27,6 +27,7 @@
 #define FAKE_ERSTSZ_OFFSET (FAKE_RT_OFFSET + 0x28u)
 #define FAKE_ERSTBA_OFFSET (FAKE_RT_OFFSET + 0x30u)
 #define FAKE_ERDP_OFFSET (FAKE_RT_OFFSET + 0x38u)
+#define FAKE_IMAN_OFFSET (FAKE_RT_OFFSET + 0x20u)
 #define FAKE_DB0_OFFSET FAKE_DB_OFFSET
 
 struct fake_bulk_s
@@ -79,6 +80,8 @@ struct fake_controller_s
   bool port_reset_stuck;
   bool running;
   bool fail_pagesize;
+  bool fail_iman_read;
+  bool drop_iman_write;
   bool consume_rings;
   bool halt_stuck;
   bool bad_completion;
@@ -314,6 +317,11 @@ static uint32_t fake_read32(void *arg, uintptr_t address)
   offset = (unsigned int)(address - FAKE_MMIO_BASE);
   assert(offset < FAKE_MMIO_SIZE && (offset & 3u) == 0);
 
+  if (offset == FAKE_IMAN_OFFSET && fake.fail_iman_read)
+    {
+      return UINT32_MAX;
+    }
+
   if (offset == FAKE_USBCMD_OFFSET)
     {
       value = fake_read_reg(offset);
@@ -453,6 +461,22 @@ static void fake_write32(void *arg, uintptr_t address, uint32_t value)
   if (offset == FAKE_USBSTS_OFFSET)
     {
       fake_write_reg(offset, value);
+      return;
+    }
+
+  if (offset == FAKE_IMAN_OFFSET)
+    {
+      uint32_t current = fake_read_reg(offset);
+      uint32_t next = (current & ~3u) | (value & 2u);
+      if ((value & 1u) == 0)
+        {
+          next |= current & 1u;
+        }
+      if (fake.drop_iman_write)
+        {
+          return;
+        }
+      fake_write_reg(offset, next);
       return;
     }
 
@@ -1250,6 +1274,55 @@ static void check_enable_slot(void)
          (uint32_t)((fake_bus(event_ring) + 16u) >> 32));
 
   assert(xhci_enable_slot(&xhci, &slot_id) == -ETIMEDOUT);
+}
+
+static void check_interrupter(void)
+{
+  uint32_t value = fake_read_reg(FAKE_IMAN_OFFSET);
+  assert(value == 0);
+
+  assert(xhci_interrupter_enable(&xhci) == 0);
+  assert((fake_read_reg(FAKE_IMAN_OFFSET) & 3u) == 2u);
+  assert(xhci_interrupter_enable(&xhci) == 0);
+  assert(xhci_interrupter_acknowledge(&xhci) == -EAGAIN);
+
+  fake_write_reg(FAKE_IMAN_OFFSET, 3u);
+  assert(xhci_interrupter_acknowledge(&xhci) == 0);
+  assert(fake_read_reg(FAKE_IMAN_OFFSET) == 2u);
+
+  assert(xhci_interrupter_disable(&xhci) == 0);
+  assert((fake_read_reg(FAKE_IMAN_OFFSET) & 3u) == 0);
+  assert(xhci_interrupter_acknowledge(&xhci) == -EAGAIN);
+
+  fake.fail_iman_read = true;
+  assert(xhci_interrupter_enable(&xhci) == -EIO);
+  fake.fail_iman_read = false;
+
+  fake.drop_iman_write = true;
+  assert(xhci_interrupter_enable(&xhci) == -EIO);
+  fake.drop_iman_write = false;
+  assert(xhci_interrupter_enable(&xhci) == 0);
+  fake_write_reg(FAKE_IMAN_OFFSET, 3u);
+  fake.drop_iman_write = true;
+  assert(xhci_interrupter_acknowledge(&xhci) == -EIO);
+  fake.drop_iman_write = false;
+  assert(xhci_interrupter_acknowledge(&xhci) == 0);
+
+  assert(xhci_interrupter_enable(NULL) == -EINVAL);
+  assert(xhci_interrupter_disable(NULL) == -EINVAL);
+  assert(xhci_interrupter_acknowledge(NULL) == -EINVAL);
+
+  struct xhci_s stopped = xhci;
+  stopped.running = false;
+  assert(xhci_interrupter_enable(&stopped) == -ENODEV);
+  stopped = xhci;
+  stopped.max_interrupters = 0;
+  assert(xhci_interrupter_enable(&stopped) == -ENODEV);
+
+  assert(xhci_stop(&xhci) == 0);
+  assert(xhci_interrupter_enable(&xhci) == -ENODEV);
+  assert(xhci_interrupter_disable(&xhci) == -ENODEV);
+  assert(xhci_interrupter_acknowledge(&xhci) == -ENODEV);
 }
 
 
@@ -2492,6 +2565,7 @@ int main(void)
   check_initialize();
   check_ports();
   check_enable_slot();
+  check_interrupter();
   check_address_and_control();
   check_bad_inputs();
   check_dma_width();

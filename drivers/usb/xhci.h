@@ -249,6 +249,15 @@ int xhci_port_change_read(const struct xhci_s *xhci, unsigned int port,
                           uint32_t *change);
 int xhci_port_change_clear(struct xhci_s *xhci, unsigned int port,
                            uint32_t expected, uint32_t *cleared);
+/* Manage interrupt generation for the primary interrupter (index 0). The
+ * controller object must be running and have at least one interrupter.
+ * enable changes IMAN.IE only and verifies the bit by readback. acknowledge
+ * clears a pending IP for that interrupter; a missing IP returns -EAGAIN
+ * without writing. Neither call modifies IMOD, ERST, ERDP, or event routing.
+ * Callers must have claimed the corresponding GIC/INTx route separately. */
+int xhci_interrupter_enable(struct xhci_s *xhci);
+int xhci_interrupter_disable(struct xhci_s *xhci);
+int xhci_interrupter_acknowledge(struct xhci_s *xhci);
 int xhci_power_ports(const struct xhci_s *xhci);
 /* Change only one root port's logical PP, preserving unrelated RWS fields
  * and not acknowledging W1C changes. Require PPC for an actual change,

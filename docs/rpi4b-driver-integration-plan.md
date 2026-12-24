@@ -4054,3 +4054,5 @@ xHCI端口变更监测后续：新增端口级change位读取与显式W1C清除�
 SDIO功能中断主机层后续：SDHCI支持在活动event IRQ上显式使能/禁用SDIO CCCR功能中断、读取INTx pending并保留CARD_INT主机信号。尚无真实function消费、无线外部中断和板级卡中断状态机，不能据此宣称Wi-Fi/蓝牙IRQ完成。
 
 PL011接收行错误分类后续：保留最近待消费硬件字的FE/PE/BE/OE分类并提供一致快照；错误被一次`pop`消费或成功`flush`后清除位图。误码仍按既有`-EIO`锁存返回，未实现termios `IGNBRK`/`BRKINT`等策略或真实ECR按类确认，需真机误码/break验收。
+
+xHCI主中断器后续：为主中断器增加显式IE切换和IP确认，确认先读pending再写1清除，保留其余控制位。它尚未连接PCIe INTx/MSI或GIC，也没有真实xHC中断/HPD处理，事件环仍由轮询推进。

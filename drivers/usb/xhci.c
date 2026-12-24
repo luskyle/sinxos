@@ -43,6 +43,9 @@
 #define XHCI_RT_ERSTBA                             0x30u
 #define XHCI_RT_ERDP                               0x38u
 
+#define XHCI_IMAN_IP                               (1u << 0)
+#define XHCI_IMAN_IE                               (1u << 1)
+
 #define XHCI_USBCMD_RUN                            (1u << 0)
 #define XHCI_USBCMD_HCRST                          (1u << 1)
 
@@ -1123,6 +1126,75 @@ int xhci_port_change_clear(struct xhci_s *xhci, unsigned int port,
 
   *cleared = expected;
   return 0;
+}
+
+static int xhci_interrupter_ready(const struct xhci_s *xhci)
+{
+  if (xhci == NULL || !xhci->running)
+    {
+      return xhci == NULL ? -EINVAL : -ENODEV;
+    }
+  return xhci->max_interrupters != 0 && xhci->rt_base != 0 ? 0 : -ENODEV;
+}
+
+static int xhci_interrupter_set(struct xhci_s *xhci, bool enable)
+{
+  int ret = xhci_interrupter_ready(xhci);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  uint32_t value = xhci_read32(xhci, xhci->rt_base, XHCI_RT_IMAN);
+  if (value == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  value = enable ? value | XHCI_IMAN_IE : value & ~XHCI_IMAN_IE;
+  xhci_write32(xhci, xhci->rt_base, XHCI_RT_IMAN, value);
+  uint32_t after = xhci_read32(xhci, xhci->rt_base, XHCI_RT_IMAN);
+  if (after == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  return ((after & XHCI_IMAN_IE) != 0) == enable ? 0 : -EIO;
+}
+
+int xhci_interrupter_enable(struct xhci_s *xhci)
+{
+  return xhci_interrupter_set(xhci, true);
+}
+
+int xhci_interrupter_disable(struct xhci_s *xhci)
+{
+  return xhci_interrupter_set(xhci, false);
+}
+
+int xhci_interrupter_acknowledge(struct xhci_s *xhci)
+{
+  int ret = xhci_interrupter_ready(xhci);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  uint32_t value = xhci_read32(xhci, xhci->rt_base, XHCI_RT_IMAN);
+  if (value == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  if ((value & XHCI_IMAN_IP) == 0)
+    {
+      return -EAGAIN;
+    }
+  xhci_write32(xhci, xhci->rt_base, XHCI_RT_IMAN,
+               value | XHCI_IMAN_IP);
+  uint32_t after = xhci_read32(xhci, xhci->rt_base, XHCI_RT_IMAN);
+  if (after == UINT32_MAX)
+    {
+      return -EIO;
+    }
+  return (after & XHCI_IMAN_IP) == 0 ? 0 : -EIO;
 }
 
 int xhci_port_power(const struct xhci_s *xhci, unsigned int port, bool on)

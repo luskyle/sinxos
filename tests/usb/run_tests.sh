@@ -33,6 +33,68 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/usb/xhci.c" -o "${binary}"
 "${binary}"
 
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/usb/xhci.c').read_text()
+compiler = [
+    'gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+    '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+    '-I', str(root / 'tests/genet/include'), '-I', str(root),
+    '-I', str(root / 'drivers/usb'),
+]
+mutations = {
+    'interrupter-accept-no-ip': (
+        '  if ((value & XHCI_IMAN_IP) == 0)\n'
+        '    {\n'
+        '      return -EAGAIN;\n'
+        '    }\n',
+        '',
+    ),
+    'interrupter-enable-skips-ie': (
+        '  value = enable ? value | XHCI_IMAN_IE : value & ~XHCI_IMAN_IE;\n',
+        '  value = value;\n',
+    ),
+    'interrupter-acknowledge-clears-ie': (
+        '  xhci_write32(xhci, xhci->rt_base, XHCI_RT_IMAN,\n'
+        '               value | XHCI_IMAN_IP);\n',
+        '  xhci_write32(xhci, xhci->rt_base, XHCI_RT_IMAN,\n'
+        '               (value | XHCI_IMAN_IP) & ~XHCI_IMAN_IE);\n',
+    ),
+    'interrupter-skip-readback': (
+        '  return ((after & XHCI_IMAN_IE) != 0) == enable ? 0 : -EIO;\n',
+        '  (void)after;\n'
+        '  return 0;\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-xhci-intr-mutation-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing xHCI interrupter mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            compiler + [str(root / 'tests/usb/test_xhci.c'), str(changed),
+                        '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'xHCI interrupter mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'xHCI interrupter mutation not rejected: {name}')
+print(f'xHCI interrupter reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \

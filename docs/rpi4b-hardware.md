@@ -11449,3 +11449,5 @@ xHCI端口变更监测后续：`xhci_port_change_read/clear`只处理指定根�
 SDIO功能中断主机层后续：SDHCI新增CCCR功能中断使能、INTx pending读取和CARD_INT主机信号管理，要求活动IRQ通道，最终功能关闭时恢复主机状态；尚无真实SDIO function/无线设备中断或卡侧ACK验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011接收行错误分类后续：`pl011_rx`按硬件字的FE/PE/BE/OE保留待消费错误分类，提供不消费查询和仅报告软件空/无错误的确认查询；一次错误读取或成功flush清除。尚未实现完整termios输入策略或验证真实误码/break、硬件按类清除，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+xHCI主中断器后续：新增主中断器IMAN.IE启停和IMAN.IP确认，确认只在IP已置位时写1并保留IE；不修改事件环寄存器或事件分发。尚无VL805 PCIe中断路由、GIC投递和真实xHC IRQ/热插拔处理，`hardware_verified=false`，全部20类硬件目标仍未完成。

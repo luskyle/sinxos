@@ -682,3 +682,17 @@ Halt→retire 后才停 watchdog；失败保留资源/故障直到外部复位�
 与WLAN的`/dev/watchdog0`互相停保护，然后才接实际端口/电源/guard回调。
 具体API和限制见[输入驱动说明](../input/README.md)。没有新增真机证据，
 完整USB3、USB-C/OTG、非boot/isochronous、IRQ/热插拔仍未完成。
+
+## xHCI 主中断器寄存器管理（2026-12-24）
+
+`xhci_take_event`继续以轮询方式推进事件环；新增的
+`xhci_interrupter_enable`、`xhci_interrupter_disable`和
+`xhci_interrupter_acknowledge`只管理主中断器（index 0）的`IMAN.IE`和
+`IMAN.IP`。enable/disable只切换`IE`并在写后读回核对；acknowledge只对已
+置位的`IP`写1清除，没有pending时返回`-EAGAIN`而不写寄存器。三者都不改
+`IMOD`、`ERST`、`ERDP`或事件路由，也不分配/确认PCIe INTx或MSI。
+
+`test_xhci`模型覆盖启用/重复启用/禁用、IP确认及未pending拒绝、读错误、
+写丢失和读回失败；4份反向控制确认IP检查、IE切换、acknowledge保留IE和
+读回验证。完整USB回归通过，仍无真实VL805/PCIe中断路由、GIC投递、xHC
+IRQ处理或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -905,3 +905,5 @@ xHCI端口变更监测阶段（2026-12-24）：新增`xhci_port_change_read/clea
 SDIO功能中断主机层阶段（2026-12-24）：`sdhci_sdio_enable_function_irq/disable_function_irq/pending/ack`在已启用的SDHCI event IRQ会话上管理CCCR.IENx（master与function位）、Status/Signal Enable和CARD_INT，命令等待保留卡端信号，最后一个function关闭才清master，清除失败保留sticky `irq_error`；测试覆盖多function保留、inhibit、CCCR写入/读回失败和ACK。尚未绑定真实SDIO功能/无线设备，无function级卡侧ISR或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011接收行错误分类阶段（2026-12-24）：`pl011_rx`在中断读取`UARTDR`时保留FE/PE/BE/OE分类位图，新增关中断一致快照查询与软件排空状态查询；消费一次错误或成功flush才清分类。模型覆盖组合错误、非消费查询、拒绝未排空确认、正常字节继续读取和flush清除。尚无termios输入策略、硬件分类清除或真机误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+xHCI主中断器阶段（2026-12-24）：新增`xhci_interrupter_enable/disable/acknowledge`，仅管理主中断器IMAN的IE/IP，确认只在IP置位时写1并保留IE，三者不改ERST/ERDP/IMOD或事件路由。模型覆盖启用/禁用、未pending拒绝、读错误、写丢失和读回；尚无VL805 INTx/MSI、PCIe路由、GIC投递、真实xHC IRQ或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
