@@ -11,6 +11,7 @@
 #include "sinxos/errno.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
+#include "sinxos/string.h"
 
 #include "pcie_brcmstb.h"
 
@@ -585,6 +586,77 @@ int pcie_brcmstb_read_cfg16(const struct pcie_brcmstb_s *pcie,
   ret = pcie_brcmstb_read_cfg32(pcie, bus, devfn, where & ~3u, &raw);
   if (ret != 0) { return ret; }
   *value = (uint16_t)(raw >> ((where & 2u) ? 16u : 0u));
+  return 0;
+}
+
+static int pcie_brcmstb_msi_read32(void *context, unsigned int offset,
+                                   uint32_t *value)
+{
+  struct pcie_brcmstb_msi_s *msi = context;
+  if (msi == NULL || msi->identity != msi ||
+      msi->pcie == NULL || value == NULL || (offset & 3u) != 0 ||
+      offset > 0xfcu)
+    {
+      return -EINVAL;
+    }
+  return pcie_brcmstb_read_cfg32(msi->pcie, msi->bus, msi->devfn,
+                                 offset, value);
+}
+
+static int pcie_brcmstb_msi_write32(void *context, unsigned int offset,
+                                    uint32_t value)
+{
+  struct pcie_brcmstb_msi_s *msi = context;
+  if (msi == NULL || msi->identity != msi ||
+      msi->pcie == NULL || (offset & 3u) != 0 || offset > 0xfcu)
+    {
+      return -EINVAL;
+    }
+  return pcie_brcmstb_write_cfg32(msi->pcie, msi->bus, msi->devfn,
+                                  offset, value);
+}
+
+static void pcie_brcmstb_msi_barrier(void *context)
+{
+  struct pcie_brcmstb_msi_s *msi = context;
+  if (msi != NULL && msi->identity == msi && msi->pcie != NULL &&
+      msi->pcie->io.read32 != NULL)
+    {
+      (void)msi->pcie->io.read32(msi->pcie->io.arg,
+                                 msi->pcie->base + PCIE_RGR1_SW_INIT_1);
+    }
+}
+
+int pcie_brcmstb_msi_endpoint_initialize(
+  struct pcie_brcmstb_msi_s *msi,
+  const struct pcie_brcmstb_s *pcie,
+  unsigned int bus, unsigned int devfn, unsigned int offset)
+{
+  struct pcie_msi_endpoint_io_s io;
+  int ret;
+
+  if (msi == NULL || msi->identity != NULL || msi->endpoint.identity != NULL ||
+      pcie == NULL || !pcie->msi_ready || !pcie->msi_receiver_enabled ||
+      pcie->io.read32 == NULL || pcie->io.write32 == NULL ||
+      bus > 0xffu || devfn > 0xffu)
+    {
+      return -EINVAL;
+    }
+
+  msi->identity = msi;
+  msi->pcie = pcie;
+  msi->bus = bus;
+  msi->devfn = devfn;
+  io.read32 = pcie_brcmstb_msi_read32;
+  io.write32 = pcie_brcmstb_msi_write32;
+  io.barrier = pcie_brcmstb_msi_barrier;
+  io.context = msi;
+  ret = pcie_msi_endpoint_initialize(&msi->endpoint, offset, &io);
+  if (ret != 0)
+    {
+      memset(msi, 0, sizeof(*msi));
+      return ret;
+    }
   return 0;
 }
 

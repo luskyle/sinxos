@@ -10,6 +10,7 @@
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 #include "pcie_capabilities.h"
+#include "pcie_msi_endpoint.h"
 
 struct pcie_brcmstb_io_s
 {
@@ -43,6 +44,17 @@ struct pcie_brcmstb_s
   bool msi_ready;
   bool msi_receiver_enabled;
   bool link_up;
+};
+
+/* Caller-owned persistent binding for one MSI capability. The context is
+ * embedded in this object, so every callback remains valid for its life. */
+struct pcie_brcmstb_msi_s
+{
+  struct pcie_brcmstb_msi_s *identity;
+  const struct pcie_brcmstb_s *pcie;
+  unsigned int bus;
+  unsigned int devfn;
+  struct pcie_msi_endpoint_s endpoint;
 };
 
 int pcie_brcmstb_initialize(struct pcie_brcmstb_s *pcie,
@@ -87,3 +99,11 @@ int pcie_brcmstb_write_cfg32(const struct pcie_brcmstb_s *pcie,
 int pcie_brcmstb_read_cfg16(const struct pcie_brcmstb_s *pcie,
                             unsigned int bus, unsigned int devfn,
                             unsigned int where, uint16_t *value);
+
+/* Bind one MSI capability to the initialized controller receiver and the
+ * supplied exact configuration-space address. Construction only snapshots
+ * and validates; the endpoint object owns all later writes. */
+int pcie_brcmstb_msi_endpoint_initialize(
+  struct pcie_brcmstb_msi_s *msi,
+  const struct pcie_brcmstb_s *pcie,
+  unsigned int bus, unsigned int devfn, unsigned int offset);

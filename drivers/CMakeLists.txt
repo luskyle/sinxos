@@ -845,7 +845,9 @@ if(CONFIG_PCIE_BRCMSTB)
   if(NOT CONFIG_ARCH_ARM64)
     message(FATAL_ERROR "PCIE_BRCMSTB requires ARM64")
   endif()
-  target_sources(drivers PRIVATE pci/pcie_brcmstb.c pci/pcie_capabilities.c)
+  target_sources(drivers PRIVATE pci/pcie_brcmstb.c pci/pcie_capabilities.c
+                                pci/pcie_msi_endpoint.c
+                                pci/bcm2711_pcie_msi_irq.c)
 endif()
 
 if(CONFIG_XHCI)

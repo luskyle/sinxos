@@ -1237,3 +1237,5 @@ USB存储BOT恢复阶段（2026-12-24）：真实BSP会话/owner/MSC/BOT/xHCI测
 PCIe MSI接收器阶段（2026-12-24）：BCM2711主机控制器新增内部MSI接收器初始化与向量屏蔽接口，覆盖低于/高于4 GiB目标地址、寄存器读回、全32路屏蔽、旧pending清除、非法状态、版本拒绝、读回失败和清理失败；`tests/pcie/run_tests.sh`、USB主机回归和配置隔离通过。尚未实现端点MSI配置、向量分配、GIC路由和ISR，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCIe MSI接收器接入阶段（2026-12-24）：资源层校验DTB中的`msi-controller`、自引用`msi-parent`和`pcie\0msi`中断名，并保持失败输出不变；捕获的Pi 4B DTB通过。PCIe bring-up在能力查询后初始化接收器并显式屏蔽全32路，输出`PCIEBRINGUP MSI`诊断。尚未写设备MSI capability、分配向量、接GIC/ISR或验证真实中断，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI端点与GIC层阶段（2026-12-24）：新增端点MSI capability配置和BCM2711父GIC向量分发层，覆盖单向量32位地址、回读、原状态恢复、32路槽位、显式arm、all-mask/clear、未知pending、回调失败、GIC生命周期和故障恢复；PCIe/USB主机回归通过。尚未启用真实设备MSI或验证GIC真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。

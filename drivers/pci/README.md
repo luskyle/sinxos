@@ -26,6 +26,13 @@ Slot ID，校验范围、对齐、重复和环路，并读取 INTx pin、MSI add
 保持屏蔽；任何回读或清理失败都会撤销地址/数据并保留隔离状态。它不
 分配向量、不写设备 MSI capability、不接 GIC 或 ISR。
 
+新增 `pcie_msi_endpoint_initialize/start/stop/close`，用32位配置空间读写
+保存并验证一个单向量MSI capability：要求原capability禁用且直接支持
+32位地址，写入目标和数据后逐DWORD回读，失败回滚到禁用原状态。新增
+`bcm2711_pcie_msi_irq_*`管理父GIC和32路向量槽位，`start`在屏蔽并证明
+无pending后才注册GIC，显式`arm`才解除单路屏蔽；ISR验证pending、清除、
+回调并在失败时保持全屏蔽和隔离状态。目前没有默认消费者或真实设备接入。
+
 主机测试：
 
 ```sh

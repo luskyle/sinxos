@@ -407,6 +407,28 @@ static void check_msi_configuration(void)
   assert(pcie_brcmstb_msi_initialize(&pcie) == -ENOTSUP);
 }
 
+static void check_msi_endpoint_binding(void)
+{
+  struct pcie_brcmstb_s pcie;
+  struct pcie_brcmstb_msi_s msi;
+
+  init_driver(&pcie, NULL);
+  memset(&msi, 0, sizeof(msi));
+  fake.cfg_data = 0x00000005u;
+  assert(pcie_brcmstb_msi_initialize(&pcie) == 0);
+  assert(pcie_brcmstb_msi_endpoint_initialize(&msi, &pcie, 1, 0, 0x80) == 0);
+  assert(msi.identity == &msi && msi.pcie == &pcie &&
+         msi.endpoint.identity == &msi.endpoint && msi.endpoint.ready);
+  assert(pcie_brcmstb_msi_endpoint_initialize(&msi, &pcie, 1, 0, 0x80) == -EINVAL);
+  memset(&msi, 0, sizeof(msi));
+  pcie.msi_ready = false;
+  assert(pcie_brcmstb_msi_endpoint_initialize(&msi, &pcie, 1, 0, 0x80) == -EINVAL);
+  assert(msi.identity == NULL);
+  pcie.msi_ready = true;
+  pcie.msi_receiver_enabled = true;
+  assert(pcie_brcmstb_msi_endpoint_initialize(&msi, &pcie, 0x100, 0, 0x80) == -EINVAL);
+}
+
 int main(void)
 {
   struct pcie_brcmstb_s pcie;
@@ -417,6 +439,7 @@ int main(void)
   check_initial_validation();
   check_link_timeout();
   check_msi_configuration();
+  check_msi_endpoint_binding();
   puts("BCM2711 PCIe host controller tests passed.");
   return 0;
 }

@@ -11439,3 +11439,5 @@ PCIe只读能力发现后续：新增标准配置空间 capability list、MSI、
 PCIe MSI接收器后续：`pcie_brcmstb_msi_initialize`按BCM2711修订3.x寄存器合同选择MSI目标地址，配置内部MSI接收器和32路MSI状态，先屏蔽并清除旧pending，再回读确认；`msi_mask`支持显式向量屏蔽和残余pending隔离。失败时撤销目标地址和数据并保留不可用状态；该层没有端点MSI分配、GIC路由或ISR，尚无真机中断投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCIe MSI接收器接入后续：板级DTB必须声明`msi-controller`、指回PCIe自身的`msi-parent`和`pcie\0msi`中断名；`PCIEBRINGUP`在VL805能力查询后初始化BCM2711 MSI接收器并执行全32路屏蔽，输出`PCIEBRINGUP MSI`状态。失败保留诊断错误且不启用端点MSI，当前仍没有GIC路由、ISR或真实中断投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI端点与GIC层后续：新增端点capability事务配置和BCM2711父GIC向量分发。端点层支持单向量32位MSI地址，保存原状态、逐DWORD回读并回滚失败；GIC层覆盖32路槽位、显式arm、mask/clear/status验证、ISR分发和故障隔离。尚未把VL805或其他设备接入真实MSI启用，也未验证GIC真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
