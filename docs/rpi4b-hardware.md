@@ -11685,3 +11685,11 @@ GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B完成两条路�
 仅单引脚逻辑读写，无外部负载/电气测量；GIC145/146边沿中断、任务信号投递、
 其他引脚与高频并发仍未验收，`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+可恢复BRK异常真机验收（2026-12-24）：`--exception-test`在Pi 4B输出
+`BRKTEST PASS error=0`：临时BRK调试钩子捕获两次`brk #0x5a5a`，核对精确
+ELR/ESR、推进ELR并确认`tpidrro_el0`未变后注销钩子。原SD恢复且CRC32保持
+`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-exception-hw-20261224-arm64`。
+只覆盖BRK调试异常路径；其他异常类、嵌套异常、异常风暴与EL2/EL3交互仍未
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
