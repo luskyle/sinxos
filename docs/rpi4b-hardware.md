@@ -11586,3 +11586,11 @@ Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B完成串口�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-hw-20261224-arm64`。
 仍需故意超时复位、长期guard共存与断电恢复验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+RNG随机节点CLI真机验收（2026-12-24）：`--rng-cli`在Pi 4B完成
+`rng status→open urandom→read 64→read 512→close`会话，输出
+`RNG read bytes=64 crc=eb352e65`与`bytes=512 crc=2b3d6566`（只显示长度与
+CRC32，不打印随机字节），全部`error=0`；原SD恢复且CRC32保持`2d26bb8d`/
+`bff4c85f`。这只验证已播种随机节点在真机上的消费路径，不证明熵质量、
+再播种、长期健康、端口复用或并发读取；`hardware_verified=false`，全部20类
+硬件目标仍未完成。
