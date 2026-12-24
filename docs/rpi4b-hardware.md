@@ -11625,3 +11625,15 @@ status=00000002 response=00001000`：两轮真实WLAN固件上传/校验、CLM�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-runtime-hw-20261224-arm64`。
 仍缺关联/WPA2、ARP/UDP/TCP、错误凭据、在途断链、吞吐与长期并发验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过
+`PMUTEST PASS cpus=0x00000001 started=0x00000001 configured=1 version=1
+counters=7 implementer=0x41 min_cycles=21900 max_cycles=21900 min_events=23046
+max_events=23046 min_group_events=39716 max_group_events=39716 overflows=1
+group_cpus=1 interrupt_overflows=1 interrupt_dispatches=2 gic_injected=0
+error=0`：Cortex-A72 PMUv3（版本字段1、实现者0x41、7个事件计数器）完成周期、
+公共事件、事件组与近溢出计数，溢出中断经真实GIC SPI路径送达（未人工注入）并
+恢复原PMU状态。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-hw-20261224-arm64`。
+本次为单核构建，四核每CPU路由、长期计数、用户互斥与电源状态联动仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

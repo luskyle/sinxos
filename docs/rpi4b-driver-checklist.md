@@ -953,3 +953,5 @@ LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B通过ACT灯写入
 Watchdog故意超时复位真机验收（2026-12-24）：`--watchdog-reset-test`在Pi 4B通过`WATCHDOGTEST PASS error=0`并触发硬件复位（10.273s观测），原SD/CRC恢复；多客户端仲裁、寄存器故障与断电恢复仍未验收，`hardware_verified=false`。
 
 Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B通过（rounds=2、uploaded/verified=645379、irq=waits=23246、conflicts=2、closed=1 cleanup=0），未做关联/扫描，原SD/CRC恢复；WPA2、真实TCP/IP流量、在途断链与长期并发仍未验收，`hardware_verified=false`。
+
+PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过（PMUv3、7计数器、周期/事件/事件组/近溢出计数、溢出中断经真实GIC送达`gic_injected=0`、原状态恢复），原SD/CRC恢复；四核路由、长期计数与电源联动仍未验收，`hardware_verified=false`。
