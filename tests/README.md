@@ -604,6 +604,14 @@ ELF；不传第二参数时检查默认 `batched`。构建配置测试还检查�
 覆盖外设 IRQ、共享 IRQ、异常嵌套或 SMP；使用的注册与分发仍为
 旧实现或实验性 IRQ 核心。诊断配置启用 `CONFIG_ARCH_HAVE_IRQTRIGGER`。
 
+`tests/test_arm64_stack_frame.sh [BUILD_DIR] [MAX_BYTES]` 用
+`aarch64-none-elf-objdump` 反汇编 `sinxos-init`，拒绝任何 `sub sp, sp, ...`
+栈帧超过阈值的函数（默认 6144 字节）。这个检查来自一次真机事故：
+`raspi4b_rpivid_command_selftest` 曾在 8192 字节的 init 任务栈上分配
+16432 字节局部结构而挂起整板。`scripts/build_rpi4b_cli.sh` 在每次 objcopy
+后自动调用它；默认镜像与代表性真机镜像均通过，人为注入大栈副本会被拒绝。
+它只做静态栈帧判断，不替代运行时栈水位观测。
+
 `test_arm64_irq_boundary.sh BUILD_DIR legacy|sinxos` 检查调试构建中
 调度对象的保存/恢复调用、对应的最终 ELF 符号以及不存在另一套桥接
 包装函数；错误选择必须失败。它依赖未优化时的局部符号和直接调用，
