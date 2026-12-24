@@ -112,7 +112,7 @@ int pcie_intx_state_prepare(struct pcie_intx_state_s *state)
   int ret;
 
   if (state == NULL || state->identity != state ||
-      state->read16 == NULL || state->write16 == NULL || state->active)
+      state->read16 == NULL || state->active)
     {
       return state != NULL && state->active ? -EBUSY : -EINVAL;
     }

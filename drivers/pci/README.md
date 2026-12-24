@@ -59,4 +59,4 @@ GIC 路由和控制器向量；失败保留所属资源并要求显式 recover�
 读取 xHCI 能力。bridge bus/window 配置完成后才发 VL805 reset 通知。
 完整镜像、日志和历史访问异常见[硬件指南](../../docs/rpi4b-hardware.md)。
 
-新增`pcie_intx_session_*`把设备INTx状态机与调用方明确提供的单路GIC attach/enable/detach/disable组合。start先用`pcie_intx_state_prepare()`只读确认设备command未漂移，再依次attach、enable、清设备INTx Disable；任一步失败都逆序撤销并保留错误。stop先恢复设备command，再disable/detach路由；recover只续未完成清理，不重放设备命令；close要求设备、GIC与软件状态全部关闭。GIC号、接线与电平策略仍由调用方提供，不能据此声称Pi 4B板载INTx路线已发现或已真机投递。
+新增`pcie_intx_session_*`把设备INTx状态机与调用方明确提供的单路GIC attach/enable/detach/disable组合。start先用`pcie_intx_state_prepare()`只读确认设备command未漂移（该预检不要求写回调，真正enable仍要求写回调），再依次attach、enable、清设备INTx Disable；任一步失败都逆序撤销并保留错误。stop先恢复设备command，再disable/detach路由；recover只续未完成清理，不重放设备命令；close要求设备、GIC与软件状态全部关闭。GIC号、接线与电平策略仍由调用方提供，不能据此声称Pi 4B板载INTx路线已发现或已真机投递。

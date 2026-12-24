@@ -117,6 +117,7 @@ int main(void)
   reset();
   initialize(&caps, &state);
   state.write16 = NULL;
+  assert(pcie_intx_state_prepare(&state) == 0);
   assert(pcie_intx_state_enable(&state) == -ENOTSUP && !state.active);
 
   reset();
