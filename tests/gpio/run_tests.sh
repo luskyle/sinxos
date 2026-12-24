@@ -148,6 +148,22 @@ mutations = {
         '              int cleanup = normal(raspi4b_gpio_node_close(&g_node));\n',
         '              int cleanup = 0;\n',
     ),
+    'accept-zero-signal': (
+        '  if (ret < 0 || signal == 0u || signal > GPIO_SIGNAL_MAX)\n',
+        '  if (ret < 0 || signal > GPIO_SIGNAL_MAX)\n',
+    ),
+    'accept-oversize-signal': (
+        '  if (ret < 0 || signal == 0u || signal > GPIO_SIGNAL_MAX)\n',
+        '  if (ret < 0 || signal == 0u)\n',
+    ),
+    'skip-signal-register': (
+        '  ret = normal(file_ioctl(&g_file, GPIOC_REGISTER, signal));\n',
+        '  ret = 0;\n',
+    ),
+    'skip-signal-unregister': (
+        '  ret = normal(file_ioctl(&g_file, GPIOC_UNREGISTER, 0));\n',
+        '  ret = 0;\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-gpio-shell-mutation-') as work:
     for name, (old, new) in mutations.items():

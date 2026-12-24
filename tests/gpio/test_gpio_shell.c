@@ -49,8 +49,11 @@ static int g_file_open_error;
 static int g_file_close_error;
 static int g_gpio_read_error;
 static int g_gpio_write_error;
+static int g_signal_error;
+static int g_unsignal_error;
 static enum gpio_pintype_e g_file_pin_type;
 static unsigned int g_file_opens, g_file_closes, g_gpio_reads, g_gpio_writes;
+static unsigned int g_signal_calls, g_unsignal_calls;
 
 static void write_output(void *argument, const char *data, size_t length)
 {
@@ -118,6 +121,18 @@ int file_ioctl(struct file *file, int command, unsigned long argument)
         }
       g_ioctl_value = argument != 0u;
       return 0;
+    }
+  if (command == GPIOC_REGISTER)
+    {
+      assert(argument >= 1u && argument <= 63u);
+      g_signal_calls++;
+      return g_signal_error;
+    }
+  if (command == GPIOC_UNREGISTER)
+    {
+      assert(argument == 0u);
+      g_unsignal_calls++;
+      return g_unsignal_error;
     }
   return -EINVAL;
 }
@@ -525,6 +540,32 @@ int main(void)
   assert(run(line) == -EIO && !g_file_open);
   assert(g_model.node_close_calls == 1u);
   g_file_open_error = 0;
+
+#ifdef CONFIG_RASPI4B_GPIO_NODE_IRQ
+  strcpy(line, "gpio open 11 rising");
+  assert(run(line) == 0 && g_file_open);
+  strcpy(line, "gpio signal 0");
+  assert(run(line) == -EINVAL);
+  strcpy(line, "gpio signal 64");
+  assert(run(line) == -EINVAL);
+  strcpy(line, "gpio signal 12");
+  assert(run(line) == 0 && g_signal_calls == 1u);
+  g_signal_error = -EIO;
+  strcpy(line, "gpio signal 13");
+  assert(run(line) == -EIO && g_signal_calls == 2u);
+  g_signal_error = 0;
+  g_unsignal_error = -EIO;
+  strcpy(line, "gpio unsignal");
+  assert(run(line) == -EIO && g_unsignal_calls == 1u);
+  g_unsignal_error = 0;
+  strcpy(line, "gpio unsignal");
+  assert(run(line) == 0 && g_unsignal_calls == 2u);
+  strcpy(line, "gpio close");
+  assert(run(line) == 0);
+#else
+  strcpy(line, "gpio open 11 rising");
+  assert(run(line) == -ENOTSUP && !g_file_open);
+#endif
 
   puts("GPIO shell command tests passed.");
   return 0;

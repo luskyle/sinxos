@@ -16,6 +16,8 @@
 #endif
 #include "raspi4b_gpio_shell.h"
 
+#define GPIO_SIGNAL_MAX 63u
+
 static struct raspi4b_gpio_node_s g_node;
 static struct file g_file;
 static bool g_file_open;
@@ -391,6 +393,37 @@ static int write_command(const struct sinxos_shell_io_s *io, int argc,
   return reply(io, "write", ret);
 }
 
+static int signal_command(const struct sinxos_shell_io_s *io, int argc,
+                          char *argv[])
+{
+  uint32_t signal;
+  int ret;
+
+  if (argc != 3 || !g_file_open)
+    {
+      return reply(io, "signal", !g_file_open ? -EBUSY : -EINVAL);
+    }
+  ret = parse_u32(argv[2], &signal);
+  if (ret < 0 || signal == 0u || signal > GPIO_SIGNAL_MAX)
+    {
+      return reply(io, "signal", ret < 0 ? ret : -EINVAL);
+    }
+  ret = normal(file_ioctl(&g_file, GPIOC_REGISTER, signal));
+  return reply(io, "signal", ret);
+}
+
+static int unsignal_command(const struct sinxos_shell_io_s *io, int argc)
+{
+  int ret;
+
+  if (argc != 2 || !g_file_open)
+    {
+      return reply(io, "unsignal", !g_file_open ? -EBUSY : -EINVAL);
+    }
+  ret = normal(file_ioctl(&g_file, GPIOC_UNREGISTER, 0));
+  return reply(io, "unsignal", ret);
+}
+
 static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
 {
   if (io == NULL || io->write == NULL || argv == NULL || argc < 2)
@@ -421,6 +454,14 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
     {
       return write_command(io, argc, argv);
     }
+  if (strcmp(argv[1], "signal") == 0)
+    {
+      return signal_command(io, argc, argv);
+    }
+  if (strcmp(argv[1], "unsignal") == 0)
+    {
+      return unsignal_command(io, argc);
+    }
   return reply(io, "usage", -EINVAL);
 }
 
@@ -428,7 +469,7 @@ const struct sinxos_shell_command_s g_raspi4b_gpio_command =
 {
   "gpio",
   "Explicit Raspberry Pi 4B GPIO pin and edge IRQ session",
-  "gpio status|close|recover|open PIN float|up|down|output-low|output-high|rising|falling|both [latch-low|latch-high]|read|write 0|1",
-  "Select one GPIO2..27 explicitly. Output modes require an original hidden-latch assertion. Edge modes require the compiled IRQ route. After open, read uses GPIOC_READ and write 0|1 uses GPIOC_WRITE through /dev/gpioN. close and recover close the file before restoring the pin; close restores the pin and recover retries after failure. No pin is selected at boot.",
+  "gpio status|close|recover|open PIN float|up|down|output-low|output-high|rising|falling|both [latch-low|latch-high]|read|write 0|1|signal SIG|unsignal",
+  "Select one GPIO2..27 explicitly. Output modes require an original hidden-latch assertion. After open, read uses GPIOC_READ, write 0|1 uses GPIOC_WRITE, and signal/unsignal use GPIOC_REGISTER/GPIOC_UNREGISTER through /dev/gpioN; edge modes require the compiled IRQ route. close restores the pin and recover retries after failure. No pin is selected at boot.",
   command
 };
