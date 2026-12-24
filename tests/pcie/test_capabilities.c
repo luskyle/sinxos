@@ -39,21 +39,23 @@ static void linked(void)
 {
   reset();
   config[0x34] = 0x80;
-  config[0x80] = 0x05; config[0x81] = 0x90;
-  config[0x90] = 0x11; config[0x91] = 0xa0;
-  config[0xa0] = 0x10; config[0xa1] = 0;
+  config[0x80] = 0x05; config[0x81] = 0x98;
+  config[0x98] = 0x11; config[0x99] = 0xb0;
+  config[0xb0] = 0x10; config[0xb1] = 0;
   config[0x3c] = 7; config[0x3d] = 1;
-  config[0x82] = 0x81; config[0x83] = 0x10;
+  config[0x82] = 0x9b; config[0x83] = 0x11;
   config[0x84] = 0x34; config[0x85] = 0x12;
   config[0x86] = 0x78; config[0x87] = 0x56;
   config[0x88] = 0xbc; config[0x89] = 0xde;
   config[0x8a] = 0xf0; config[0x8b] = 0x9a;
   config[0x8c] = 0xcd; config[0x8d] = 0xab;
-  config[0x92] = 0x05; config[0x93] = 0xc0;
-  config[0x94] = 0x20; config[0x95] = 0x10;
+  config[0x90] = 0x55; config[0x91] = 0x00;
+  config[0x92] = 0x00; config[0x93] = 0x00;
+  config[0x94] = 0x11; config[0x95] = 0x00;
   config[0x96] = 0x00; config[0x97] = 0x00;
-  config[0x98] = 0x40; config[0x99] = 0x00;
-  config[0x9a] = 0x00; config[0x9b] = 0x00;
+  config[0x9a] = 0x03; config[0x9b] = 0xc0;
+  config[0x9c] = 0x20; config[0x9d] = 0x10;
+  config[0xa0] = 0x40; config[0xa1] = 0x00;
 }
 
 int main(void)
@@ -79,16 +81,19 @@ int main(void)
   assert(list.vendor == 0x1206 && list.device == 0x3483);
   assert(list.interrupt_line == 7 && list.interrupt_pin == 1);
   assert(list.types[0] == 5 && list.offsets[0] == 0x80 &&
-         list.types[1] == 0x11 && list.offsets[1] == 0x90 &&
-         list.types[2] == 0x10 && list.offsets[2] == 0xa0);
+         list.types[1] == 0x11 && list.offsets[1] == 0x98 &&
+         list.types[2] == 0x10 && list.offsets[2] == 0xb0);
 
   assert(pcie_capability_read_msi(read16, config, &list, &msi) == 0);
-  assert(msi.offset == 0x80 && msi.control == 0x1081 &&
+  assert(msi.offset == 0x80 && msi.control == 0x119b &&
          msi.address == 0x9af0debc56781234ull && msi.data == 0xabcd &&
-         msi.enabled && !msi.masked && msi.address64);
+         msi.enabled && msi.address64 && msi.per_vector_mask &&
+         msi.multiple_message_enable == 5 &&
+         msi.multiple_message_capable == 1 &&
+         msi.mask_bits == 0x55 && msi.pending_bits == 0x11);
   assert(pcie_capability_read_msix(read16, config, &list, &msix) == 0);
-  assert(msix.offset == 0x90 && msix.control == 0xc005 &&
-         msix.table_size == 6 && msix.table_bir_value == 0x1020 &&
+  assert(msix.offset == 0x98 && msix.control == 0xc003 &&
+         msix.table_size == 4 && msix.table_bir_value == 0x1020 &&
          msix.pba_bir_value == 0x0040 && msix.enabled && msix.masked);
 
   reset();

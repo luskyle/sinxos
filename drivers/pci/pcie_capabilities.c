@@ -117,7 +117,8 @@ int pcie_capability_read_msi(pcie_cfg16_s read, void *context,
   int ret = find_type(list, PCI_CAP_ID_MSI, &offset);
   if (ret != 0) { return ret; }
   uint16_t control, address_lo0, address_lo1, address_hi0 = 0;
-  uint16_t address_hi1 = 0, data;
+  uint16_t address_hi1 = 0, data, mask0 = 0, mask1 = 0;
+  uint16_t pending0 = 0, pending1 = 0;
   ret = read16(read, context, offset + 2u, &control);
   if (ret != 0) { return ret; }
   ret = read16(read, context, offset + 4u, &address_lo0);
@@ -135,16 +136,31 @@ int pcie_capability_read_msi(pcie_cfg16_s read, void *context,
     }
   ret = read16(read, context, data_offset, &data);
   if (ret != 0) { return ret; }
+  if ((control & 0x100u) != 0)
+    {
+      ret = read16(read, context, data_offset + 4u, &mask0);
+      if (ret != 0) { return ret; }
+      ret = read16(read, context, data_offset + 6u, &mask1);
+      if (ret != 0) { return ret; }
+      ret = read16(read, context, data_offset + 8u, &pending0);
+      if (ret != 0) { return ret; }
+      ret = read16(read, context, data_offset + 10u, &pending1);
+      if (ret != 0) { return ret; }
+    }
   info->offset = offset;
   info->control = control;
   info->address64 = (control & 0x80u) != 0;
+  info->per_vector_mask = (control & 0x100u) != 0;
+  info->multiple_message_enable = (uint8_t)((control >> 1) & 7u);
+  info->multiple_message_capable = (uint8_t)((control >> 4) & 7u);
   info->address = (uint64_t)address_lo0 |
                   ((uint64_t)address_lo1 << 16) |
                   ((uint64_t)address_hi0 << 32) |
                   ((uint64_t)address_hi1 << 48);
   info->data = data;
+  info->mask_bits = (uint32_t)mask0 | ((uint32_t)mask1 << 16);
+  info->pending_bits = (uint32_t)pending0 | ((uint32_t)pending1 << 16);
   info->enabled = (control & 1u) != 0;
-  info->masked = (control & 2u) != 0;
   return 0;
 }
 

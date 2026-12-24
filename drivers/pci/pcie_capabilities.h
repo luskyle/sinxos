@@ -37,9 +37,13 @@ struct pcie_msi_info_s
   uint16_t control;
   uint64_t address;
   uint16_t data;
+  uint32_t mask_bits;
+  uint32_t pending_bits;
+  uint8_t multiple_message_enable;
+  uint8_t multiple_message_capable;
   bool enabled;
-  bool masked;
   bool address64;
+  bool per_vector_mask;
 };
 
 struct pcie_msix_info_s
