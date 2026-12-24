@@ -11738,3 +11738,13 @@ latch及回读，再使能输出与GIC线，最后按屏蔽GIC→屏蔽输出→
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-hw-20261224-arm64`。
 接受IRQ130生命周期与MMIO读写恢复序列；真实owned源中断交付、HEVC作业提交/
 解码输出与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid命令自检真机失败与修复（2026-12-24）：`--rpivid-command-test`首次真机
+输出`RPIVIDCMDTEST FAIL error=-117 ... plan=0 ... recovery_error=-16`。根因一：
+自检把`session.command`复制到局部`plan_command`，而`phase1_prepare`要求
+`command->identity == command`，复制品仍指向原结构必然失败，已改为
+`plan_command.identity = &plan_command`。根因二：修复后objdump显示该自检栈帧
+16432字节（仅`job_runner`就6848字节），超过8192字节的init栈，导致板卡无响应；
+已将大结构改为静态存储，栈帧降到32字节。板卡需物理断电恢复，原SD未改动。
+媒体主机回归通过；修正后的镜像仍待上板复验，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

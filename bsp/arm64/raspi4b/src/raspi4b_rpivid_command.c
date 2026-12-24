@@ -213,33 +213,41 @@ int raspi4b_rpivid_command_selftest(
         }
       if (ret == 0)
         {
-          struct bcm2711_rpivid_command_s plan_command;
-          struct bcm2711_rpivid_hevc_prob_request_s prob_request;
-          struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
-          struct bcm2711_rpivid_hevc_sps_s sps;
-          struct bcm2711_rpivid_hevc_pps_s pps;
-          struct bcm2711_rpivid_hevc_slice_s slice;
-          struct bcm2711_rpivid_hevc_idr_plan_s job_plan;
-          struct bcm2711_rpivid_hevc_pps_s job_pps;
-          struct bcm2711_rpivid_hevc_slice_s job_slice;
-          struct bcm2711_rpivid_command_s job_command;
-          struct bcm2711_rpivid_phase1_plan_s phase2_phase1;
-          struct bcm2711_rpivid_phase2_output_s phase2_output;
-          struct bcm2711_rpivid_phase2_aux_s phase2_aux;
-          struct bcm2711_rpivid_phase2_plan_s phase2_plan;
-          struct raspi4b_rpivid_phase2_s native_phase2;
-          struct raspi4b_rpivid_buffers_s workspace;
-          struct bcm2711_rpivid_buffers_config_s buffers_config;
-          struct raspi4b_rpivid_phase1_s runner_phase1;
-          struct raspi4b_rpivid_phase2_s runner_phase2;
-          struct bcm2711_rpivid_hevc_job_runner_s job_runner;
-          struct bcm2711_rpivid_phase1_scratch_s scratch;
-          struct bcm2711_rpivid_phase1_plan_s plan;
-          struct raspi4b_rpivid_phase1_s native_phase1;
+          /* These structures total ~16 KiB; the init task stack is only
+           * 8 KiB, so keep them off the stack. The selftest runs once at
+           * boot and is not reentrant.
+           */
+          static struct bcm2711_rpivid_command_s plan_command;
+          static struct bcm2711_rpivid_hevc_prob_request_s prob_request;
+          static struct bcm2711_rpivid_hevc_prob_snapshot_s prob_snapshot;
+          static struct bcm2711_rpivid_hevc_sps_s sps;
+          static struct bcm2711_rpivid_hevc_pps_s pps;
+          static struct bcm2711_rpivid_hevc_slice_s slice;
+          static struct bcm2711_rpivid_hevc_idr_plan_s job_plan;
+          static struct bcm2711_rpivid_hevc_pps_s job_pps;
+          static struct bcm2711_rpivid_hevc_slice_s job_slice;
+          static struct bcm2711_rpivid_command_s job_command;
+          static struct bcm2711_rpivid_phase1_plan_s phase2_phase1;
+          static struct bcm2711_rpivid_phase2_output_s phase2_output;
+          static struct bcm2711_rpivid_phase2_aux_s phase2_aux;
+          static struct bcm2711_rpivid_phase2_plan_s phase2_plan;
+          static struct raspi4b_rpivid_phase2_s native_phase2;
+          static struct raspi4b_rpivid_buffers_s workspace;
+          static struct bcm2711_rpivid_buffers_config_s buffers_config;
+          static struct raspi4b_rpivid_phase1_s runner_phase1;
+          static struct raspi4b_rpivid_phase2_s runner_phase2;
+          static struct bcm2711_rpivid_hevc_job_runner_s job_runner;
+          static struct bcm2711_rpivid_phase1_scratch_s scratch;
+          static struct bcm2711_rpivid_phase1_plan_s plan;
+          static struct raspi4b_rpivid_phase1_s native_phase1;
 
           local.sealed = session.command.sealed;
           local.padded_bytes = session.command.padded_bytes;
           plan_command = session.command;
+          /* phase1_prepare requires command->identity == command; a plain
+           * copy would still point at session.command and be rejected.
+           */
+          plan_command.identity = &plan_command;
           plan_command.device_address = UINT64_C(0x00100000);
           scratch.pu_address = UINT64_C(0x00200000);
           scratch.coeff_address = UINT64_C(0x00300000);
