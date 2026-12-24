@@ -75,9 +75,11 @@ int main(void)
   close_unregister_error = -EIO;
   assert(sdhci_sdio_irq_close(&host, close_unregister, NULL) == -EIO);
   assert(!host.irq_enabled && close_unregisters == 2);
+  unsigned int cccr_writes = fake.cccr_writes;
   close_unregister_error = 0;
   assert(sdhci_sdio_irq_close(&host, close_unregister, NULL) == 0);
-  assert(!host.irq_enabled && close_unregisters == 3);
+  assert(!host.irq_enabled && close_unregisters == 3 &&
+         fake.cccr_writes == cccr_writes);
 
   puts("SDHCI SDIO IRQ close composition tests passed.");
   return 0;

@@ -38,6 +38,7 @@ struct fake_host_s
   int ignore_signal_irq;
   int ignore_cccr_irq;
   int ignore_cccr_irq_write;
+  unsigned int cccr_writes;
   int ignore_status_irq;
   int bad_wide_readback;
   uint32_t argument;
@@ -273,6 +274,10 @@ static void fake_write(void *context, unsigned int offset, uint32_t value)
                       (argument & 0xffu) == 0))))
                 {
                   fake.cccr[address] = argument & 0xffu;
+                  if (address == 4u)
+                    {
+                      fake.cccr_writes++;
+                    }
                 }
 
               data = fake.cccr[address];

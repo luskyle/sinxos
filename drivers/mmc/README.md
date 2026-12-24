@@ -155,3 +155,6 @@ host关闭失败时不触碰路由；host已关闭而路由注销失败时返回
 重放SDIO寄存器操作。`tests/mmc/test_sdhci_sdio_irq_close.c`覆盖两种错误阶段
 和反向控制。Pi 4B释放路径使用该组合接口，并在控制器关闭事实成立后清除
 板级已注册标记；真实共享IRQ清理仍待上板验收，`hardware_verified=false`。
+
+路由注销失败后的重试路径进一步用CCCR写计数确认：首次已关闭CCCR与host
+mask后，后续重试只再次调用板级注销回调，不再写SDIO寄存器。
