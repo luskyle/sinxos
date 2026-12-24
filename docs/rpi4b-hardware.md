@@ -11637,3 +11637,13 @@ error=0`：Cortex-A72 PMUv3（版本字段1、实现者0x41、7个事件计数�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-hw-20261224-arm64`。
 本次为单核构建，四核每CPU路由、长期计数、用户互斥与电源状态联动仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+四核SMP真机验收（2026-12-24）：`--smp-test`在Pi 4B通过
+`SMPTEST PASS cpus=0x0000000f arrived=4 counter=80000 iterations=20000
+ipi_calls=4 ipi_mask=0x0000000f error=0`：四个Cortex-A72核心经真实spin-table
+槽位释放，各完成20ms休眠与20,000次`spin_lock_irqsave`计数（共80,000），
+`nxsched_smp_call`发出的SGI在四核各执行一次。原SD恢复且CRC32保持
+`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-smp-hw-20261224-arm64`。
+长期多核压力、缓存/MMU一致性、CPU热插拔、保护模式与PMU每CPU路由仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

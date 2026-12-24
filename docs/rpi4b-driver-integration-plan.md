@@ -4128,3 +4128,5 @@ Watchdog故意超时复位真机验收（2026-12-24）：`--watchdog-reset-test`
 Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B通过两轮常驻WLAN启停（`rounds=2 uploaded=645379 verified=645379 irq=23246 waits=23246 conflicts=2 closed=1 cleanup=0`），函数2中断投递与所有权冲突拒绝均通过，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-runtime-hw-20261224-arm64`。关联/WPA2、真实TCP/IP、在途断链、吞吐与长期并发仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过，Cortex-A72 PMUv3（version=1、implementer=0x41、7计数器）完成周期/公共事件/事件组/近溢出计数，溢出中断经真实GIC SPI送达（`interrupt_dispatches=2 gic_injected=0`）并恢复原状态，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-pmu-hw-20261224-arm64`。四核每CPU路由、长期计数与电源联动仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+四核SMP真机验收（2026-12-24）：`--smp-test`在Pi 4B通过`SMPTEST PASS cpus=0x0000000f arrived=4 counter=80000 iterations=20000 ipi_calls=4 ipi_mask=0x0000000f error=0`，四核经真实spin-table释放并完成自旋锁与SGI投递，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-smp-hw-20261224-arm64`。长期压力、缓存/MMU一致性、CPU热插拔、保护模式与PMU每CPU路由仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
