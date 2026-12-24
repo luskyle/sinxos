@@ -951,3 +951,5 @@ OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成open/status/
 LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B通过ACT灯写入/回读`error=0`，`leds pwr`写firmware expgpio line 2稳定`-EIO`（固件持有）；修复`restore`对已满足状态跳过写后`restore error=0`、session关闭，原SD/CRC恢复。PWR灯控制、触发器与断电状态仍未验收，`hardware_verified=false`。
 
 Watchdog故意超时复位真机验收（2026-12-24）：`--watchdog-reset-test`在Pi 4B通过`WATCHDOGTEST PASS error=0`并触发硬件复位（10.273s观测），原SD/CRC恢复；多客户端仲裁、寄存器故障与断电恢复仍未验收，`hardware_verified=false`。
+
+Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B通过（rounds=2、uploaded/verified=645379、irq=waits=23246、conflicts=2、closed=1 cleanup=0），未做关联/扫描，原SD/CRC恢复；WPA2、真实TCP/IP流量、在途断链与长期并发仍未验收，`hardware_verified=false`。

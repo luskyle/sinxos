@@ -11614,3 +11614,14 @@ CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-reset-hw-20261224-arm64`。
 尚未验收长期多客户端截止期仲裁、真实寄存器故障保留与断电恢复，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B通过
+`WIFIRUNTIMETEST PASS error=0 stage=7 rounds=2 uploaded=645379 verified=645379
+irq=23246 waits=23246 closed=1 cleanup=0 conflicts=2 sd_reads=0 init=8
+status=00000002 response=00001000`：两轮真实WLAN固件上传/校验、CLM、版本与MAC
+查询、Function 2中断投递（23246次）、第二次所有权冲突拒绝和干净关闭均通过；
+未做UP/join/scan，未声明RF关联。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。
+证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-runtime-hw-20261224-arm64`。
+仍缺关联/WPA2、ARP/UDP/TCP、错误凭据、在途断链、吞吐与长期并发验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

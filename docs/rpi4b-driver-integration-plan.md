@@ -4124,3 +4124,5 @@ OTP只读CLI真机验收（2026-12-24）：`--otp-cli`在Pi 4B完成`otp open→
 LED控制CLI真机验收（2026-12-24）：`--led-cli`在Pi 4B验证`leds act on/off`写入回读`error=0`、`leds pwr`对固件持有expgpio line 2返回`-EIO`；修复restore对已满足目标状态跳过写后`leds restore error=0`且会话正常关闭，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-led-cli-hw-20261224-arm64`。PWR灯控制、LED触发器、断电行为与启动写仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 Watchdog故意超时复位真机验收（2026-12-24）：`--watchdog-reset-test`在Pi 4B完成`WATCHDOGTEST PASS error=0 timeout_ms=3000 before=1949 after=2998 restart=2998`并在`WATCHDOGRESET ARMED timeout_ms=3000`后触发复位（观测10.273s），原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-reset-hw-20261224-arm64`。多客户端仲裁、寄存器故障与断电恢复仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B通过两轮常驻WLAN启停（`rounds=2 uploaded=645379 verified=645379 irq=23246 waits=23246 conflicts=2 closed=1 cleanup=0`），函数2中断投递与所有权冲突拒绝均通过，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-runtime-hw-20261224-arm64`。关联/WPA2、真实TCP/IP、在途断链、吞吐与长期并发仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
