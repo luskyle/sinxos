@@ -11710,3 +11710,12 @@ last=b2aa7578 error=0`：验证只读打开（写打开返回`-EACCES`）、512�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-read-hw-20261224-arm64`。
 仅只读PIO路径；写路径、介质错误、热插拔、其他卡与长期恢复仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B输出
+`RPIVIDTEST PASS error=0 version=0x00000202 ictrl=0x88800044 active1=0
+active2=0 clock=1/1`：经准入的DTB资源读到RPiVid版本2.2、ICTRL值，确认两个
+控制端口均未激活且驱动时钟已开启；未做复位、作业提交、时钟或电源写操作。
+原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-hw-20261224-arm64`。
+仅接受只读识别；复位、时钟/电源所有权、IRQ、作业调度、HEVC解码输出与渲染
+仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

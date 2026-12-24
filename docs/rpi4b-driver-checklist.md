@@ -969,3 +969,5 @@ GPIO显式CLI真机验收（2026-12-24）：`--gpio-cli`在Pi 4B通过引脚17�
 可恢复BRK异常真机验收（2026-12-24）：`--exception-test`在Pi 4B输出`BRKTEST PASS error=0`（两次brk #0x5a5a精确ELR/ESR匹配并恢复），原SD/CRC恢复；其他异常类、嵌套与异常风暴仍未验收，`hardware_verified=false`。
 
 SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDREADTEST PASS`（只读几何/扇区0/1/末扇区/越界拒绝，扇区0 CRC与U-Boot MBR一致），原SD/CRC恢复；写路径、介质错误与热插拔仍未验收，`hardware_verified=false`。
+
+RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B通过`RPIVIDTEST PASS version=0x00000202 ictrl=0x88800044 active1=0 active2=0 clock=1/1`，只读识别后原SD/CRC恢复；复位、IRQ、作业调度与HEVC输出仍未验收，`hardware_verified=false`。
