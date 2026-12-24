@@ -4105,3 +4105,5 @@ Function 2板级中断诊断阶段：新增默认关闭的`RASPI4B_WIFI_CONTROL_
 蓝牙CLI入口阶段：新增默认关闭的`--bt-cli --bt-hcd FILE --bt-license FILE`独立镜像，显式注册`bt`命令而不自动启动，首次`bt open`只创建worker、`bt start`才操作蓝牙硬件；构建拒绝QEMU、缺失资源和与`--bt-firmware-test`同时使用。完整蓝牙回归、配置隔离及默认/固件诊断/CLI三种ARM64清洁构建通过；测试HCD只证明链接与符号隔离，真实HCD/许可、PL011控制台引脚迁移和真机下载/配对/GATT/重连仍未验收，`hardware_verified=false`。
 
 真实蓝牙HCD资源阶段（2026-12-24）：从Ubuntu官方`bluez-firmware` 1.2-7取得`BCM4345C0.hcd`（57622字节、291条命令）与包内`copyright`许可文本，经`prepare_bcm_hcd_resources.py`校验通过并构建真实`--bt-cli` ARM64镜像。镜像只验证真实资源接入、符号隔离与构建；PL011控制台占用GPIO32/33导致的AUX UART `-EBUSY`、下载、HCI配对/GATT/重连和失败恢复仍未真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+AUX mini UART中断接收核心阶段（2026-12-24）：`drivers/serial/bcm2835_aux_uart.c`新增IIR/IER驱动的RX中断核心，保存寄存器、只开IER bit0、8字节FIFO预算与64字节软件环、接收错误和软件溢出分离、合并通知及计数器，错误/通知失败关闭RX；主机回归和真实`--bt-cli` ARM64镜像构建通过。尚无板级GIC 125共享分发装配、真实AUX中断收发和蓝牙真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

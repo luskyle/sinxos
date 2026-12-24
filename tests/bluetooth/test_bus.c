@@ -74,6 +74,16 @@ bool up_interrupt_context(void)
   return current != NULL && current->model.interrupt;
 }
 
+irqstate_t up_irq_save(void)
+{
+  return 0;
+}
+
+void up_irq_restore(irqstate_t flags)
+{
+  (void)flags;
+}
+
 static void configure_pin(unsigned int pin, unsigned int function,
                           unsigned int pull)
 {

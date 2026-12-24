@@ -9,6 +9,10 @@
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 
+#define BCM2835_AUX_UART_RX_CAPACITY 64u
+#define BCM2835_AUX_UART_RX_FIFO 8u
+#define BCM2835_AUX_UART_IRQ_BUDGET 8u
+
 struct bcm2835_aux_uart_ops_s
 {
   int (*read)(void *context, unsigned int offset, uint32_t *value);
@@ -37,6 +41,18 @@ struct bcm2835_aux_uart_s
   uint32_t current_lcr;
   uint32_t current_cntl;
   uint32_t current_baud;
+  unsigned char rx_buffer[BCM2835_AUX_UART_RX_CAPACITY];
+  unsigned int rx_head;
+  unsigned int rx_tail;
+  unsigned int rx_interrupts;
+  unsigned int rx_received;
+  unsigned int rx_overruns;
+  unsigned int rx_overflow;
+  unsigned int rx_errors;
+  int rx_error;
+  int (*rx_notify)(void *argument);
+  void *rx_notify_argument;
+  bool rx_enabled;
   bool ready;
   bool active;
   bool fault;
@@ -82,3 +98,33 @@ int bcm2835_aux_uart_stop(struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_recover(struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_restore(struct bcm2835_aux_uart_s *uart);
 int bcm2835_aux_uart_uninitialize(struct bcm2835_aux_uart_s *uart);
+
+/* Interrupt receive path. The caller owns the shared AUX level-high GIC IRQ
+ * and the AUX top-level status register, and must call the interrupt path only
+ * when the AUX mini-UART source bit is set. The core drains only its own RX
+ * FIFO (8 bytes per budget pass), latches errors and overflow separately from
+ * queued good bytes, and posts the empty-to-ready notification once per pass.
+ * Enabling RX interrupts sets only IER.RX; TX interrupts remain disabled.
+ */
+int bcm2835_aux_uart_rx_prepare(struct bcm2835_aux_uart_s *uart,
+                                int (*notify)(void *argument),
+                                void *argument);
+int bcm2835_aux_uart_rx_enable(struct bcm2835_aux_uart_s *uart);
+int bcm2835_aux_uart_rx_disable(struct bcm2835_aux_uart_s *uart);
+int bcm2835_aux_uart_rx_interrupt(struct bcm2835_aux_uart_s *uart);
+int bcm2835_aux_uart_rx_ready(const struct bcm2835_aux_uart_s *uart);
+int bcm2835_aux_uart_rx_pop(struct bcm2835_aux_uart_s *uart, unsigned char *byte);
+int bcm2835_aux_uart_rx_error_pending(struct bcm2835_aux_uart_s *uart);
+
+struct bcm2835_aux_uart_rx_counters_s
+{
+  unsigned int received;
+  unsigned int overruns;
+  unsigned int overflow;
+  unsigned int errors;
+  unsigned int interrupts;
+};
+
+int bcm2835_aux_uart_rx_counters(
+  const struct bcm2835_aux_uart_s *uart,
+  struct bcm2835_aux_uart_rx_counters_s *counters);

@@ -11512,3 +11512,11 @@ CRC32 前后保持 `2d26bb8d`/`bff4c85f`。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-base-drivers-20261224-arm64`。
 这些结果仍是窄范围只读诊断，不代表持续 GPIO 输出、设备节点、熵质或热保护
 执行，全部 20 类硬件保持 `hardware_verified=false`。
+
+AUX mini UART中断接收核心（2026-12-24）：`drivers/serial/bcm2835_aux_uart.c`
+新增IIR/IER驱动的RX中断核心，保存原寄存器、只启用IER bit0、按8字节预算
+排空硬件FIFO到64字节软件环，分离接收错误与软件溢出，通知合并并提供计数器、
+读失败关闭RX及原有恢复/还原语义。新增`tests/bluetooth/test_aux_uart_irq.c`，
+完整蓝牙回归通过，真实`--bt-cli` ARM64镜像重建通过。尚无板级GIC 125
+共享分发装配、真实AUX中断收发或蓝牙真机验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

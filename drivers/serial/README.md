@@ -697,3 +697,22 @@ canonical行规则、硬件ECR按类清除或真实线缆break验收，`hardware
 或按`ICRNL`转为NL；读取到NL时可按`INLCR`转为CR，再应用`ISTRIP`。这些
 转换只作用于错误分类已处理的正常字节，错误仍按原路径上报；`TCGETS`保存
 回读这些标志，`INPCK`、`IXON`等仍未支持。
+
+## BCM2835/BCM2711 AUX mini UART 中断接收核心（2026-12-24）
+
+`bcm2835_aux_uart.c/.h` 在同一 `CONFIG_BCM2835_AUX_UART` 对象中新增中断
+接收路径：`rx_prepare` 要求控制器已配置且 IER 没有除 RX 之外的位，
+`rx_enable`/`rx_disable` 只切换 `IER` bit0（TX 中断保持关闭），每次
+`rx_interrupt` 检查 IIR bit0（1 表示无挂起）与 bits2:1（`10` 表示接收），
+并以 8 字节预算排空 8 字节硬件 FIFO。软件环容量 64 字节、有效 63 字节；
+接收错误（位 4..2，含 overrun）与环溢出分别计入 `overruns`/`overflow`，
+`pop` 先一次性上报 `-EIO`/`-EOVERFLOW`，不破坏已排队的正常字节。
+通知只在空到非空或错误出现时调用一次；通知或寄存器失败锁存错误、关闭
+RX 中断并保留计数器供恢复检查。启用 IRQ 接收期间轮询读返回 `-EBUSY`。
+`stop`/`restore`/`recover` 都关闭 IER 并清空软件环，保持原寄存器恢复语义。
+
+`tests/bluetooth/run_tests.sh` 新增 `tests/bluetooth/test_aux_uart_irq.c`
+覆盖 IIR 无挂起、RX ID、8 字节 FIFO、环回绕、错误字节、溢出、通知合并、
+计数器、读失败和恢复/还原；该核心不注册 GIC，由板级共享 AUX 中断
+（GIC 125，对应 DT SPI93）分发给 mini UART/SPI1/SPI2 三个源，尚无板级
+装配或真机验收。

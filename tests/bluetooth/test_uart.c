@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "sinxos/arch/irq.h"
 #include "drivers/serial/bcm2835_aux_uart.h"
 
 #define IO 0x00u
@@ -29,6 +30,16 @@ static struct model_s model;
 bool up_interrupt_context(void)
 {
   return false;
+}
+
+irqstate_t up_irq_save(void)
+{
+  return 0;
+}
+
+void up_irq_restore(irqstate_t flags)
+{
+  (void)flags;
 }
 
 static int mread(void *c,unsigned o,uint32_t *v)

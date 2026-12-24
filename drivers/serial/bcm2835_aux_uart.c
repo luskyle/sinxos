@@ -10,6 +10,7 @@
 
 #define IO 0x00u
 #define IER 0x04u
+#define IIR 0x08u
 #define LCR 0x0cu
 #define MCR 0x10u
 #define LSR 0x14u
@@ -27,6 +28,12 @@
 #define CNTL_RTS 0x04u
 #define CNTL_CTS 0x08u
 #define LCR_8N1 0x03u
+
+#define IER_RX 0x01u
+#define IER_TX 0x02u
+#define IIR_NO_PENDING 0x01u
+#define IIR_ID_MASK 0x06u
+#define IIR_ID_RX 0x04u
 
 static bool valid(const struct bcm2835_aux_uart_s *uart)
 {
@@ -212,6 +219,10 @@ static int restore_original(struct bcm2835_aux_uart_s *uart)
       uart->current_lcr = uart->original_lcr;
       uart->current_cntl = uart->original_cntl;
       uart->current_baud = uart->original_baud;
+      uart->rx_head = 0;
+      uart->rx_tail = 0;
+      uart->rx_enabled = false;
+      uart->rx_error = 0;
       uart->active = false;
       uart->fault = false;
     }
@@ -417,6 +428,10 @@ int bcm2835_aux_uart_read(struct bcm2835_aux_uart_s *uart, uint8_t *bytes,
     {
       return -EINVAL;
     }
+  if (uart->rx_enabled)
+    {
+      return -EBUSY;
+    }
   uint64_t start = now_us(uart);
   unsigned int operations = 0;
   unsigned int limit = timeout_us * 2u + 1024u;
@@ -463,6 +478,13 @@ int bcm2835_aux_uart_stop(struct bcm2835_aux_uart_s *uart)
       uart->fault = true;
       return ret;
     }
+  ret = write_verify(uart, IER, 0);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return -EUCLEAN;
+    }
+  uart->current_ier = 0;
   ret = write_verify(uart, CNTL, 0);
   if (ret < 0)
     {
@@ -470,6 +492,10 @@ int bcm2835_aux_uart_stop(struct bcm2835_aux_uart_s *uart)
       return -EUCLEAN;
     }
   uart->current_cntl = 0;
+  uart->rx_head = 0;
+  uart->rx_tail = 0;
+  uart->rx_enabled = false;
+  uart->rx_error = 0;
   uart->active = false;
   return 0;
 }
@@ -511,6 +537,10 @@ int bcm2835_aux_uart_recover(struct bcm2835_aux_uart_s *uart)
   uart->current_lcr = uart->original_lcr;
   uart->current_baud = uart->original_baud;
   uart->current_cntl = 0;
+  uart->rx_head = 0;
+  uart->rx_tail = 0;
+  uart->rx_enabled = false;
+  uart->rx_error = 0;
   uart->active = false;
   uart->fault = false;
   return 0;
@@ -574,4 +604,262 @@ int bcm2835_aux_uart_uninitialize(struct bcm2835_aux_uart_s *uart)
     }
   memset(uart, 0, sizeof(*uart));
   return 0;
+}
+
+static unsigned int rx_next(unsigned int index)
+{
+  return (index + 1u) % BCM2835_AUX_UART_RX_CAPACITY;
+}
+
+static bool rx_queued(const struct bcm2835_aux_uart_s *uart)
+{
+  return uart->rx_head != uart->rx_tail;
+}
+
+int bcm2835_aux_uart_rx_prepare(struct bcm2835_aux_uart_s *uart,
+                                int (*notify)(void *argument),
+                                void *argument)
+{
+  int ret;
+
+  if (!valid(uart) || notify == NULL || !uart->active || uart->fault)
+    {
+      return -EINVAL;
+    }
+  if ((uart->current_ier & ~IER_RX) != 0)
+    {
+      return -EBUSY;
+    }
+  ret = matches(uart);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return ret;
+    }
+  uart->rx_head = 0;
+  uart->rx_tail = 0;
+  uart->rx_interrupts = 0;
+  uart->rx_received = 0;
+  uart->rx_overruns = 0;
+  uart->rx_overflow = 0;
+  uart->rx_errors = 0;
+  uart->rx_error = 0;
+  uart->rx_notify = notify;
+  uart->rx_notify_argument = argument;
+  uart->rx_enabled = false;
+  return bcm2835_aux_uart_rx_disable(uart);
+}
+
+int bcm2835_aux_uart_rx_enable(struct bcm2835_aux_uart_s *uart)
+{
+  int ret;
+  uint32_t mask;
+
+  if (!valid(uart) || !uart->active || uart->fault ||
+      uart->rx_notify == NULL)
+    {
+      return -EINVAL;
+    }
+  ret = matches(uart);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return ret;
+    }
+  mask = (uart->current_ier & ~IER_TX) | IER_RX;
+  ret = write_verify(uart, IER, mask);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return -EUCLEAN;
+    }
+  uart->current_ier = mask;
+  uart->rx_enabled = true;
+  return 0;
+}
+
+int bcm2835_aux_uart_rx_disable(struct bcm2835_aux_uart_s *uart)
+{
+  int ret;
+  uint32_t mask;
+
+  if (!valid(uart) || uart->fault)
+    {
+      return -EINVAL;
+    }
+  mask = uart->current_ier & ~(IER_RX | IER_TX);
+  ret = write_verify(uart, IER, mask);
+  if (ret < 0)
+    {
+      uart->fault = true;
+      return -EUCLEAN;
+    }
+  uart->current_ier = mask;
+  uart->rx_enabled = false;
+  return 0;
+}
+
+int bcm2835_aux_uart_rx_ready(const struct bcm2835_aux_uart_s *uart)
+{
+  int ready;
+
+  if (!valid(uart))
+    {
+      return 0;
+    }
+  irqstate_t flags = up_irq_save();
+  ready = uart->rx_error != 0 || rx_queued(uart);
+  up_irq_restore(flags);
+  return ready;
+}
+
+int bcm2835_aux_uart_rx_error_pending(struct bcm2835_aux_uart_s *uart)
+{
+  int error;
+
+  if (!valid(uart))
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = up_irq_save();
+  error = uart->rx_error;
+  up_irq_restore(flags);
+  return error;
+}
+
+int bcm2835_aux_uart_rx_counters(
+  const struct bcm2835_aux_uart_s *uart,
+  struct bcm2835_aux_uart_rx_counters_s *counters)
+{
+  if (!valid(uart) || counters == NULL)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = up_irq_save();
+  counters->received = uart->rx_received;
+  counters->overruns = uart->rx_overruns;
+  counters->overflow = uart->rx_overflow;
+  counters->errors = uart->rx_errors;
+  counters->interrupts = uart->rx_interrupts;
+  up_irq_restore(flags);
+  return 0;
+}
+
+int bcm2835_aux_uart_rx_pop(struct bcm2835_aux_uart_s *uart,
+                            unsigned char *byte)
+{
+  int error;
+
+  if (!valid(uart) || byte == NULL)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = up_irq_save();
+  if (uart->rx_error != 0)
+    {
+      error = uart->rx_error;
+      uart->rx_error = 0;
+      up_irq_restore(flags);
+      return error;
+    }
+  if (!rx_queued(uart))
+    {
+      up_irq_restore(flags);
+      return -EAGAIN;
+    }
+  *byte = uart->rx_buffer[uart->rx_tail];
+  uart->rx_tail = rx_next(uart->rx_tail);
+  up_irq_restore(flags);
+  return 1;
+}
+
+static int rx_fail(struct bcm2835_aux_uart_s *uart, int error)
+{
+  uart->rx_error = uart->rx_error != 0 ? uart->rx_error : error;
+  uart->rx_errors++;
+  (void)bcm2835_aux_uart_rx_disable(uart);
+  return error;
+}
+
+int bcm2835_aux_uart_rx_interrupt(struct bcm2835_aux_uart_s *uart)
+{
+  unsigned int count;
+  unsigned int next;
+  uint32_t iir;
+  uint32_t lsr;
+  uint32_t value;
+  bool was_ready;
+  int ret;
+
+  if (!valid(uart) || !uart->active || uart->rx_notify == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!uart->rx_enabled || uart->fault)
+    {
+      return 0;
+    }
+
+  irqstate_t flags = up_irq_save();
+  uart->rx_interrupts++;
+  was_ready = uart->rx_error != 0 || rx_queued(uart);
+  ret = reg_read(uart, IIR, &iir);
+  if (ret < 0)
+    {
+      ret = rx_fail(uart, ret);
+      up_irq_restore(flags);
+      return ret;
+    }
+  if ((iir & IIR_NO_PENDING) != 0 || (iir & IIR_ID_MASK) != IIR_ID_RX)
+    {
+      up_irq_restore(flags);
+      return 0;
+    }
+
+  for (count = 0; count < BCM2835_AUX_UART_IRQ_BUDGET; count++)
+    {
+      ret = reg_read(uart, LSR, &lsr);
+      if (ret < 0)
+        {
+          ret = rx_fail(uart, ret);
+          break;
+        }
+      if ((lsr & LSR_DR) == 0)
+        {
+          break;
+        }
+      ret = reg_read(uart, IO, &value);
+      if (ret < 0)
+        {
+          ret = rx_fail(uart, ret);
+          break;
+        }
+      if ((lsr & LSR_ERR) != 0)
+        {
+          uart->rx_overruns++;
+          uart->rx_error = uart->rx_error != 0 ? uart->rx_error : -EIO;
+          continue;
+        }
+      next = rx_next(uart->rx_head);
+      if (next == uart->rx_tail)
+        {
+          uart->rx_overflow++;
+          uart->rx_error = uart->rx_error != 0 ? uart->rx_error : -EOVERFLOW;
+          continue;
+        }
+      uart->rx_buffer[uart->rx_head] = (unsigned char)value;
+      uart->rx_head = next;
+      uart->rx_received++;
+    }
+  if (ret >= 0 && !was_ready &&
+      (uart->rx_error != 0 || rx_queued(uart)))
+    {
+      ret = uart->rx_notify(uart->rx_notify_argument);
+      if (ret < 0)
+        {
+          ret = rx_fail(uart, ret);
+        }
+    }
+  up_irq_restore(flags);
+  return ret < 0 ? ret : 0;
 }
