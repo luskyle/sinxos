@@ -634,6 +634,14 @@ wire 命令及共用 DMA 换算4242个边界模型通过 ASan/UBSan。失败后�
 PP 不代表 VBUS 电气隔离或供电授权。87个场景验证5端口/双方向/
 写丢失/读回错误、其他端口与 W1C 保留。
 
+`xhci_port_change_read/clear` 读取单个根端口的 CSC/PEC/PRC/PLC 等
+PORTSC change 位；clear 只允许调用方明确确认的 W1C 集合，拒绝
+活动 slot、过流/过流变化，写入时保留其它只读链路和状态字段，
+写后回读确认目标位消失。未确认的其他 change 位保留给后续观察，
+不自动完成设备移除、重连或端口复位。241个场景覆盖5端口、清除
+子集、写丢失/读回错误、过流拒绝和其他端口隔离；尚无真实拔插、
+设备重枚举或 xHC IRQ 验收。
+
 Pi 4B `--usb-storage-test` 现显式绑定 root、可选板载 Hub 的直接 child、
 VID/PID、configuration descriptor index、interface、LUN 和已确认的
 供电额度。两个 PCIe 检查成功后才进入共享 owner/15秒 watchdog，

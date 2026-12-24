@@ -1033,6 +1033,98 @@ int xhci_port_read(const struct xhci_s *xhci, unsigned int port,
   return 0;
 }
 
+static int xhci_port_change_state(const struct xhci_s *xhci,
+                                  unsigned int port,
+                                  uint32_t *portsc)
+{
+  uintptr_t address;
+  uint32_t value;
+
+  if (xhci == NULL || portsc == NULL || !xhci->running)
+    {
+      return xhci == NULL || portsc == NULL ? -EINVAL : -ENODEV;
+    }
+  address = xhci_port_address(xhci, port);
+  if (address == 0)
+    {
+      return -EINVAL;
+    }
+  value = xhci_read32(xhci, address, 0);
+  if (value == UINT32_MAX || (value & (XHCI_PORTSC_OC | XHCI_PORTSC_OCC)))
+    {
+      return -EIO;
+    }
+  *portsc = value;
+  return 0;
+}
+
+int xhci_port_change_read(const struct xhci_s *xhci, unsigned int port,
+                          uint32_t *change)
+{
+  uint32_t value;
+  int ret;
+
+  if (change == NULL)
+    {
+      return -EINVAL;
+    }
+  ret = xhci_port_change_state(xhci, port, &value);
+  if (ret != 0)
+    {
+      return ret;
+    }
+  *change = value & XHCI_PORTSC_CHANGE_BITS;
+  return 0;
+}
+
+int xhci_port_change_clear(struct xhci_s *xhci, unsigned int port,
+                           uint32_t expected, uint32_t *cleared)
+{
+  uintptr_t address;
+  uint32_t value;
+  uint32_t after;
+  int ret;
+
+  if (cleared == NULL || (expected & ~XHCI_PORTSC_CHANGE_BITS) != 0 ||
+      expected == 0)
+    {
+      return -EINVAL;
+    }
+  ret = xhci_port_change_state(xhci, port, &value);
+  if (ret != 0)
+    {
+      return ret;
+    }
+  for (unsigned int slot = 1; slot <= xhci->max_slots; slot++)
+    {
+      if (xhci->devices[slot] != NULL &&
+          xhci->devices[slot]->root_port == port)
+        {
+          return -EBUSY;
+        }
+    }
+  if ((value & expected) != expected)
+    {
+      return -EUCLEAN;
+    }
+
+  address = xhci_port_address(xhci, port);
+  xhci_write32(xhci, address, 0,
+               (value & XHCI_PORTSC_PRESERVE) | expected);
+  after = xhci_read32(xhci, address, 0);
+  if (after == UINT32_MAX || (after & (XHCI_PORTSC_OC | XHCI_PORTSC_OCC)))
+    {
+      return -EIO;
+    }
+  if ((after & expected) != 0)
+    {
+      return -EUCLEAN;
+    }
+
+  *cleared = expected;
+  return 0;
+}
+
 int xhci_port_power(const struct xhci_s *xhci, unsigned int port, bool on)
 {
   if (xhci == NULL || !xhci->running)

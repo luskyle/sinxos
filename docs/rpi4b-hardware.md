@@ -11443,3 +11443,5 @@ PCIe MSI接收器接入后续：板级DTB必须声明`msi-controller`、指回PC
 PCIe MSI端点与GIC层后续：新增端点capability事务配置和BCM2711父GIC向量分发。端点层支持单向量32位MSI地址，保存原状态、逐DWORD回读并回滚失败；GIC层覆盖32路槽位、显式arm、mask/clear/status验证、ISR分发和故障隔离。尚未把VL805或其他设备接入真实MSI启用，也未验证GIC真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCIe MSI组合会话后续：新增`pcie_msi_session_*`把控制器内部接收器、端点capability、GIC父中断和单路向量串接，start在端点启用前完成GIC注册与arm，stop先关端点源再释放路由，失败保留资源并需要显式recover。端点Message Data按PCI规范以16位写，保留相邻配置字段；组合主机测试通过，但没有选择VL805/其他真实设备、GIC真机投递或长期恢复证据，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+xHCI端口变更监测后续：`xhci_port_change_read/clear`只处理指定根端口的CSC/PEC等PORTSC W1C变更，活动设备或过流状态会拒绝，清除写后回读验证并保留未确认变化。尚无真实USB拔插、重枚举、xHC IRQ或设备类热插拔恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

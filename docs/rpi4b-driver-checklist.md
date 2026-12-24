@@ -899,3 +899,5 @@ PCIe MSI接收器接入阶段（2026-12-24）：`raspi4b_pcie_resources`现在�
 PCIe MSI端点与GIC层阶段（2026-12-24）：新增`pcie_msi_endpoint_*`保存并验证单向量32位MSI capability，要求Memory Space/Bus Master已启用、原capability禁用且不支持per-vector mask，按先禁用、写地址/数据、回读三个DWORD、最后Enable的顺序配置；失败回滚到禁用原状态，清理失败保留FAULT。新增`bcm2711_pcie_msi_irq_*`管理32路槽位、父GIC生命周期、显式arm、all-mask/clear/status验证和ISR分发；未知pending、回调失败或清理失败会禁用GIC并保留会话。PCIe控制器新增持久绑定回调，已有接收器和16位能力接口回归通过；端点、失败注入、GIC生命周期和捕获handler分发测试通过。尚无真实端点MSI写入、VL805/其他设备中断请求、GIC真机投递或硬件验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCIe MSI组合会话阶段（2026-12-24）：新增`pcie_msi_session_*`，只在已初始化且启用的BCM2711内部接收器上绑定端点MSI capability；初始化只验证/预留，start按“屏蔽控制器→attach并enable父GIC→arm向量→最后使能端点”顺序执行，stop按相反顺序关闭，失败保留所属资源并禁止隐式重试。新增BCM2711 16位配置写辅助函数和端点Message Data半字写，组合主机测试验证GIC捕获handler、端点回读/Failure清理和可恢复关闭。该层仍不是实际设备接入，尚无VL805 MSI请求、真机GIC路由或中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+xHCI端口变更监测阶段（2026-12-24）：新增`xhci_port_change_read/clear`，读取单个根端口的PORTSC变更位；clear只写调用方明确确认的CSC/PEC等W1C位，拒绝活动slot、过流/过流变化，保留其他状态与未确认变化，写后回读确认。241个寄存器场景覆盖五端口隔离、写丢失/读回错误和拒绝路径；不自动枚举、复位或声称热插拔完成，无真实拔插或xHC IRQ验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

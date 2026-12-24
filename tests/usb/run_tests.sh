@@ -64,6 +64,13 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/usb/test_xhci_port_change.c" \
+  "${root}/drivers/usb/xhci.c" -o "${port_binary}"
+"${port_binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/usb/test_xhci_bulk_reset.c" \
   "${root}/drivers/usb/xhci.c" -o "${reset_binary}"
 "${reset_binary}"
