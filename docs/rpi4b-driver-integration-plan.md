@@ -4152,3 +4152,5 @@ RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过`RP
 RPiVid命令自检失败修复（2026-12-24）：`--rpivid-command-test`真机发现两处缺陷：复制命令块导致`plan_command.identity`失效（恒`plan=0`），以及16432字节栈帧超过8192字节init栈导致板卡无响应；已修复identity并把大结构改静态（栈帧32字节）。主机媒体回归通过，镜像待上板复验，`hardware_verified=false`。
 
 RPiVid栈帧溢出修复后续（2026-12-24）：新增`tests/test_arm64_stack_frame.sh`检查镜像内函数栈帧（阈值6144字节），据此修复`rpivid_job_initialize_internal`/`rpivid_job_begin_build`在栈上复制约6.8KB runner的问题（改为原地更新）。`--rpivid-command-test`镜像栈帧检查通过、媒体主机回归通过；板卡需断电恢复，镜像待上板复验，`hardware_verified=false`。
+
+AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`完成DTB校验、独占GIC 125、直接`AUX_IRQ`读取与`board_ops`，初始化不触硬件；新增夹具测试，蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配和真机中断验收，`hardware_verified=false`。

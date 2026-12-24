@@ -11762,3 +11762,10 @@ RPiVid栈帧溢出修复与静态检查（2026-12-24）：`--rpivid-command-test
 `stack frame too large: rpivid_job_begin_build: 6944 bytes`。默认镜像和12个
 代表性真机镜像（PMU、SMP+PMU、Wi-Fi runtime/IRQ、BT、SD、GPIO、watchdog、
 thermal、DMA）均通过该检查。
+
+AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`，校验
+`/soc/aux@7e215000`（8字节窗口、`brcm,bcm2835-aux`）并绑定独占GIC 125、
+`up_enable_irq`/`up_disable_irq`与直接`AUX_IRQ`读取；初始化不访问MMIO或GIC。
+新增`tests/bluetooth/test_aux_irq_board.c`验证绑定与重复初始化拒绝，完整蓝牙
+回归和含该适配的`--bt-cli` ARM64构建通过。尚无板级槽位接入、真实GIC 125
+投递或AUX中断收发验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

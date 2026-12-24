@@ -732,3 +732,16 @@ SPI 93，helper 加 32 得到 125）的 level-high 处理器。AUX 顶层状态
 pending 为 0，最后一个源移除后拆处理器；`recover_close` 在共享线屏蔽下
 对每个剩余槽执行 quiesce。主机模型覆盖挂接/去重/共享分发/未归属源/
 回调失败/去挂与恢复路径，尚无板级装配或真机中断验收。
+
+## AUX 共享中断的板级原生绑定（2026-12-24）
+
+`bsp/arm64/raspi4b/src/raspi4b_aux_irq_board.c/.h` 把通用 AUX 共享中断
+分发器接到真实 Pi 4B 资源：校验 `/soc/aux@7e215000` 的 8 字节窗口与
+`brcm,bcm2835-aux` 兼容串，安装独占 GIC 125（DT SPI 93 + 32）handler、
+`up_enable_irq`/`up_disable_irq` 与直接身份映射的 `AUX_IRQ` 读取；
+`raspi4b_aux_irq_board_ops` 可在调用者已解析资源时直接填充 ops。
+初始化只做 DTB 校验与 ops 安装，不访问 MMIO、不 attach GIC、不开放线。
+`tests/bluetooth/test_aux_irq_board.c` 用现有 fixture 验证绑定结果、
+窗口地址与二次初始化拒绝；完整蓝牙回归及含该适配的 `--bt-cli` ARM64
+构建通过。尚无板级槽位接入、真实 GIC 125 投递或 AUX 中断收发验收，
+`hardware_verified=false`。
