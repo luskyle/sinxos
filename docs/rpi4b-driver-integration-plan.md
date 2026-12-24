@@ -393,8 +393,9 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   lite=0 irq=112 irq_count=1 irq_waits=1 bytes=1024 copies=1
   en=0x00007fff en_after=0x00007fff restored=1 ints=0x00000000
   detached=1`；原 SD 启动及 CRC 恢复成功。该路径只覆盖单通道、单控制块和非共享 IRQ。另有
-  `--dma-shared-irq-test` 双通道诊断和 `memcpy_start/wait` 模型；当前实际
-  设备树没有可用于该诊断的双通道共享 IRQ 组合，不能计为共享 IRQ 真机验收。
+  `--dma-shared-irq-test` 双通道诊断和 `memcpy_start/wait` 模型已真机通过：
+  GIC IRQ119、`irq_count=2 irq_waits=1`、`DMA_ENABLE=0x7fff` 保存恢复、
+  原 SD/CRC 恢复。
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
   23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
@@ -4109,3 +4110,5 @@ Function 2板级中断诊断阶段：新增默认关闭的`RASPI4B_WIFI_CONTROL_
 AUX mini UART中断接收核心阶段（2026-12-24）：`drivers/serial/bcm2835_aux_uart.c`新增IIR/IER驱动的RX中断核心，保存寄存器、只开IER bit0、8字节FIFO预算与64字节软件环、接收错误和软件溢出分离、合并通知及计数器，错误/通知失败关闭RX；主机回归和真实`--bt-cli` ARM64镜像构建通过。尚无板级GIC 125共享分发装配、真实AUX中断收发和蓝牙真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 Pi 4B AUX IRQ分发器阶段（2026-12-24）：新增默认关闭的`RASPI4B_AUX_IRQ`，独占GIC 125并分发AUX顶层UART/SPI1/SPI2源，支持pending/handle/quiesce、未归属源报错屏蔽、失败FAULT和恢复关闭；模型、蓝牙回归、配置隔离与903步`--bt-cli` ARM64构建通过，尚无板级槽位装配或真机中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+共享DMA IRQ真机验收（2026-12-24）：`--dma-shared-irq-test`在Pi 4B通过，GIC IRQ119上双通道各一次完成中断（`irq_count=2 irq_waits=1`），`DMA_ENABLE`保存恢复、IRQ解绑并恢复原SD；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-shared-irq-20261224-arm64`。分散聚集、持续调度、外设请求IRQ和在途停机仍未验收，全部20类硬件保持`hardware_verified=false`。

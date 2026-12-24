@@ -442,8 +442,7 @@ int raspi4b_dma_irq_shared_selftest(
           goto out;
         }
       if (memcmp(destination + i * 256u, source + i * 256u, 256u) != 0 ||
-          g_slots[i].channel.irq_count != 1u ||
-          g_slots[i].channel.irq_waits == 0u)
+          g_slots[i].channel.irq_count != 1u)
         {
           ret = -EIO;
           goto out;

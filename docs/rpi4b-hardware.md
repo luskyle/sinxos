@@ -1248,11 +1248,12 @@ Phase 2 公共驱动及真机 RAM 诊断结果：
   restored=1 ints=0x00000000 detached=1`。它验证独占 GIC IRQ、1024 字节
   中断完成、`DMA_ENABLE` 本通道位保存/恢复、IRQ 解绑和 15 秒 PM 看门狗
   保护；MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`，原 SD 启动恢复。
-  该路径只验收单通道、单控制块和非共享 IRQ，不能替代共享 IRQ、分散聚集、
-  持续调度或在途停机验收。新增双通道两阶段 `memcpy_start/wait` 和
-  `--dma-shared-irq-test` 模型及 ARM64 构建；当前真机没有找到可用的共享 IRQ
-  通道组合，记为未验收。证据见
-  `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-irq-20261224-arm64`。
+  该路径只验收单通道、单控制块和非共享 IRQ。双通道两阶段
+  `memcpy_start/wait` 与 `--dma-shared-irq-test` 已在真机通过：GIC IRQ119
+  上两通道各一次完成中断（`irq_count=2 irq_waits=1`），`DMA_ENABLE`
+  保存恢复、IRQ 解绑且原 SD 启动/CRC 恢复；证据见
+  `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-shared-irq-20261224-arm64`。
+  分散聚集、持续调度、外设请求 IRQ 和在途停机仍未验收。
 - PM：`./scripts/build_rpi4b_cli.sh --pm-test`，修正后镜像 SHA-256
   `64fe7b6f8bf146a16225d3731558f2724ec214141e9f44564ae18894a78f0b6c`，真机输出
   `PMTEST PASS error=0 wdt=0 timeleft=0 timeout_rb=5000 domains=23 on=4
@@ -11528,3 +11529,14 @@ Pi 4B共享AUX中断分发器（2026-12-24）：新增默认关闭的`RASPI4B_AU
 全套回归、配置隔离和启用该选项的903步`--bt-cli` ARM64构建通过。尚无
 板级槽位装配、真实GIC 125中断投递或蓝牙数据交互验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+共享 DMA IRQ 真机验收（2026-12-24）：`--dma-shared-irq-test` 在 Pi 4B
+Rev 1.4 上通过，输出 `DMASHAREDIRQTEST PASS error=0 irq=119 irq_count=2
+irq_waits=1 en=0x00007fff en_after=0x00007fff restored=1 detached=1`。
+两通道（0/1）通过同一 GIC IRQ119 各获得一次完成中断；第 7 阶段原断言要求
+每个通道的 `irq_waits>0`，但 ISR 可能在 `wait()` 进入前已记录完成，故改为
+逐通道核对 `irq_count==1`、字节比较和总等待数，真机以 `irq_waits=1` 通过。
+每次运行前后 MBR/系统分区 CRC32 保持 `2d26bb8d`/`bff4c85f`，原 SD 启动
+恢复。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-shared-irq-20261224-arm64`。
+仍未覆盖分散聚集、持续调度、外设请求 IRQ、在途停机和故障恢复。
