@@ -38,7 +38,7 @@ int file_ioctl(struct file *file, int cmd, ...)
   if (cmd == WDIOC_KEEPALIVE) { g_feeds++; return g_ioctl_error; }
   if (cmd == WDIOC_SETTIMEOUT)
     {
-      g_timeout = *(uint32_t *)arg;
+      g_timeout = (uint32_t)(uintptr_t)arg;
       g_timeouts++;
       return g_ioctl_error;
     }
@@ -82,7 +82,7 @@ int main(void)
   assert(run("wdt start") == -EBUSY);
   assert(run("wdt open") == 0 && g_opens == 1u);
   assert(run("wdt timeout 999") == -EINVAL);
-  assert(run("wdt timeout 60001") == -EINVAL);
+  assert(run("wdt timeout 15001") == -EINVAL);
   assert(run("wdt timeout 3000") == 0 && g_timeouts == 1u);
   assert(g_timeout == 3000u);
   assert(run("wdt start") == 0 && g_starts == 1u);

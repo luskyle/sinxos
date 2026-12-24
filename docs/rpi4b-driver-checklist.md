@@ -941,3 +941,5 @@ Pi 4B AUX IRQ分发器阶段（2026-12-24）：新增默认关闭的`RASPI4B_AUX
 共享DMA IRQ真机验收（2026-12-24）：`--dma-shared-irq-test`通过`DMASHAREDIRQTEST PASS error=0 irq=119 irq_count=2 irq_waits=1 ... restored=1 detached=1`，两通道共享GIC IRQ119各一次完成中断，原SD/CRC恢复；分散聚集、持续压力、外设请求IRQ与在途停机仍未验收。
 
 Wi-Fi Function 2中断真机验收（2026-12-24）：`--wifi-control-irq-test`通过（`WIFICTRLIRQTEST stage=4 start_error=0 card_irq=5 polls=2 pending=2 acks=2 reads=2 clears=2 stopped=1 detached=1`）；修复Function 1/2双使能与SDHCI使能竞态，GIC 158中断已投递/ACK且原SD恢复；worker RX、netdev吞吐与长期并发仍未验收，`hardware_verified=false`。
+
+Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B通过（open/timeout 10000/start/feed/stop/close全部`error=0`，`timeleft=9992`、停止后`active=0`），并修复`WDIOC_SETTIMEOUT`传指针导致恒`-EINVAL`及60000ms越上限的缺陷；原SD/CRC恢复，故意超时复位和长期共存仍待验收，`hardware_verified=false`。

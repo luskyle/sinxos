@@ -13,6 +13,8 @@
 #include "raspi4b_watchdog_shell.h"
 
 #define WDT_SHELL_MAX_FEEDS 16u
+/* Matches BCM2835_PM_WDT_MAX_SECONDS in the PM watchdog. */
+#define WDT_SHELL_MAX_TIMEOUT_MS 15000u
 
 static struct file g_file;
 static struct watchdog_status_s g_status;
@@ -126,12 +128,12 @@ static int timeout_command(const struct sinxos_shell_io_s *io, int argc,
       return reply(io, "timeout", !g_opened ? -EBUSY : -EINVAL);
     }
   ret = parse_u32(argv[2], &timeout);
-  if (ret < 0 || timeout < 1000u || timeout > 60000u)
+  if (ret < 0 || timeout < 1000u || timeout > WDT_SHELL_MAX_TIMEOUT_MS)
     {
       return reply(io, "timeout", ret < 0 ? ret : -EINVAL);
     }
   ret = file_ioctl(&g_file, WDIOC_SETTIMEOUT,
-                   (unsigned long)(uintptr_t)&timeout);
+                   (unsigned long)timeout);
   if (ret < 0)
     {
       g_last_error = ret;
@@ -296,7 +298,7 @@ const struct sinxos_shell_command_s g_raspi4b_watchdog_command =
   "Control a bounded Raspberry Pi 4B /dev/watchdog0 session",
   "wdt status|open|timeout ms|start|feed count|stop|close",
   "open selects the already-registered watchdog device. timeout accepts "
-  "1000..60000 ms; start arms it for the current shell session; feed performs "
+  "1000..15000 ms; start arms it for the current shell session; feed performs "
   "1..16 bounded keepalives; stop and close always attempt to disarm it. No "
   "watchdog action occurs at boot and no feed loop leaves the shell.",
   command

@@ -11576,3 +11576,13 @@ CARD_INT均投递、轮询、ACK，原SD/CRC恢复。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-wifi-function2-irq-pass-20261224-arm64`。
 仍未覆盖worker驱动RX、netdev吞吐、长期并发和真实无线联网，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+Watchdog CLI真机验收（2026-12-24）：`--watchdog-cli`在Pi 4B完成串口会话，
+`wdt status/open/timeout 10000/start/feed 3/stop/close`全部`error=0`，活动时
+`timeout=10000 timeleft=9992`，停止后`active=0 timeleft=0`，关闭后`open=0`；
+原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。真机暴露出`wdt timeout`把指针传入
+按值接收毫秒的`WDIOC_SETTIMEOUT`而恒返回`-EINVAL`，且上限60000ms超过驱动的
+15秒上限，均已修正。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-watchdog-cli-hw-20261224-arm64`。
+仍需故意超时复位、长期guard共存与断电恢复验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

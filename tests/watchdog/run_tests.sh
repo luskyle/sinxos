@@ -49,8 +49,8 @@ out.mkdir(parents=True, exist_ok=True)
 source = (root / 'bsp/arm64/raspi4b/src/raspi4b_watchdog_shell.c').read_text()
 mutations = {
     'accept-watchdog-timeout-below-one-second': (
-        '  if (ret < 0 || timeout < 1000u || timeout > 60000u)',
-        '  if (ret < 0 || timeout > 60000u)',
+        '  if (ret < 0 || timeout < 1000u || timeout > WDT_SHELL_MAX_TIMEOUT_MS)',
+        '  if (ret < 0 || timeout > WDT_SHELL_MAX_TIMEOUT_MS)',
     ),
     'accept-too-many-watchdog-feeds': (
         '  if (parse_u32(argv[2], &count) < 0 || count == 0u ||\n      count > WDT_SHELL_MAX_FEEDS)',
