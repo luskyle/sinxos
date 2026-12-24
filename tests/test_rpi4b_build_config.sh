@@ -3125,6 +3125,28 @@ if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/dma-irq-alone" \
   cat "${TMP_DIR}/dma-irq-alone.log" >&2
   exit 1
 fi
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --dma-shared-irq-test \
+  >"${TMP_DIR}/dma-shared-irq.log" 2>&1
+dma_shared_config="${TEST_ROOT}/_build/raspi4b-cli-dma-test-shared-pm/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST=y' "${dma_shared_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_DMA_IRQ_SELFTEST=y' "${dma_shared_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST=y' "${dma_irq_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST=y' "${dma_shared_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --dma-shared-irq-test \
+     >"${TMP_DIR}/dma-shared-irq-qemu.log" 2>&1; then
+  printf 'DMA shared IRQ diagnostic was not isolated.\n' >&2
+  exit 1
+fi
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" "${TMP_DIR}/dma-shared-alone.config"
+printf '\nCONFIG_RASPI4B_DMA=y\nCONFIG_BCM2835_DMA=y\nCONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST=y\n' \
+  >>"${TMP_DIR}/dma-shared-alone.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/dma-shared-alone" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON -DSINXOS_CONFIG_FILE="${TMP_DIR}/dma-shared-alone.config" \
+     >"${TMP_DIR}/dma-shared-alone.log" 2>&1 ||
+   ! grep -Fq 'DMA shared IRQ self-test requires DMA IRQ self-test' "${TMP_DIR}/dma-shared-alone.log"; then
+  printf 'DMA shared IRQ self-test without DMA IRQ self-test was not rejected.\n' >&2
+  exit 1
+fi
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pm-test \
   >"${TMP_DIR}/pm.log" 2>&1

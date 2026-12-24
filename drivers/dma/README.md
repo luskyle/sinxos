@@ -19,4 +19,7 @@ GIC、其他通道权限或共享 IRQ 分发。
 主机测试：`./tests/dma/run_tests.sh`。Pi 4B 真机诊断由
 `./scripts/build_rpi4b_cli.sh --dma-test` 构建，输出
 `DMATEST PASS`（1024 字节及 256 字节缓存一致性拷贝，随后复位通道）；
-`--dma-irq-test` 在 Pi 4B 上输出 `DMAIRQTEST PASS`。
+`--dma-irq-test` 在 Pi 4B 上输出 `DMAIRQTEST PASS`。新增两阶段
+`memcpy_start/wait` 接口和 `--dma-shared-irq-test` 专用双通道诊断：它只在
+DTB 中确有两个未共享之外、同一 IRQ 的空闲通道时运行；本轮真机尚未找到
+该组合，未将共享 IRQ 算作已验收。

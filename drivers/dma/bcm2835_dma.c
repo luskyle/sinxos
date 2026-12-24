@@ -385,6 +385,124 @@ static bool dma_ranges_overlap(uint64_t first, uint64_t first_length,
          second < first + first_length;
 }
 
+static int dma_memcpy_prepare(struct bcm2835_dma_channel_s *channel,
+                              const void *source, uint32_t source_dma,
+                              size_t length,
+                              struct bcm2835_dma_cb_s *control_block,
+                              uint32_t control_block_dma)
+{
+  size_t max_length;
+  bool idle;
+  int ret = dma_check(channel);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (source == NULL || control_block == NULL || source_dma == 0 ||
+      control_block_dma == 0 || length == 0 ||
+      ((uintptr_t)control_block & 31u) != 0 ||
+      (control_block_dma & 31u) != 0)
+    {
+      return -EINVAL;
+    }
+  max_length = channel->lite ? DMA_LITE_MAX_LENGTH :
+                              DMA_FULL_MAX_LENGTH;
+  if (length > max_length ||
+      (uint64_t)source_dma + length - 1 > UINT32_MAX ||
+      (uint64_t)control_block_dma + sizeof(*control_block) - 1 >
+        UINT32_MAX ||
+      dma_ranges_overlap(source_dma, length,
+                         control_block_dma, sizeof(*control_block)))
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_dma_channel_is_idle(channel, &idle);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!idle)
+    {
+      return -EBUSY;
+    }
+  memset(control_block, 0, sizeof(*control_block));
+  control_block->info = DMA_TI_INT_EN | DMA_TI_WAIT_RESP |
+                        DMA_TI_D_INC | DMA_TI_S_INC;
+  control_block->source = source_dma;
+  control_block->destination = 0;
+  control_block->length = (uint32_t)length;
+  return 0;
+}
+
+int bcm2835_dma_memcpy_start(struct bcm2835_dma_channel_s *channel,
+                             void *destination, uint32_t destination_dma,
+                             const void *source, uint32_t source_dma,
+                             size_t length,
+                             struct bcm2835_dma_cb_s *control_block,
+                             uint32_t control_block_dma)
+{
+  int ret;
+  unsigned long flags;
+
+  if (channel == NULL || destination == NULL || source == NULL ||
+      destination_dma == 0 || source_dma == 0 || control_block == NULL ||
+      control_block_dma == 0 || length == 0 ||
+      channel->event.lock == NULL)
+    {
+      return -EINVAL;
+    }
+  if ((uint64_t)destination_dma + length - 1 > UINT32_MAX ||
+      dma_ranges_overlap(source_dma, length,
+                         destination_dma, length) ||
+      dma_ranges_overlap(destination_dma, length,
+                         control_block_dma, sizeof(*control_block)))
+    {
+      return -EINVAL;
+    }
+  ret = dma_memcpy_prepare(channel, source, source_dma, length,
+                           control_block, control_block_dma);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  control_block->destination = destination_dma;
+  up_flush_dcache((uintptr_t)source, (uintptr_t)source + length);
+  up_flush_dcache((uintptr_t)destination, (uintptr_t)destination + length);
+  up_flush_dcache((uintptr_t)control_block,
+                  (uintptr_t)control_block + sizeof(*control_block));
+
+  flags = channel->event.lock(channel->event.context);
+  putreg32(control_block_dma, channel->base + DMA_ADDR);
+  ARM64_DSB();
+  channel->irq_pending = false;
+  channel->irq_complete = false;
+  channel->irq_error = 0;
+  putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
+  channel->event.unlock(channel->event.context, flags);
+  return 0;
+}
+
+int bcm2835_dma_memcpy_wait(struct bcm2835_dma_channel_s *channel,
+                            void *destination, size_t length,
+                            unsigned int timeout_us)
+{
+  int ret;
+
+  if (channel == NULL || destination == NULL || length == 0 ||
+      channel->event.lock == NULL)
+    {
+      return -EINVAL;
+    }
+  ret = dma_wait_irq_card(channel, timeout_us);
+  if (ret == 0)
+    {
+      up_invalidate_dcache((uintptr_t)destination,
+                           (uintptr_t)destination + length);
+    }
+  return ret;
+}
+
 int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
                        void *destination, uint32_t destination_dma,
                        const void *source, uint32_t source_dma,
@@ -432,7 +550,7 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
                          control_block_dma, sizeof(*control_block)) ||
       dma_ranges_overlap(source_dma, length, destination_dma, length))
     {
-    return -EINVAL;
+      return -EINVAL;
     }
 
   ret = bcm2835_dma_channel_is_idle(channel, &idle);
@@ -460,23 +578,12 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
 
   if (channel->event.lock != NULL)
     {
-      unsigned long flags = channel->event.lock(channel->event.context);
-
-      putreg32(control_block_dma, channel->base + DMA_ADDR);
-      ARM64_DSB();
-      channel->irq_pending = false;
-      channel->irq_complete = false;
-      channel->irq_error = 0;
-      putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
-      channel->event.unlock(channel->event.context, flags);
-
-      ret = dma_wait_irq_card(channel, timeout_us);
-      if (ret == 0)
-        {
-          up_invalidate_dcache((uintptr_t)destination,
-                               (uintptr_t)destination + length);
-        }
-      return ret;
+      ret = bcm2835_dma_memcpy_start(channel, destination, destination_dma,
+                                     source, source_dma, length,
+                                     control_block, control_block_dma);
+      return ret < 0 ? ret :
+             bcm2835_dma_memcpy_wait(channel, destination, length,
+                                     timeout_us);
     }
 
   putreg32(control_block_dma, channel->base + DMA_ADDR);
@@ -521,7 +628,6 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
 
   return ret;
 }
-
 
 int bcm2835_dma_mem_to_peripheral(struct bcm2835_dma_channel_s *channel,
                                   const void *source, uint32_t source_dma,

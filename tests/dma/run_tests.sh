@@ -44,12 +44,10 @@ mutations = {
         '      ret = dma_channel_reset_locked(channel);\n',
     ),
     'dma-start-skips-event-lock': (
-        '      unsigned long flags = channel->event.lock(channel->event.context);\n'
-        '\n'
-        '      putreg32(control_block_dma, channel->base + DMA_ADDR);\n',
-        '      unsigned long flags = 0;\n'
-        '\n'
-        '      putreg32(control_block_dma, channel->base + DMA_ADDR);\n',
+        '  flags = channel->event.lock(channel->event.context);\n'
+        '  putreg32(control_block_dma, channel->base + DMA_ADDR);\n',
+        '  flags = 0;\n'
+        '  putreg32(control_block_dma, channel->base + DMA_ADDR);\n',
     ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-bcm2835-dma-') as work:

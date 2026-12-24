@@ -23,6 +23,7 @@ static uint32_t second_regs[SECOND_WIN / 4];
 static unsigned int flushes;
 static unsigned int invalidates;
 static unsigned int delays;
+static unsigned int resets;
 static int active_cs_reads;
 static int error_mode;
 static int auto_complete = 1;
@@ -162,6 +163,7 @@ void putreg32(uint32_t value, unsigned long address)
     }
   if (address == BASE + 0x00u && (value & (1u << 31)) != 0)
     {
+      resets++;
       *reg = 0;
     }
 }
@@ -391,6 +393,38 @@ int main(void)
                               0xc0000200, 64, &cb, 0xc0000300, 100) ==
            -ECANCELED);
     assert(wakes == 1u);
+    memset(&cb, 0, sizeof(cb));
+    regs[0x00u / 4] = 0;
+    regs[0x04u / 4] = 0;
+    assert(bcm2835_dma_memcpy_start(&channel, destination, 0xc0000100,
+                                    source, 0xc0000200, 64, &cb,
+                                    0xc0000300) == 0);
+    assert(cb.destination == 0xc0000100 && cb.length == 64u);
+    regs[0x00u / 4] = 1u << 2;
+    regs[0x04u / 4] = 0;
+    assert(bcm2835_dma_channel_interrupt(&channel) == 0);
+    assert(bcm2835_dma_memcpy_wait(&channel, destination, 64, 100) == 0);
+    assert(bcm2835_dma_memcpy_wait(NULL, destination, 64, 100) == -EINVAL);
+    assert(bcm2835_dma_memcpy_start(&channel, NULL, 0xc0000100,
+                                    source, 0xc0000200, 64, &cb,
+                                    0xc0000300) == -EINVAL);
+    assert(bcm2835_dma_memcpy_start(&channel, destination, 0xc0000100,
+                                    NULL, 0xc0000200, 64, &cb,
+                                    0xc0000300) == -EINVAL);
+    assert(bcm2835_dma_memcpy_wait(&channel, destination, 64, 0) ==
+           -EINVAL);
+    regs[0x00u / 4] = 0;
+    regs[0x04u / 4] = 0;
+    wait_result = -ETIMEDOUT;
+    complete_on_wait = 0;
+    {
+      unsigned int before = resets;
+      assert(bcm2835_dma_memcpy_wait(&channel, destination, 64, 100) ==
+             -ETIMEDOUT);
+      assert(resets > before);
+    }
+    wait_result = 0;
+
     wait_result = 0;
     complete_on_wait = 1;
     complete_addr_zero = 1;

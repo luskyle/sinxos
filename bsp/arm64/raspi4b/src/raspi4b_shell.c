@@ -298,6 +298,11 @@ int raspi4b_thermal_selftest(int *millidegrees, uint32_t *raw);
 int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
                          struct raspi4b_dma_test_result_s *result);
 #endif
+#ifdef CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST
+int raspi4b_dma_irq_shared_selftest(
+  const void *fdt, unsigned int fdt_size,
+  struct raspi4b_dma_test_result_s *result);
+#endif
 #ifdef CONFIG_RASPI4B_PM_SELFTEST
 int raspi4b_pm_selftest(struct raspi4b_pm_test_result_s *result);
 #endif
@@ -951,7 +956,10 @@ int sinxos_shell_main(int argc, char *argv[])
     char result[512];
     struct raspi4b_dma_test_result_s dma;
     int test_ret;
-#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+#ifdef CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST
+    test_ret = raspi4b_dma_irq_shared_selftest(fdt_get(), fdt_get_size(),
+                                                &dma);
+#elif defined(CONFIG_RASPI4B_DMA_IRQ_SELFTEST)
     test_ret = raspi4b_dma_irq_selftest(fdt_get(), fdt_get_size(), &dma);
 #else
     test_ret = raspi4b_dma_selftest(fdt_get(), fdt_get_size(), &dma);
@@ -960,7 +968,15 @@ int sinxos_shell_main(int argc, char *argv[])
 
     if (test_ret == 0)
       {
-#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+#ifdef CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST
+        length = snprintf(result, sizeof(result),
+                          "DMASHAREDIRQTEST PASS error=0 irq=%u irq_count=%u irq_waits=%u en=0x%08x en_after=0x%08x restored=%u detached=%u\n",
+                          dma.irq, dma.irq_count, dma.irq_waits,
+                          (unsigned int)dma.controller_enable,
+                          (unsigned int)dma.controller_enable_after,
+                          dma.controller_enable_restored ? 1u : 0u,
+                          dma.irq_detached ? 1u : 0u);
+#elif defined(CONFIG_RASPI4B_DMA_IRQ_SELFTEST)
         length = snprintf(result, sizeof(result),
                           "DMAIRQTEST PASS error=0 channel=%u lite=%d irq=%u irq_count=%u irq_waits=%u bytes=%u copies=%u en=0x%08x en_after=0x%08x restored=%u ints=0x%08x detached=%u\n",
                           dma.channel, dma.lite ? 1 : 0, dma.irq,
@@ -981,7 +997,15 @@ int sinxos_shell_main(int argc, char *argv[])
       }
     else
       {
-#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+#ifdef CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST
+        length = snprintf(result, sizeof(result),
+                          "DMASHAREDIRQTEST FAIL error=%d stage=%u irq=%u irq_count=%u irq_waits=%u detached=%u restored=%u en=0x%08x en_after=0x%08x\n",
+                          test_ret, dma.stage, dma.irq, dma.irq_count,
+                          dma.irq_waits, dma.irq_detached ? 1u : 0u,
+                          dma.controller_enable_restored ? 1u : 0u,
+                          (unsigned int)dma.controller_enable,
+                          (unsigned int)dma.controller_enable_after);
+#elif defined(CONFIG_RASPI4B_DMA_IRQ_SELFTEST)
         length = snprintf(result, sizeof(result),
                           "DMAIRQTEST FAIL error=%d stage=%u channel=%u irq=%u irq_count=%u irq_waits=%u detached=%u restored=%u cs=0x%08x addr=0x%08x en=0x%08x en_after=0x%08x ints=0x%08x\n",
                           test_ret, dma.stage, dma.channel, dma.irq,

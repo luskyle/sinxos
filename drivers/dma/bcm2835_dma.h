@@ -89,6 +89,22 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
  * control block TI field. A nonzero completion requires DMA INT and a zero
  * next-control-block address. On timeout/error the channel is reset before
  * returning and source_mapped must remain owned by the caller. */
+/* Two-phase completion for callers that must arm several channels before
+ * unmasking their shared interrupt. start validates and launches exactly one
+ * irq event transfer; it does not consume the completion. wait consumes that
+ * completion and on failure resets the channel. The caller must keep the
+ * control block, buffers and channel reserved until wait succeeds or reset is
+ * confirmed. */
+int bcm2835_dma_memcpy_start(struct bcm2835_dma_channel_s *channel,
+                             void *destination, uint32_t destination_dma,
+                             const void *source, uint32_t source_dma,
+                             size_t length,
+                             struct bcm2835_dma_cb_s *control_block,
+                             uint32_t control_block_dma);
+int bcm2835_dma_memcpy_wait(struct bcm2835_dma_channel_s *channel,
+                            void *destination, size_t length,
+                            unsigned int timeout_us);
+
 int bcm2835_dma_mem_to_peripheral(struct bcm2835_dma_channel_s *channel,
                                   const void *source, uint32_t source_dma,
                                   uint32_t peripheral_dma, size_t length,

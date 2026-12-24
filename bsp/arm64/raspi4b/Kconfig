@@ -2648,6 +2648,17 @@ config RASPI4B_DMA_IRQ_SELFTEST
 	  channel on failure. It does not test shared DMA interrupt lines.
 
 
+
+config RASPI4B_DMA_SHARED_IRQ_SELFTEST
+	bool "Run a guarded shared-IRQ two-channel DMA diagnostic"
+	depends on RASPI4B_DMA_IRQ_SELFTEST
+	default n
+	help
+	  Select two idle channels in the first DMA controller that share one
+	  GIC line, arm both with interrupts masked, then dispatch one shared
+	  interrupt to both channels. Verify both byte copies and clean up only
+	  after reset and IRQ detachment are confirmed.
+
 config RASPI4B_PM
 	bool "Discover and register the Raspberry Pi 4B PM watchdog/power"
 	depends on DEVICE_TREE && LIBC_FDT && BUILD_FLAT && ARCH_DCACHE

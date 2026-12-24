@@ -64,3 +64,8 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
 int raspi4b_dma_irq_selftest(const void *fdt, unsigned int fdt_size,
                              struct raspi4b_dma_test_result_s *result);
 #endif
+#ifdef CONFIG_RASPI4B_DMA_SHARED_IRQ_SELFTEST
+int raspi4b_dma_irq_shared_selftest(
+  const void *fdt, unsigned int fdt_size,
+  struct raspi4b_dma_test_result_s *result);
+#endif

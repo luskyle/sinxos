@@ -1249,7 +1249,9 @@ Phase 2 公共驱动及真机 RAM 诊断结果：
   中断完成、`DMA_ENABLE` 本通道位保存/恢复、IRQ 解绑和 15 秒 PM 看门狗
   保护；MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`，原 SD 启动恢复。
   该路径只验收单通道、单控制块和非共享 IRQ，不能替代共享 IRQ、分散聚集、
-  持续调度或在途停机验收。证据见
+  持续调度或在途停机验收。新增双通道两阶段 `memcpy_start/wait` 和
+  `--dma-shared-irq-test` 模型及 ARM64 构建；当前真机没有找到可用的共享 IRQ
+  通道组合，记为未验收。证据见
   `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-irq-20261224-arm64`。
 - PM：`./scripts/build_rpi4b_cli.sh --pm-test`，修正后镜像 SHA-256
   `64fe7b6f8bf146a16225d3731558f2724ec214141e9f44564ae18894a78f0b6c`，真机输出

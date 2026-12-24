@@ -392,8 +392,9 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   `--dma-irq-test` 已在真机输出 `DMAIRQTEST PASS error=0 channel=0
   lite=0 irq=112 irq_count=1 irq_waits=1 bytes=1024 copies=1
   en=0x00007fff en_after=0x00007fff restored=1 ints=0x00000000
-  detached=1`；原 SD 启动及 CRC 恢复成功。该路径只覆盖单通道、
-  单控制块和非共享 IRQ。
+  detached=1`；原 SD 启动及 CRC 恢复成功。该路径只覆盖单通道、单控制块和非共享 IRQ。另有
+  `--dma-shared-irq-test` 双通道诊断和 `memcpy_start/wait` 模型；当前实际
+  设备树没有可用于该诊断的双通道共享 IRQ 组合，不能计为共享 IRQ 真机验收。
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
   23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
