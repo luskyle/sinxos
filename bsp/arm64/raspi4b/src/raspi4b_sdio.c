@@ -41,6 +41,9 @@
 #ifdef CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST
 #  include "drivers/wireless/bcmf_sdpcm.h"
 #endif
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+#  include "drivers/wireless/bcmf_sdio_interrupt.h"
+#endif
 #ifdef CONFIG_RASPI4B_WIFI_CLM_SELFTEST
 #  include "drivers/wireless/bcmf_clm.h"
 #endif
@@ -841,6 +844,51 @@ static bool sdio_wifi_version_valid(char *version, size_t length)
 
   return n > 0 && n < length;
 }
+
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+static int sdio_wifi_control_irq_wait(struct sdhci_sdio_host_s *host,
+                                      struct bcmf_sdio_interrupt_s *interrupt,
+                                      struct raspi4b_sdio_test_result_s *result)
+{
+  bool pending = false;
+  int ret;
+
+  result->wifi_control_irq_stage = 1;
+  ret = sdhci_sdio_wait_function_irq(host, 1000000u);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  result->wifi_control_irq_stage = 2;
+  ret = bcmf_sdio_interrupt_poll(interrupt, &pending);
+  result->wifi_control_irq_polls++;
+  result->wifi_control_cccr_pending =
+    (uint8_t)interrupt->last_pending;
+  result->wifi_control_status_bits = interrupt->last_status;
+  result->wifi_control_mask_bits = interrupt->last_mask;
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!pending)
+    {
+      ret = sdhci_sdio_rearm_function_irq(host);
+      return ret < 0 ? ret : -EIO;
+    }
+
+  result->wifi_control_irq_stage = 3;
+  ret = bcmf_sdio_interrupt_ack(interrupt);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  result->wifi_control_irq_pending++;
+  result->wifi_control_irq_acks++;
+  result->wifi_control_irq_stage = 4;
+  return 0;
+}
+#endif
 #endif
 
 #ifdef CONFIG_RASPI4B_WIFI_CAPS_SELFTEST
@@ -1131,16 +1179,45 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
   if (ret == 0)
     {
       static struct bcmf_sdpcm_s session;
+      struct bcmf_sdio_interrupt_s interrupt = { 0 };
       uint8_t mac_reply[32] = { 0 };
       size_t length = 0;
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      bool control_irq_touched = false;
+      unsigned int card_irq_before;
+#endif
 
       ret = bcmf_sdpcm_initialize(&session, &bus, &ops);
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      if (ret == 0)
+        {
+          ret = bcmf_sdio_interrupt_initialize(&interrupt, &bus,
+                                              BCMF_SDIO_INTSTATUS);
+        }
+      if (ret == 0)
+        {
+          control_irq_touched = true;
+          ret = bcmf_sdio_interrupt_start(&interrupt,
+                                          BCMF_SDIO_DEFAULT_HOSTINTMASK);
+        }
+#endif
+      card_irq_before = host->card_irq_count;
       if (ret == 0)
         {
           ret = bcmf_cdc_getvar(&session, "ver", result->wifi_version,
                                 sizeof(result->wifi_version), &length);
         }
 
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      if (ret == 0)
+        {
+          ret = sdio_wifi_control_irq_wait(host, &interrupt, result);
+          if (ret == 0 && host->card_irq_count == card_irq_before)
+            {
+              ret = -EIO;
+            }
+        }
+#endif
       if (ret == 0)
         {
           result->wifi_version_valid =
@@ -1157,10 +1234,21 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
            * space needed for its name. Decode the six-byte MAC field from
            * a bounded reply buffer large enough to hold the request name.
            */
+          card_irq_before = host->card_irq_count;
           ret = bcmf_cdc_getvar(&session, "cur_etheraddr", mac_reply,
                                 sizeof(mac_reply), &length);
         }
 
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      if (ret == 0)
+        {
+          ret = sdio_wifi_control_irq_wait(host, &interrupt, result);
+          if (ret == 0 && host->card_irq_count == card_irq_before)
+            {
+              ret = -EIO;
+            }
+        }
+#endif
       if (ret == 0)
         {
           static const uint8_t zero[6] = { 0 };
@@ -1272,6 +1360,20 @@ static int sdio_wifi_firmware_test(struct sdhci_sdio_host_s *host,
       result->wifi_control_reply_command = session.reply_command;
       result->wifi_control_reply_flags = session.reply_flags;
       result->wifi_control_reply_payload = session.reply_payload;
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      if (control_irq_touched)
+        {
+          int irq_cleanup = bcmf_sdio_interrupt_stop(&interrupt);
+          result->wifi_control_irq_stopped = irq_cleanup == 0;
+          if (irq_cleanup < 0)
+            {
+              ret = -EUCLEAN;
+            }
+        }
+      result->wifi_control_card_irq = host->card_irq_count;
+      result->wifi_control_reads = interrupt.reads;
+      result->wifi_control_clears = interrupt.clears;
+#endif
     }
 #endif
 
@@ -2118,6 +2220,10 @@ static int raspi4b_sdio_run_unowned_selftest(bool extended, bool data_test,
       local.irq_count = host.irq_count;
       local.irq_waits = host.irq_waits;
       local.irq_detached = !g_sdio_irq_attached;
+#ifdef CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+      local.wifi_control_irq_detached =
+        !g_sdio_irq_attached && !host.irq_enabled;
+#endif
       if (ret == 0 && (host.irq_count == 0 || host.irq_waits == 0 ||
                        local.irq_reads != 192u))
         {

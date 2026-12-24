@@ -186,6 +186,23 @@ Worker 保留原 `irq_wake` 的合并和下一轮唤醒语义，不用本轮查�
 投递、`I_CHIPACTIVE` 硬件状态和伪中断时限仍待上板验收，
 `hardware_verified=false`。
 
+## 板级 Function 2 中断诊断（2026-12-24）
+
+`--wifi-control-irq-test` 是默认关闭的独立镜像，要求 `RASPI4B_WIFI_CONTROL_IRQ_SELFTEST`。
+它在真实固件身份查询期间启动 Function 2 默认 `HOSTINTMASK`
+（`I_HMB_SW_MASK|I_CHIPACTIVE`），然后等待共享 GIC 路由投递的 CARD_INT。
+诊断对每次查询先保存宿主中断计数，查询后等待宿主事件、读取 CCCR/设备
+INTSTATUS/实际 HOSTINTMASK，只有在 CCCR 报告 Function 2 pending 且
+mask 允许当前设备状态时才形成快照并调用 ACK；ACK 后检查设备清除读回和
+宿主重新武装。结束时停止 CCCR Function 2、清设备 HOSTINTMASK、释放共享
+IRQ 并核对 detach 状态；全过程受 PM watchdog 保护。
+
+输出 `WIFICTRLIRQTEST` 包含 `card_irq/polls/pending/acks/reads/clears/cccr/status/mask/stopped/detached`。
+若没有真实 CARD_INT 投递、设备状态无 mask 允许位、ACK 或关闭验证失败，
+诊断返回失败而不是降级成轮询成功。该诊断不扫描、不关联也不发送无线数据；
+尚未取得真机 GIC 158 投递和硬件寄存器输出，`hardware_verified=false`。
+
+
 主机故障测试：
 
 ```sh

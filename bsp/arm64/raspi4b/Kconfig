@@ -2246,6 +2246,17 @@ config RASPI4B_WIFI_CONTROL_SELFTEST
 	  over Function 2. Requires valid replies and verified teardown.
 	  Does not scan, associate, load CLM or transmit wireless data.
 
+config RASPI4B_WIFI_CONTROL_IRQ_SELFTEST
+	bool "Test BCM43455 Function 2 interrupts during CDC queries"
+	depends on RASPI4B_WIFI_CONTROL_SELFTEST && RASPI4B_SDIO_IRQ_SELFTEST
+	default n
+	help
+	  Enable the real SDIO Function 2 CCCR/HOSTINTMASK path during
+	  firmware identity queries. Require GIC CARD_INT delivery for each
+	  query, poll and acknowledge the device source, verify mask and CCCR
+	  restoration, and detach the shared IRQ under watchdog protection.
+	  Requires real hardware; does not scan, associate or transmit data.
+
 config RASPI4B_WIFI_CLM_SELFTEST
 	bool "Test BCM43455 CLM download and version"
 	depends on RASPI4B_WIFI_CONTROL_SELFTEST

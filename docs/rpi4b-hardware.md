@@ -11473,3 +11473,5 @@ BCM43455 Function 2默认掩码与伪中断重武装后续：Pi 4B runtime现在
 SDIO DMA能力核对：Linux v6.12对`brcm,bcm2835-sdhci`使用`missing_caps`，其能力集合仅声明3.3 V、高速和1024字节最大块，没有ADMA2；Pi 4B eMMC2的ADMA2不能外推给SDIO，因此SDIO数据路径保持PIO，等待控制器能力实机证据。
 
 BCM43455 Function 2启动失败清理后续：当CCCR使能失败而设备HOSTINTMASK回滚后仍处于enabled/armed不一致状态时，stop按实际状态清理已设置的设备mask，且不会在未armed时重写CCCR。无线回归和2条新增反向控制通过，尚无真机失败注入验收。
+
+BCM43455 Function 2板级中断诊断后续：新增默认关闭的`--wifi-control-irq-test`镜像，在真实固件身份查询前启用Function 2默认HOSTINTMASK，查询后等待GIC CARD_INT并联合读取CCCR/INTSTATUS/实际mask，形成精确快照后ACK；结束时停止CCCR、清设备mask、释放共享IRQ并验证detach。配置隔离、MMC/无线回归及ARM64清洁构建通过；尚无真机GIC 158投递、寄存器读取或ACK验收，不能算中断支持完成，`hardware_verified=false`，全部20类硬件目标仍未完成。

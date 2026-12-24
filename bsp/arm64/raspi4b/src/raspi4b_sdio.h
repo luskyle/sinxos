@@ -105,6 +105,18 @@ struct raspi4b_sdio_test_result_s
   uint32_t wifi_control_reply_command;
   uint32_t wifi_control_reply_flags;
   unsigned int wifi_control_reply_payload;
+  unsigned int wifi_control_irq_stage;
+  unsigned int wifi_control_card_irq;
+  unsigned int wifi_control_irq_polls;
+  unsigned int wifi_control_irq_pending;
+  unsigned int wifi_control_irq_acks;
+  unsigned int wifi_control_reads;
+  unsigned int wifi_control_clears;
+  uint8_t wifi_control_cccr_pending;
+  uint32_t wifi_control_status_bits;
+  uint32_t wifi_control_mask_bits;
+  bool wifi_control_irq_stopped;
+  bool wifi_control_irq_detached;
   unsigned int wifi_mac_reply_length;
   uint8_t wifi_mac[6];
   char wifi_version[256];

@@ -172,6 +172,9 @@ int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
       return ret;
     }
   interrupt->reads++;
+  interrupt->last_pending = pending;
+  interrupt->last_status = status;
+  interrupt->last_mask = mask;
   /* Snapshot only status sources enabled in HOSTINTMASK and reported through
    * Function 2. A device bit owned by another consumer must not become
    * eligible for this layer's acknowledge. */

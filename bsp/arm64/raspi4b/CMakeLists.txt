@@ -554,6 +554,10 @@ if(CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST AND
    (NOT CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST OR NOT CONFIG_BCMF_SDPCM))
   message(FATAL_ERROR "Wi-Fi control self-test requires firmware self-test and BCMF_SDPCM")
 endif()
+if(CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST AND
+   NOT CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST)
+  message(FATAL_ERROR "Wi-Fi control IRQ self-test requires control self-test")
+endif()
 if(CONFIG_RASPI4B_WIFI_CLM_SELFTEST AND NOT CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST)
   message(FATAL_ERROR "Wi-Fi CLM self-test requires control self-test")
 endif()

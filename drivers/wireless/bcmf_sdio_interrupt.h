@@ -19,6 +19,9 @@ struct bcmf_sdio_interrupt_s
   uint32_t status_address;
   uint32_t mask_address;
   uint32_t pending;
+  uint32_t last_pending;
+  uint32_t last_status;
+  uint32_t last_mask;
   unsigned int reads;
   unsigned int clears;
   bool enabled;

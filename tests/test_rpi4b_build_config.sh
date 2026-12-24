@@ -3443,6 +3443,30 @@ fi
   "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-control.log" 2>&1
 wifi_control_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-control-test-sd-readonly-sd-dma-test"
 wifi_control_config="${wifi_control_build}/seen.config"
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --wifi-control-irq-test --sd-dma-test \
+  "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-control-irq.log" 2>&1
+wifi_control_irq_build="${TEST_ROOT}/_build/raspi4b-cli-pm-wifi-control-irq-test-sd-readonly-sd-dma-test"
+wifi_control_irq_config="${wifi_control_irq_build}/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST=y' "${wifi_control_irq_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_WIFI_CONTROL_IRQ_SELFTEST=y' "${wifi_control_build}/seen.config" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y' "${wifi_control_irq_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --wifi-control-irq-test \
+     "${wifi_inputs[@]}" >"${TMP_DIR}/wifi-control-irq-qemu.log" 2>&1; then
+  printf 'Wi-Fi control IRQ diagnostic was not isolated.\n' >&2
+  exit 1
+fi
+sed '/^CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y$/d' "${wifi_control_irq_config}" \
+  >"${TMP_DIR}/wifi-control-irq-missing.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/wifi-control-irq-missing" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/wifi-control-irq-missing.config" \
+     "-DSINXOS_WIFI_RESOURCE_SOURCE=${wifi_control_irq_build}/wifi-resources/resources.c" \
+     >"${TMP_DIR}/wifi-control-irq-missing.log" 2>&1 ||
+   ! grep -Fq 'Wi-Fi control IRQ self-test requires control self-test' \
+     "${TMP_DIR}/wifi-control-irq-missing.log"; then
+  printf 'Wi-Fi control IRQ missing dependency was not rejected.\n' >&2
+  exit 1
+fi
 for line in CONFIG_RASPI4B_WIFI_CONTROL_SELFTEST=y CONFIG_BCMF_SDPCM=y \
   CONFIG_RASPI4B_WIFI_FIRMWARE_SELFTEST=y CONFIG_BCMF43455_FIRMWARE=y; do
   if ! grep -Fxq "${line}" "${wifi_control_config}"; then
