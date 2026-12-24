@@ -10,17 +10,43 @@
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
 
+struct bcm2835_dma_event_ops_s
+{
+  unsigned long (*lock)(void *context);
+  void (*unlock)(void *context, unsigned long flags);
+  int (*wait)(void *context, unsigned int timeout_us);
+  int (*notify)(void *context);
+  uint64_t (*time_us)(void *context);
+  void *context;
+};
+
 struct bcm2835_dma_channel_s
 {
   uintptr_t base;
+  uintptr_t controller_base;
+  size_t controller_size;
   unsigned int channel;
   bool lite;
   bool initialized;
+  bool second_controller;
+  int irq_error;
+  unsigned int irq_count;
+  unsigned int irq_waits;
+  bool irq_pending;
+  bool irq_complete;
+  struct bcm2835_dma_event_ops_s event;
   uint32_t last_cs;
   uint32_t last_addr;
   uint32_t last_debug;
 };
 
+/* Optional event transport for a channel completion interrupt. lock/unlock
+ * exclude the board IRQ handler; wait retains notifications sent before the
+ * caller waits and returns zero on wake or a negative errno. notify is
+ * IRQ-safe and must not touch DMA registers. time_us is monotonic. The owner
+ * attaches the validated GIC interrupt and enables it only after installing
+ * this transport. Each transfer rearms completion state while holding the
+ * same lock used by the interrupt handler. */
 struct bcm2835_dma_cb_s
 {
   uint32_t info;
@@ -45,6 +71,10 @@ int bcm2835_dma_channel_initialize(struct bcm2835_dma_channel_s *channel,
 int bcm2835_dma_channel_is_idle(const struct bcm2835_dma_channel_s *channel,
                                 bool *idle);
 int bcm2835_dma_channel_reset(struct bcm2835_dma_channel_s *channel);
+int bcm2835_dma_channel_enable_irq(struct bcm2835_dma_channel_s *channel,
+                                   const struct bcm2835_dma_event_ops_s *event);
+void bcm2835_dma_channel_disable_irq(struct bcm2835_dma_channel_s *channel);
+int bcm2835_dma_channel_interrupt(struct bcm2835_dma_channel_s *channel);
 int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
                        void *destination, uint32_t destination_dma,
                        const void *source, uint32_t source_dma,

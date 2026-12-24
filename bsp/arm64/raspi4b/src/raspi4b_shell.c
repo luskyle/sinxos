@@ -950,20 +950,49 @@ int sinxos_shell_main(int argc, char *argv[])
   {
     char result[512];
     struct raspi4b_dma_test_result_s dma;
-    int test_ret = raspi4b_dma_selftest(fdt_get(), fdt_get_size(), &dma);
+    int test_ret;
+#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+    test_ret = raspi4b_dma_irq_selftest(fdt_get(), fdt_get_size(), &dma);
+#else
+    test_ret = raspi4b_dma_selftest(fdt_get(), fdt_get_size(), &dma);
+#endif
     int length;
 
     if (test_ret == 0)
       {
+#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+        length = snprintf(result, sizeof(result),
+                          "DMAIRQTEST PASS error=0 channel=%u lite=%d irq=%u irq_count=%u irq_waits=%u bytes=%u copies=%u en=0x%08x en_after=0x%08x restored=%u ints=0x%08x detached=%u\n",
+                          dma.channel, dma.lite ? 1 : 0, dma.irq,
+                          dma.irq_count, dma.irq_waits, dma.bytes, dma.copies,
+                          (unsigned int)dma.controller_enable,
+                          (unsigned int)dma.controller_enable_after,
+                          dma.controller_enable_restored ? 1u : 0u,
+                          (unsigned int)dma.controller_int_after,
+                          dma.irq_detached ? 1u : 0u);
+#else
         length = snprintf(result, sizeof(result),
                           "DMATEST PASS error=0 channel=%u lite=%d bytes=%u copies=%u src_dma=0x%08x dst_dma=0x%08x\n",
                           dma.channel, dma.lite ? 1 : 0,
                           (unsigned int)dma.bytes, dma.copies,
                           (unsigned int)dma.source_dma,
                           (unsigned int)dma.destination_dma);
+#endif
       }
     else
       {
+#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+        length = snprintf(result, sizeof(result),
+                          "DMAIRQTEST FAIL error=%d stage=%u channel=%u irq=%u irq_count=%u irq_waits=%u detached=%u restored=%u cs=0x%08x addr=0x%08x en=0x%08x en_after=0x%08x ints=0x%08x\n",
+                          test_ret, dma.stage, dma.channel, dma.irq,
+                          dma.irq_count, dma.irq_waits,
+                          dma.irq_detached ? 1u : 0u,
+                          dma.controller_enable_restored ? 1u : 0u,
+                          dma.last_cs, dma.last_addr,
+                          (unsigned int)dma.controller_enable,
+                          (unsigned int)dma.controller_enable_after,
+                          (unsigned int)dma.controller_int_after);
+#else
         length = snprintf(result, sizeof(result),
                           "DMATEST FAIL error=%d stage=%u channel=%u cs=0x%08x addr=0x%08x debug=0x%08x src=0x%08x dst=0x%08x cb=0x%08x/%08x/%08x/%08x/%08x idx=%u got=%u want=%u en=0x%08x ints=0x%08x\n",
                           test_ret, dma.stage, dma.channel,
@@ -982,6 +1011,7 @@ int sinxos_shell_main(int argc, char *argv[])
                           dma.mismatch_expected,
                           (unsigned int)dma.controller_enable,
                           (unsigned int)dma.controller_int_status);
+#endif
       }
 
     if (length > 0 && (size_t)length < sizeof(result))

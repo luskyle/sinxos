@@ -10,7 +10,7 @@ BUILD_DIR="${ROOT_DIR}/_build/raspi4b-cli"
 CONFIG_LINES=()
 
 usage() {
-  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--dsi] [--hvs] [--vec] [--dsi-pipeline] [--vec-pipeline] [--hdmi-resources] [--v3d] [--v3d-test] [--v3d-reset-test] [--v3d-session-test] [--v3d-irq-test] [--v3d-mmu-test] [--v3d-queue-test] [--rpivid-test] [--rpivid-session-test] [--rpivid-irq-test] [--rpivid-command-test] [--rpivid-decode-test] [--rpivid-dependent-decode-test] [--rpivid-tile-decode-test] [--rpivid-p-decode-test] [--rpivid-b-decode-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-control-irq-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test | --bt-cli] [--bt-hcd FILE] [--bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
+  printf 'Usage: %s [--qemu] [--smp] [--smp-test] [--pmu-test] [--dsi] [--hvs] [--vec] [--dsi-pipeline] [--vec-pipeline] [--hdmi-resources] [--v3d] [--v3d-test] [--v3d-reset-test] [--v3d-session-test] [--v3d-irq-test] [--v3d-mmu-test] [--v3d-queue-test] [--rpivid-test] [--rpivid-session-test] [--rpivid-irq-test] [--rpivid-command-test] [--rpivid-decode-test] [--rpivid-dependent-decode-test] [--rpivid-tile-decode-test] [--rpivid-p-decode-test] [--rpivid-b-decode-test] [--release] [--legacy-ticks] [--sinxos-irq] [--sinxos-dispatch] [--evidence] [--uart-irq] [--uart-irq-test] [--uart-test] [--uart-overrun-test] [--timer-test] [--gpio-test] [--pinctrl] [--pinctrl-test] [--storage-test] [--mailbox-test] [--pcie-test] [--pcie-bringup-test] [--xhci-test] [--xhci-hub-test] [--usb-storage-test --usb-storage-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,LUN,MA] [--usb-storage-crc32 FIRST,LAST] [--usb-hid-test --usb-hid-target ROOT,HUB,VID,PID,CONFIG,INTERFACE,PROTOCOL,MA --usb-hid-expect COUNT,CRC,TIMEOUT_MS] [--usb-hid-runtime] [--el2-test] [--el2-amo-test] [--exception-test] [--genet-test] [--genet-phy-test] [--genet-phy-restart-test] [--genet-phy-init-test] [--genet-mac-write-test] [--genet-rgmii-test] [--genet-dma-stop-test] [--genet-dma-loopback-test] [--genet-physical-test] [--genet-irq-test] [--genet-net-test] [--genet-net-100m-test] [--rng200] [--rng200-test] [--thermal] [--thermal-test] [--firmware] [--firmware-test] [--dma] [--dma-test] [--dma-irq-test] [--pm] [--pm-test] [--watchdog-test] [--watchdog-reset-test] [--sdio-test] [--sdio-cmd53-test] [--sdio-data-test] [--sdio-irq-test] [--wifi-bus-test] [--wifi-firmware-test] [--wifi-control-test] [--wifi-control-irq-test] [--wifi-clm-test] [--wifi-caps-test] [--wifi-scan-test] [--wifi-runtime-test] [--wifi-fw FILE] [--wifi-nvram FILE] [--wifi-clm FILE] [--wifi-license FILE] [--bt-firmware-test | --bt-cli] [--bt-hcd FILE] [--bt-license FILE] [--net-test] [--loopback-test] [--sd-readonly] [--sd-dma-test] [--sd-write] [--sd-fat] [--sd-read-test] [--sd-write-test] [--clean]\n' "$0"
   printf 'Build the Raspberry Pi 4B CLI; --qemu builds a separate QEMU-only image.\n'
   printf 'Use --smp for a four-core Pi 4B image, or --smp-test to run the SMP self-test first.\n'
   printf 'Use --pmu-test to validate arm-pmu and exercise per-CPU cycle/event, grouped counters and overflow IRQ.\n'
@@ -110,6 +110,7 @@ usage() {
   printf 'Use --firmware to enable firmware GPIO/LED/regulator/clock discovery on real hardware.\n'
   printf 'Use --firmware-test to also run the phase 1 firmware/clock diagnostic during startup.\n'
   printf 'Use --dma-test to run the BCM2835/BCM2711 DMA diagnostic on real hardware.\n'
+  printf 'Use --dma-irq-test to require GIC DMA completion and verify channel cleanup on real hardware.\n'
   printf 'Use --pm to enable PM watchdog/power discovery on real hardware.\n'
   printf 'Use --pm-test to also run the PM watchdog/firmware power diagnostic.\n'
   printf 'Use --watchdog-test to verify PM watchdog start, feed, stop and restart.\n'
@@ -209,6 +210,7 @@ THERMAL=0
 FIRMWARE_TEST=0
 FIRMWARE=0
 DMA_TEST=0
+DMA_IRQ_TEST=0
 DMA=0
 PM_TEST=0
 WATCHDOG_TEST=0
@@ -401,6 +403,7 @@ while [[ $# -gt 0 ]]; do
     --firmware-test) FIRMWARE=1; FIRMWARE_TEST=1; shift ;;
     --dma) DMA=1; shift ;;
     --dma-test) DMA=1; DMA_TEST=1; shift ;;
+    --dma-irq-test) DMA=1; DMA_TEST=1; DMA_IRQ_TEST=1; PM=1; shift ;;
     --pm) PM=1; shift ;;
     --pm-test) PM=1; PM_TEST=1; shift ;;
     --watchdog-test) PM=1; PM_TEST=1; WATCHDOG_TEST=1; shift ;;
@@ -486,6 +489,10 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${FIRMWARE}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${DMA}" -eq 1 ]]; then
   printf '%s\n' '--dma and --dma-test are only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${DMA_IRQ_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--dma-irq-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${PM}" -eq 1 ]]; then
@@ -1335,6 +1342,9 @@ fi
 if [[ "${DMA_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-test"
   CONFIG_LINES+=("CONFIG_RASPI4B_DMA_SELFTEST=y")
+fi
+if [[ "${DMA_IRQ_TEST}" -eq 1 ]]; then
+  CONFIG_LINES+=("CONFIG_RASPI4B_DMA_IRQ_SELFTEST=y")
 fi
 if [[ "${PM}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-pm"

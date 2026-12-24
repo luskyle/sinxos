@@ -102,13 +102,166 @@ int bcm2835_dma_channel_initialize(struct bcm2835_dma_channel_s *channel,
     }
 
   channel->base = base;
+  channel->controller_base = controller_base;
+  channel->controller_size = controller_size;
   channel->channel = channel_id;
   channel->lite = (debug & DMA_DEBUG_LITE) != 0;
+  channel->second_controller = second_controller;
+  memset(&channel->event, 0, sizeof(channel->event));
+  channel->irq_error = 0;
+  channel->irq_count = 0;
+  channel->irq_waits = 0;
   channel->last_debug = debug;
   channel->last_cs = 0;
   channel->last_addr = 0;
   channel->initialized = true;
   return 0;
+}
+
+int bcm2835_dma_channel_enable_irq(struct bcm2835_dma_channel_s *channel,
+                                   const struct bcm2835_dma_event_ops_s *event)
+{
+  int ret = dma_check(channel);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (event == NULL || event->lock == NULL || event->unlock == NULL ||
+      event->wait == NULL || event->notify == NULL || event->time_us == NULL ||
+      channel->event.lock != NULL)
+    {
+      return -EINVAL;
+    }
+  channel->event = *event;
+  channel->irq_error = 0;
+  channel->irq_count = 0;
+  channel->irq_waits = 0;
+  channel->irq_pending = false;
+  channel->irq_complete = false;
+  return 0;
+}
+
+void bcm2835_dma_channel_disable_irq(struct bcm2835_dma_channel_s *channel)
+{
+  if (channel == NULL)
+    {
+      return;
+    }
+  memset(&channel->event, 0, sizeof(channel->event));
+  channel->irq_error = 0;
+  channel->irq_pending = false;
+  channel->irq_complete = false;
+}
+
+int bcm2835_dma_channel_interrupt(struct bcm2835_dma_channel_s *channel)
+{
+  unsigned long flags;
+  uint32_t control;
+  int ret = dma_check(channel);
+
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (channel->event.lock == NULL || channel->event.notify == NULL)
+    {
+      return -EINVAL;
+    }
+  flags = channel->event.lock(channel->event.context);
+  control = getreg32(channel->base + DMA_CS);
+  if (control == UINT32_MAX || (control & DMA_CS_ERR) != 0)
+    {
+      channel->irq_error = -EIO;
+      channel->irq_pending = true;
+      channel->irq_complete = false;
+      channel->last_cs = control;
+      ret = channel->event.notify(channel->event.context);
+      channel->event.unlock(channel->event.context, flags);
+      return ret < 0 ? ret : 0;
+    }
+  if ((control & DMA_CS_INT) == 0)
+    {
+      channel->event.unlock(channel->event.context, flags);
+      return 0;
+    }
+  channel->last_cs = control;
+  channel->last_addr = getreg32(channel->base + DMA_ADDR);
+  putreg32(DMA_CS_INT | DMA_CS_ACTIVE, channel->base + DMA_CS);
+  channel->irq_pending = true;
+  channel->irq_complete = channel->last_addr == 0;
+  channel->irq_count++;
+  ret = channel->event.notify(channel->event.context);
+  if (ret < 0)
+    {
+      channel->irq_error = ret;
+    }
+  channel->event.unlock(channel->event.context, flags);
+  return ret;
+}
+
+static int dma_wait_irq_card(struct bcm2835_dma_channel_s *channel,
+                             unsigned int timeout_us)
+{
+  uint64_t start;
+  uint64_t elapsed;
+  unsigned long flags;
+  int wake = 0;
+  int ret = 0;
+
+  if (dma_check(channel) < 0 || channel->event.lock == NULL ||
+      channel->event.unlock == NULL || channel->event.wait == NULL ||
+      channel->event.notify == NULL || channel->event.time_us == NULL ||
+      timeout_us == 0)
+    {
+      return -EINVAL;
+    }
+  start = channel->event.time_us(channel->event.context);
+  for (;;)
+    {
+      flags = channel->event.lock(channel->event.context);
+      elapsed = channel->event.time_us(channel->event.context) - start;
+      if (channel->irq_error != 0)
+        {
+          ret = channel->irq_error;
+        }
+      else if (channel->irq_pending)
+        {
+          ret = channel->irq_complete ? 0 : -EIO;
+        }
+      else if (wake < 0)
+        {
+          ret = wake;
+        }
+      else if (elapsed >= timeout_us)
+        {
+          ret = -ETIMEDOUT;
+        }
+      else
+        {
+          channel->irq_waits++;
+          channel->event.unlock(channel->event.context, flags);
+          wake = channel->event.wait(channel->event.context,
+                                     timeout_us - (unsigned int)elapsed);
+          if (wake >= 0)
+            {
+              wake = 0;
+            }
+          continue;
+        }
+      channel->irq_pending = false;
+      channel->event.unlock(channel->event.context, flags);
+      break;
+    }
+  if (ret < 0)
+    {
+      int reset = bcm2835_dma_channel_reset(channel);
+      if (reset < 0)
+        {
+          return reset;
+        }
+    }
+  return ret;
 }
 
 int bcm2835_dma_channel_is_idle(const struct bcm2835_dma_channel_s *channel,
@@ -140,17 +293,10 @@ int bcm2835_dma_channel_is_idle(const struct bcm2835_dma_channel_s *channel,
   return 0;
 }
 
-int bcm2835_dma_channel_reset(struct bcm2835_dma_channel_s *channel)
+static int dma_channel_reset_locked(struct bcm2835_dma_channel_s *channel)
 {
   unsigned int elapsed;
   uint32_t control;
-  int ret;
-
-  ret = dma_check(channel);
-  if (ret < 0)
-    {
-      return ret;
-    }
 
   putreg32(0, channel->base + DMA_CS);
   for (elapsed = 0; elapsed < DMA_RESET_TIMEOUT_US;
@@ -203,6 +349,33 @@ int bcm2835_dma_channel_reset(struct bcm2835_dma_channel_s *channel)
   putreg32(0, channel->base + DMA_ADDR);
   ARM64_DSB();
   return 0;
+}
+
+int bcm2835_dma_channel_reset(struct bcm2835_dma_channel_s *channel)
+{
+  unsigned long flags;
+  int ret;
+
+  ret = dma_check(channel);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if (channel->event.lock != NULL)
+    {
+      if (channel->event.unlock == NULL)
+        {
+          return -EINVAL;
+        }
+
+      flags = channel->event.lock(channel->event.context);
+      ret = dma_channel_reset_locked(channel);
+      channel->event.unlock(channel->event.context, flags);
+      return ret;
+    }
+
+  return dma_channel_reset_locked(channel);
 }
 
 static bool dma_ranges_overlap(uint64_t first, uint64_t first_length,
@@ -284,6 +457,27 @@ int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
   up_flush_dcache((uintptr_t)destination, (uintptr_t)destination + length);
   up_flush_dcache((uintptr_t)control_block,
                   (uintptr_t)control_block + sizeof(*control_block));
+
+  if (channel->event.lock != NULL)
+    {
+      unsigned long flags = channel->event.lock(channel->event.context);
+
+      putreg32(control_block_dma, channel->base + DMA_ADDR);
+      ARM64_DSB();
+      channel->irq_pending = false;
+      channel->irq_complete = false;
+      channel->irq_error = 0;
+      putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
+      channel->event.unlock(channel->event.context, flags);
+
+      ret = dma_wait_irq_card(channel, timeout_us);
+      if (ret == 0)
+        {
+          up_invalidate_dcache((uintptr_t)destination,
+                               (uintptr_t)destination + length);
+        }
+      return ret;
+    }
 
   putreg32(control_block_dma, channel->base + DMA_ADDR);
   ARM64_DSB();

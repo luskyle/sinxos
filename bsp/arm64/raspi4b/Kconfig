@@ -2635,6 +2635,18 @@ config RASPI4B_DMA_SELFTEST
 	  memory copies through a control block, verify the bytes and reset
 	  the channel. Intended for a dedicated hardware diagnostic image.
 
+config RASPI4B_DMA_IRQ_SELFTEST
+	bool "Run a guarded BCM2835 DMA interrupt completion diagnostic"
+	depends on RASPI4B_DMA && RASPI4B_DMA_SELFTEST && RASPI4B_PM
+	depends on !SUPPRESS_INTERRUPTS
+	default n
+	help
+	  Select one owned, unshared BCM2835 DMA channel, install its validated
+	  exclusive GIC interrupt, transfer through a cache-coherent control
+	  block, and require completion by interrupt. The diagnostic verifies
+	  bytes, controller interrupt status and IRQ detachment, and resets the
+	  channel on failure. It does not test shared DMA interrupt lines.
+
 
 config RASPI4B_PM
 	bool "Discover and register the Raspberry Pi 4B PM watchdog/power"

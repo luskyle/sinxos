@@ -25,6 +25,54 @@ static unsigned int invalidates;
 static unsigned int delays;
 static int active_cs_reads;
 static int error_mode;
+static int auto_complete = 1;
+static int manual_cs = 0;
+static unsigned int locks;
+static unsigned int wakes;
+static int wait_result;
+static int notify_result;
+static int complete_on_wait;
+static int complete_addr_zero;
+static struct bcm2835_dma_channel_s *irq_channel;
+
+static unsigned long event_lock(void *context)
+{
+  assert(context == (void *)&regs);
+  locks++;
+  return locks - 1;
+}
+
+static void event_unlock(void *context, unsigned long flags)
+{
+  assert(context == (void *)&regs);
+  assert(flags + 1u == locks);
+  locks--;
+}
+
+static int event_wait(void *context, unsigned int timeout_us)
+{
+  assert(context == (void *)&regs && timeout_us != 0);
+  wakes++;
+  if (complete_on_wait && irq_channel != NULL)
+    {
+      regs[0x00u / 4] = 1u << 2;
+      regs[0x04u / 4] = complete_addr_zero ? 0u : 0x1234u;
+      (void)bcm2835_dma_channel_interrupt(irq_channel);
+    }
+  return wait_result;
+}
+
+static int event_notify(void *context)
+{
+  assert(context == (void *)&regs);
+  return notify_result;
+}
+
+static uint64_t event_time(void *context)
+{
+  assert(context == (void *)&regs);
+  return (uint64_t)wakes * 10u;
+}
 
 static uint32_t *reg_ptr(unsigned long address)
 {
@@ -67,7 +115,7 @@ uint32_t getreg32(unsigned long address)
       return 0x100u;
     }
 
-  if (address == BASE + 0x00u && value == 1u)
+  if (auto_complete && address == BASE + 0x00u && value == 1u)
     {
       if (active_cs_reads == 0)
         {
@@ -93,7 +141,25 @@ uint32_t getreg32(unsigned long address)
 void putreg32(uint32_t value, unsigned long address)
 {
   uint32_t *reg = reg_ptr(address);
-  *reg = value;
+  if (manual_cs && address == BASE + 0x00u)
+    {
+      if ((value & (1u << 2)) != 0)
+        {
+          *reg &= ~(1u << 2);
+          if ((value & 1u) != 0)
+            {
+              *reg |= 1u;
+            }
+        }
+      else
+        {
+          *reg = value;
+        }
+    }
+  else
+    {
+      *reg = value;
+    }
   if (address == BASE + 0x00u && (value & (1u << 31)) != 0)
     {
       *reg = 0;
@@ -254,6 +320,92 @@ int main(void)
   assert(bcm2835_dma_mem_to_peripheral(NULL, source, 0xc0000200,
                                        0xfe00701cu, 64u, 10u, &cb,
                                        0xc0000300, 1000u) == -EINVAL);
+
+  {
+    struct bcm2835_dma_event_ops_s event =
+      {
+        .lock = event_lock,
+        .unlock = event_unlock,
+        .wait = event_wait,
+        .notify = event_notify,
+        .time_us = event_time,
+        .context = &regs
+      };
+
+    memset(&channel, 0, sizeof(channel));
+    auto_complete = 0;
+    manual_cs = 1;
+    assert(bcm2835_dma_channel_initialize(&channel, BASE, WINDOW, 0,
+                                          false) == 0);
+    assert(bcm2835_dma_channel_enable_irq(NULL, &event) == -EINVAL);
+    assert(bcm2835_dma_channel_enable_irq(&channel, NULL) == -EINVAL);
+    event.notify = NULL;
+    assert(bcm2835_dma_channel_enable_irq(&channel, &event) == -EINVAL);
+    event.notify = event_notify;
+    event.time_us = NULL;
+    assert(bcm2835_dma_channel_enable_irq(&channel, &event) == -EINVAL);
+    event.time_us = event_time;
+    assert(bcm2835_dma_channel_enable_irq(&channel, &event) == 0);
+    assert(bcm2835_dma_channel_enable_irq(&channel, &event) == -EINVAL);
+    assert(bcm2835_dma_channel_interrupt(NULL) == -EINVAL);
+    irq_channel = &channel;
+
+    regs[0x00u / 4] = 0;
+    assert(bcm2835_dma_channel_interrupt(&channel) == 0 &&
+           channel.irq_count == 0);
+    regs[0x00u / 4] = 1u << 2;
+    regs[0x04u / 4] = 0;
+    assert(bcm2835_dma_channel_interrupt(&channel) == 0 &&
+           channel.irq_count == 1 && channel.irq_pending &&
+           channel.irq_complete && (regs[0] & (1u << 2)) == 0);
+    channel.irq_pending = false;
+    channel.irq_complete = false;
+    notify_result = -EIO;
+    regs[0x00u / 4] = 1u << 2;
+    regs[0x04u / 4] = 0;
+    assert(bcm2835_dma_channel_interrupt(&channel) == -EIO &&
+           channel.irq_count == 2 && channel.irq_error == -EIO);
+    notify_result = 0;
+    channel.irq_error = 0;
+    channel.irq_pending = false;
+    channel.irq_complete = false;
+    regs[0x00u / 4] = 1u << 2;
+    regs[0x04u / 4] = 0x1234u;
+    assert(bcm2835_dma_channel_interrupt(&channel) == 0 &&
+           channel.irq_pending && !channel.irq_complete);
+    channel.irq_pending = false;
+    channel.irq_complete = false;
+    regs[0x00u / 4] = 0x100u;
+    assert(bcm2835_dma_channel_interrupt(&channel) == 0 &&
+           channel.irq_error == -EIO && channel.irq_pending &&
+           !channel.irq_complete);
+    channel.irq_error = 0;
+    channel.irq_pending = false;
+    channel.irq_complete = false;
+
+    regs[0x00u / 4] = 0;
+    regs[0x04u / 4] = 0;
+    wait_result = -ECANCELED;
+    complete_on_wait = 0;
+    assert(bcm2835_dma_memcpy(&channel, destination, 0xc0000100, source,
+                              0xc0000200, 64, &cb, 0xc0000300, 100) ==
+           -ECANCELED);
+    assert(wakes == 1u);
+    wait_result = 0;
+    complete_on_wait = 1;
+    complete_addr_zero = 1;
+    assert(bcm2835_dma_memcpy(&channel, destination, 0xc0000100, source,
+                              0xc0000200, 64, &cb, 0xc0000300, 100) ==
+           0);
+    assert(!channel.irq_pending && channel.irq_complete);
+    complete_on_wait = 0;
+    irq_channel = NULL;
+    bcm2835_dma_channel_disable_irq(&channel);
+    assert(channel.event.lock == NULL && !channel.irq_pending &&
+           !channel.irq_complete && channel.irq_error == 0);
+    auto_complete = 1;
+    manual_cs = 0;
+  }
 
   puts("BCM2835 DMA driver tests passed.");
   return 0;

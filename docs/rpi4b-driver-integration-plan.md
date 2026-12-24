@@ -388,7 +388,9 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
   被错误回收，SD 启动区保持不变。
 - 状态：**基础诊断及 SD DMA 读路径已验收，阶段未完成**。新增公共 DMA、PM 看门狗/设备、固件电源域驱动及
   板级 DTB 校验；eMMC2 ADMA2+IRQ 扇区读取已切换进 `sd_read_sector()`
-  并在真机与 PIO 结果比对。`--dma-test` 输出 `DMATEST PASS`，
+  并在真机与 PIO 结果比对。`--dma-test` 输出 `DMATEST PASS`；
+  新增 `--dma-irq-test` 要求独占 GIC DMA IRQ、完成等待、`DMA_ENABLE`
+  本通道位保存/恢复、IRQ 解绑及看门狗保护，真机输出待归档 `DMAIRQTEST PASS`。
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
   23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，

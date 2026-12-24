@@ -43,6 +43,13 @@ struct raspi4b_dma_test_result_s
   uint32_t cb_length;
   uint32_t controller_enable;
   uint32_t controller_int_status;
+  unsigned int irq;
+  unsigned int irq_count;
+  unsigned int irq_waits;
+  uint32_t controller_int_after;
+  uint32_t controller_enable_after;
+  bool controller_enable_restored;
+  bool irq_detached;
   unsigned int stage;
 };
 
@@ -53,3 +60,7 @@ int raspi4b_dma_translate_ram(const void *fdt, unsigned int fdt_size,
                               uint32_t *dma_address);
 int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
                          struct raspi4b_dma_test_result_s *result);
+#ifdef CONFIG_RASPI4B_DMA_IRQ_SELFTEST
+int raspi4b_dma_irq_selftest(const void *fdt, unsigned int fdt_size,
+                             struct raspi4b_dma_test_result_s *result);
+#endif
