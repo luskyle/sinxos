@@ -8,6 +8,9 @@
 
 #include "bcmf_sdio_bus.h"
 
+#define BCMF_SDIO_CORE       0x18004000u
+#define BCMF_SDIO_INTSTATUS  (BCMF_SDIO_CORE + 0x20u)
+
 struct bcmf_firmware_image_s
 {
   const uint8_t *firmware;

@@ -14,8 +14,7 @@
 
 #include "bcmf_firmware.h"
 
-#define BCMF_SDIO_CORE     0x18004000u
-#define BCMF_INTSTATUS   (BCMF_SDIO_CORE + 0x20u)
+#define BCMF_INTSTATUS    BCMF_SDIO_INTSTATUS
 #define BCMF_HOSTINTMASK (BCMF_SDIO_CORE + 0x24u)
 #define BCMF_TOSBMAIL    (BCMF_SDIO_CORE + 0x40u)
 #define BCMF_TOSBDATA    (BCMF_SDIO_CORE + 0x48u)

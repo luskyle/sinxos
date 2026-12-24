@@ -14,7 +14,7 @@ int bcmf_sdio_interrupt_initialize(struct bcmf_sdio_interrupt_s *interrupt,
                                    uint32_t status_address)
 {
   if (interrupt == NULL || bus == NULL || !bus->active ||
-      status_address == 0)
+      status_address != BCMF_SDIO_INTSTATUS)
     {
       return -EINVAL;
     }

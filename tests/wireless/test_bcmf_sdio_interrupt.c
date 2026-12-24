@@ -46,7 +46,7 @@ int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *h)
 int bcmf_sdio_read32(struct bcmf_sdio_bus_s *b, uint32_t address,
                      uint32_t *value)
 {
-  assert(b == &bus && address == 0x18007000u && value != NULL &&
+  assert(b == &bus && address == BCMF_SDIO_INTSTATUS && value != NULL &&
          b->active);
   if (status_read_error != 0)
     {
@@ -61,7 +61,7 @@ int bcmf_sdio_read32(struct bcmf_sdio_bus_s *b, uint32_t address,
 int bcmf_sdio_write32(struct bcmf_sdio_bus_s *b, uint32_t address,
                       uint32_t value)
 {
-  assert(b == &bus && address == 0x18007000u && b->active);
+  assert(b == &bus && address == BCMF_SDIO_INTSTATUS && b->active);
   if (status_write_error != 0)
     {
       int ret = status_write_error;
@@ -89,7 +89,7 @@ static void setup(struct bcmf_sdio_interrupt_s *interrupt)
 {
   reset();
   assert(bcmf_sdio_interrupt_initialize(interrupt, &bus,
-                                        0x18007000u) == 0);
+                                        BCMF_SDIO_INTSTATUS) == 0);
 }
 
 int main(void)
@@ -99,10 +99,12 @@ int main(void)
 
   reset();
   assert(bcmf_sdio_interrupt_initialize(NULL, &bus,
-                                        0x18007000u) == -EINVAL);
+                                        BCMF_SDIO_INTSTATUS) == -EINVAL);
   bus.active = false;
   assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
-                                        0x18007000u) == -EINVAL);
+                                        BCMF_SDIO_INTSTATUS) == -EINVAL);
+  assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
+                                        BCMF_SDIO_INTSTATUS + 4u) == -EINVAL);
 
   setup(&interrupt);
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&

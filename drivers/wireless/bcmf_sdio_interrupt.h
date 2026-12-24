@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "bcmf_sdio_bus.h"
+#include "bcmf_firmware.h"
 
 /* Function-2 interrupt state for the BCM43455 SDIO device. The caller owns
  * the active bus and serializes access with its receive worker. The
