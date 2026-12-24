@@ -199,9 +199,11 @@ int main(void)
   rx.head = 1u;
   rx.tail = 0u;
   rx.error = -EOVERFLOW;
+  rx.error_mask = PL011_RX_ERROR_OVERRUN;
   stuck_fifo = 1;
   assert(pl011_rx_flush(&rx) == -EIO && rx.head == 1u &&
-         rx.tail == 0u && rx.error == -EOVERFLOW);
+         rx.tail == 0u && rx.error == -EOVERFLOW &&
+         rx.error_mask == PL011_RX_ERROR_OVERRUN);
   stuck_fifo = 0;
   rx.head = rx.tail = 0;
   rx.error = 0;
