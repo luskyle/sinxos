@@ -5,6 +5,8 @@
 #define CS5 0x00u
 #define IGNBRK 0x1u
 #define BRKINT 0x2u
+#define ISTRIP 0x20u
+#define INPCK 0x10u
 #define CS6 0x10u
 #define CS7 0x20u
 #define CS8 0x30u

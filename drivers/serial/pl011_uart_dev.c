@@ -262,7 +262,8 @@ static bool valid_termios(const struct termios *termios)
   tcflag_t allowed = CSIZE | CSTOPB | CREAD | PARENB | PARODD | CLOCAL |
                      HUPCL | CRTSCTS | PL011_TERMIOS_CBAUD;
   if (termios == NULL ||
-      (termios->c_iflag & ~IGNBRK) != 0 || termios->c_oflag != 0 ||
+      (termios->c_iflag & ~(IGNBRK | ISTRIP)) != 0 ||
+      termios->c_oflag != 0 ||
       termios->c_lflag != 0 || termios->c_speed == 0 ||
       termios->c_speed > UINT32_MAX ||
       (termios->c_cflag & ~allowed) != 0 ||
@@ -284,7 +285,7 @@ static void record_termios(struct pl011_uart_dev_s *dev,
   result.c_cflag = CREAD | CLOCAL | termios_baud(baud_hz);
   if (source != NULL)
     {
-      result.c_iflag = source->c_iflag & IGNBRK;
+      result.c_iflag = source->c_iflag & (IGNBRK | ISTRIP);
       result.c_cflag |= source->c_cflag &
                         (CSIZE | CSTOPB | PARENB | PARODD | HUPCL | CRTSCTS);
     }
@@ -1482,7 +1483,8 @@ static ssize_t read_raw_locked(struct pl011_uart_dev_s *dev, struct file *file,
                 }
               return ret;
             }
-          buffer[count++] = byte;
+          buffer[count++] = (dev->termios.c_iflag & ISTRIP) != 0 ?
+                            (uint8_t)(byte & 0x7fu) : byte;
           if (vtime != 0)
             {
               timer_start = clock_systime_ticks();

@@ -4065,6 +4065,6 @@ SDIO板级中断路由关闭后续：`sdhci_sdio_irq_close`把host关闭与共�
 
 PL011接收错误上层查询后续：`PL011_UARTIOC_RX_ERRORS`经板级/管理器/字符设备返回待消费错误分类，`uart errors`提供显式只读命令；不实现termios行策略、硬件ECR分类清除或真机误码注入。
 
-PL011 IGNBRK后续：只接受并保存IGNBRK，错误取走接口要求分类完全匹配允许掩码，纯break被忽略而组合错误保留；BRKINT信号、PARMRK、完整行规则和真实break仍待实现与验收。
+PL011 IGNBRK后续：接受并保存`IGNBRK`与`ISTRIP`，错误取走接口要求分类完全匹配允许掩码，纯break被忽略而组合错误保留，正常字节可剥离最高位；BRKINT信号、PARMRK、完整行规则和真实break仍待实现与验收。
 
 PCI INTx会话后续：设备INTx Disable状态机与调用方显式GIC路由组成可回滚会话，启动先接GIC再开设备、停止先关设备，失败保留recover路径；桥级接线、VL805请求和真机投递仍待实现。
