@@ -11647,3 +11647,14 @@ ipi_calls=4 ipi_mask=0x0000000f error=0`：四个Cortex-A72核心经真实spin-t
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-smp-hw-20261224-arm64`。
 长期多核压力、缓存/MMU一致性、CPU热插拔、保护模式与PMU每CPU路由仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+四核PMU真机验收（2026-12-24）：`--smp --pmu-test`在Pi 4B通过
+`PMUTEST PASS cpus=0x0000000f started=0x0000000f configured=4 version=1
+counters=7 implementer=0x41 min_cycles=21763 max_cycles=21909 min_events=22823
+max_events=23020 min_group_events=40246 max_group_events=40376 overflows=4
+group_cpus=4 interrupt_overflows=4 interrupt_dispatches=8 gic_injected=0
+error=0`：四核各自完成PMUv3探测、周期/事件/事件组与近溢出计数，四个CPU的
+溢出中断都经各自GIC SPI真实送达并恢复原PMU状态，原SD/CRC恢复。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-smp-pmu-hw-20261224-arm64`。
+长期计数、与其他用户互斥、温控/时钟联动与溢出风暴仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

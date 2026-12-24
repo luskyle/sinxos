@@ -957,3 +957,5 @@ Wi-Fi运行时启停真机验收（2026-12-24）：`--wifi-runtime-test`在Pi 4B
 PMU真机验收（2026-12-24）：`--pmu-test`在Pi 4B通过（PMUv3、7计数器、周期/事件/事件组/近溢出计数、溢出中断经真实GIC送达`gic_injected=0`、原状态恢复），原SD/CRC恢复；四核路由、长期计数与电源联动仍未验收，`hardware_verified=false`。
 
 四核SMP真机验收（2026-12-24）：`--smp-test`在Pi 4B通过（cpus=0xf、四核各20ms休眠与80,000次自旋锁计数、SGI在四核各执行一次），原SD/CRC恢复；长期压力、缓存一致性、热插拔与PMU每CPU路由仍未验收，`hardware_verified=false`。
+
+四核PMU真机验收（2026-12-24）：`--smp --pmu-test`在Pi 4B通过（四核均PMUv3探测并观察溢出，`overflows=4 interrupt_overflows=4 interrupt_dispatches=8 gic_injected=0`），原SD/CRC恢复；长期计数、互斥与温控联动仍未验收，`hardware_verified=false`。
