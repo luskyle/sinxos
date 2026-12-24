@@ -462,7 +462,7 @@ int raspi4b_sdio_wifi_irq_start(void)
       return -EBUSY;
     }
   ret = bcmf_sdio_interrupt_start(&g_wifi_runtime.interrupt,
-                                  BCMF_SDIO_I_HMB_SW_MASK);
+                                  BCMF_SDIO_DEFAULT_HOSTINTMASK);
   if (ret == 0)
     {
       g_wifi_runtime.interrupt_started = true;
@@ -486,6 +486,15 @@ int raspi4b_sdio_wifi_irq_ack(void)
       return -EINVAL;
     }
   return bcmf_sdio_interrupt_ack(&g_wifi_runtime.interrupt);
+}
+
+int raspi4b_sdio_wifi_irq_rearm(void)
+{
+  if (!g_wifi_runtime.owned || !g_wifi_runtime.interrupt_started)
+    {
+      return -EINVAL;
+    }
+  return sdhci_sdio_rearm_function_irq(g_wifi_runtime.interrupt.bus->host);
 }
 
 int raspi4b_sdio_wifi_irq_stop(void)

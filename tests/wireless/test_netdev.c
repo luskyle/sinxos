@@ -63,8 +63,10 @@ static bool irq_drained;
 static bool irq_can_clear;
 static int irq_ack_error;
 static int irq_pending_error;
+static int irq_rearm_error;
 static unsigned int irq_pending_calls;
 static unsigned int irq_ack_calls;
+static unsigned int irq_rearm_calls;
 static unsigned int upper_head;
 static unsigned int upper_count;
 static uint8_t upper_ids[128];
@@ -320,6 +322,13 @@ static int board_irq_ack(void *context)
   return 0;
 }
 
+static int board_irq_rearm(void *context)
+{
+  assert(context == &marker && in_worker && resources && !locked);
+  irq_rearm_calls++;
+  return irq_rearm_error;
+}
+
 int bcmf_sdpcm_set_receive(struct bcmf_sdpcm_s *s,
                            const struct bcmf_sdpcm_rx_ops_s *receive)
 {
@@ -493,6 +502,7 @@ static struct bcmf_netdev_config_s configuration(void)
   config.close = board_close;
   config.irq.pending = board_irq_pending;
   config.irq.ack = board_irq_ack;
+  config.irq.rearm = board_irq_rearm;
   config.irq.context = &marker;
   config.context = &marker;
   return config;
@@ -518,8 +528,8 @@ static void seed(void)
   reply = cancel_join = request_restart = carrier = radio_up = joining = false;
   irq_pending = irq_drained = false;
   irq_can_clear = true;
-  irq_ack_error = irq_pending_error = 0;
-  irq_pending_calls = irq_ack_calls = 0;
+  irq_ack_error = irq_pending_error = irq_rearm_error = 0;
+  irq_pending_calls = irq_ack_calls = irq_rearm_calls = 0;
 }
 
 static void registered(void)
@@ -583,6 +593,7 @@ static void test_network_and_credits(void)
 {
   seed();
   up();
+  assert(irq_rearm_calls == 0);
   credits = 0;
   upper(1); upper(2);
   run_one();
@@ -690,6 +701,7 @@ static void test_interrupt_service(void)
   irq_pending = true;
   run_one();
   assert(irq_pending_calls == 2 && irq_ack_calls == 1 && irq_drained);
+  assert(irq_rearm_calls == 0);
   assert(stats().interrupt_polls == 2 && stats().interrupt_pending == 1 &&
          stats().interrupt_acks == 1 && stats().fault == 0);
   finish();
@@ -702,6 +714,26 @@ static void test_interrupt_service(void)
   assert(irq_ack_calls == 1 && stats().fault == -EIO &&
          stats().state == BCMF_NETDEV_DOWN && closes == 1);
   irq_ack_error = 0;
+  assert(bcmf_netdev_unregister() == 0);
+
+  seed();
+  up();
+  assert(bcmf_netdev_notify() == 0);
+  run_one();
+  run_one();
+  assert(irq_pending_calls == 2 && irq_rearm_calls == 1 &&
+         irq_ack_calls == 0 && stats().fault == 0);
+  finish();
+
+  seed();
+  up();
+  assert(bcmf_netdev_notify() == 0);
+  irq_rearm_error = -EIO;
+  run_one();
+  run_one();
+  assert(irq_rearm_calls == 1 && stats().fault == -EIO &&
+         stats().state == BCMF_NETDEV_DOWN && closes == 1);
+  irq_rearm_error = 0;
   assert(bcmf_netdev_unregister() == 0);
 
   seed();
@@ -760,6 +792,10 @@ static void test_registration(void)
   config = configuration();
   config.irq.context = NULL;
   assert(bcmf_netdev_register(&config, &result) == -EINVAL);
+  config = configuration();
+  config.irq.rearm = NULL;
+  assert(bcmf_netdev_register(&config, &result) == 0);
+  assert(bcmf_netdev_unregister() == 0);
   config = configuration();
   create_error = true;
   assert(bcmf_netdev_register(&config, &result) == -ENOMEM);

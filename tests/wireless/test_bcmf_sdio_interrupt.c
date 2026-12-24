@@ -25,10 +25,12 @@ static int status_write_error;
 static int mask_read_error;
 static int mask_write_error;
 static int host_ack_error;
+static int host_rearm_error;
 static int enable_error;
 static int disable_error;
 static unsigned int enable_calls;
 static unsigned int disable_calls;
+static unsigned int rearm_calls;
 
 int sdhci_sdio_enable_function_irq(struct sdhci_sdio_host_s *h,
                                    unsigned int function)
@@ -65,6 +67,13 @@ int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *h)
   assert((status & mask) == 0);
   ack_calls++;
   return host_ack_error;
+}
+
+int sdhci_sdio_rearm_function_irq(struct sdhci_sdio_host_s *h)
+{
+  assert(h == &host);
+  rearm_calls++;
+  return host_rearm_error;
 }
 
 int bcmf_sdio_read32(struct bcmf_sdio_bus_s *b, uint32_t address,
@@ -132,8 +141,9 @@ static void reset(void)
   pending_error = status_read_error = status_write_error = 0;
   mask_read_error = mask_write_error = 0;
   host_ack_error = 0;
+  host_rearm_error = 0;
   enable_error = disable_error = 0;
-  enable_calls = disable_calls = 0;
+  enable_calls = disable_calls = rearm_calls = 0;
 }
 
 static void setup(struct bcmf_sdio_interrupt_s *interrupt)
@@ -161,7 +171,7 @@ int main(void)
 
   setup(&interrupt);
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending);
+         !function_pending && rearm_calls == 0);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
   pending = 1u << 2;
   status = (1u << 6) | BCMF_SDIO_I_RI;
@@ -178,15 +188,15 @@ int main(void)
   pending = 1u << 2;
   status = BCMF_SDIO_I_RI;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending && interrupt.pending == 0);
+         !function_pending && interrupt.pending == 0 && rearm_calls == 0);
   pending = 1u << 1;
   status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending && interrupt.pending == 0);
+         !function_pending && interrupt.pending == 0 && rearm_calls == 0);
   pending = 0;
   status = 1u << 6;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending && interrupt.pending == 0);
+         !function_pending && interrupt.pending == 0 && rearm_calls == 0);
   assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
 
   setup(&interrupt);

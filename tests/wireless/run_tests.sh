@@ -167,3 +167,59 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/wireless/bcmf_netdev.c" \
   "${root}/drivers/wireless/bcmf_station.c" -o "${binary}"
 "${binary}"
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/wireless/bcmf_netdev.c').read_text()
+mutations = {
+    'worker-skips-stale-irq-rearm': (
+        '      bool woke = false;\n'
+        '      irqstate_t irqflags = enter_critical_section();\n'
+        '      if (priv->irq_wake)\n'
+        '        {\n'
+        '          woke = true;\n'
+        '        }\n'
+        '      leave_critical_section(irqflags);\n',
+        '      bool woke = false;\n'
+        '      (void)woke;\n',
+    ),
+    'worker-always-rearms-without-irq': (
+        '      if (ret == 0 && woke && !interrupt_pending &&\n'
+        '          priv->config.irq.rearm != NULL)\n',
+        '      if (ret == 0 && (woke || true) && !interrupt_pending &&\n'
+        '          priv->config.irq.rearm != NULL)\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-bcmf-netdev-irq-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing BCMF netdev mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/wireless/netdev_include'),
+             '-I', str(root / 'tests/genet/netdev_include'),
+             '-I', str(root / 'tests/genet/include'),
+             '-I', str(root),
+             '-I', str(root / 'drivers/wireless'),
+             str(root / 'tests/wireless/test_netdev.c'),
+             str(root / 'drivers/wireless/bcmf_station.c'), str(changed),
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'BCMF netdev mutation compile failed: {name}')
+        result = subprocess.run([str(binary)], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        if result.returncode == 0:
+            raise SystemExit(f'BCMF netdev mutation not rejected: {name}')
+print(f'BCMF netdev interrupt reverse controls rejected: {len(mutations)}')
+PY

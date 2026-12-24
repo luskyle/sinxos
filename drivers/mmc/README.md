@@ -170,3 +170,19 @@ host关闭失败时不触碰路由；host已关闭而路由注销失败时返回
 
 路由注销失败后的重试路径进一步用CCCR写计数确认：首次已关闭CCCR与host
 mask后，后续重试只再次调用板级注销回调，不再写SDIO寄存器。
+
+## CARD_INT 重武装（2026-12-24）
+
+`sdhci_sdio_rearm_function_irq` 允许串行调用者在任务上下文确认设备端已无
+Function 2 中断源后重新武装被 ISR 屏蔽的 CARD_INT。调用前必须仍有待处理
+主机信号；没有待处理位时 API 幂等返回，未启用功能中断时拒绝。重新武装
+仍检查 Status Enable 已置位并对 Signal Enable 写后读回，失败不会清除
+`card_irq_pending`，以保留错误供显式关闭或恢复。
+
+## SDIO 控制器能力边界（2026-12-24）
+
+Linux v6.12 `sdhci-iproc.c` 对 `brcm,bcm2835-sdhci` 使用 `missing_caps`，
+能力集合只包含 3.3 V、高速和 1024 字节最大块，没有 ADMA2 位。Pi 4B
+eMMC2 是另一控制器，其 ADMA2 能力不能外推给 SDIO/mmcnr。公共 SDIO
+数据路径继续使用 PIO；若未来固件或硬件证据证明 SDIO 控制器支持 ADMA2，
+必须同时提供经过校验的 DMA 地址转换、缓存一致性和描述符边界实现。

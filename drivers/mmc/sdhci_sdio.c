@@ -472,20 +472,26 @@ int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *host,
   return ret < 0 ? ret : flags != 0 ? -EIO : 0;
 }
 
-int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host)
+int sdhci_sdio_rearm_function_irq(struct sdhci_sdio_host_s *host)
 {
   unsigned long flags;
   uint32_t signal;
   uint32_t enabled;
   uint32_t armed;
 
-  if (host == NULL || !host->irq_enabled || host->ops.read == NULL ||
-      host->ops.write == NULL || host->card_irq_pending == false ||
+  if (host == NULL || !host->irq_enabled || !host->function_irq_enabled ||
+      host->ops.read == NULL || host->ops.write == NULL ||
       host->card_irq_signal == 0)
     {
       return -EINVAL;
     }
   flags = host->event.lock(host->event.context);
+  if (host->card_irq_pending == false)
+    {
+      host->event.unlock(host->event.context, flags);
+      return 0;
+    }
+
   signal = sdhci_read(host, SDHCI_SIGNAL_ENABLE);
   enabled = sdhci_read(host, SDHCI_STATUS_ENABLE);
   armed = signal | host->card_irq_signal;
@@ -511,6 +517,15 @@ int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host)
     }
   host->event.unlock(host->event.context, flags);
   return 0;
+}
+
+int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host)
+{
+  if (host == NULL || host->card_irq_pending == false)
+    {
+      return -EINVAL;
+    }
+  return sdhci_sdio_rearm_function_irq(host);
 }
 
 static uint32_t sdhci_card_interrupt_mask(struct sdhci_sdio_host_s *host)

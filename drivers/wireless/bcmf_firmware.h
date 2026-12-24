@@ -16,6 +16,11 @@
 #define BCMF_SDIO_I_HMB_SW_MASK  0x000000f0u
 #define BCMF_SDIO_I_RI           (1u << 16)
 #define BCMF_SDIO_I_CHIPACTIVE   (1u << 29)
+/* Linux v6.12 brcmfmac enables both the host-mailbox software events and the
+ * chip-active transition on Function 2. Restricting the mask to mailbox bits
+ * omits wake/state transitions that still need serialized worker service. */
+#define BCMF_SDIO_DEFAULT_HOSTINTMASK \
+  (BCMF_SDIO_I_HMB_SW_MASK | BCMF_SDIO_I_CHIPACTIVE)
 
 struct bcmf_firmware_image_s
 {

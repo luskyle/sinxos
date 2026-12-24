@@ -591,6 +591,9 @@ static void test_irq(struct sdhci_sdio_host_s *host)
   assert((fake.signals & 0x100u) != 0 && fake.status == 0x100u);
   assert(sdhci_sdio_function_irq_ack(host) == -EINVAL);
 
+  assert(sdhci_sdio_rearm_function_irq(host) == 0);
+  assert(sdhci_sdio_rearm_function_irq(NULL) == -EINVAL);
+
   fake.tokens = 0;
   fake.deferred = 0;
   assert(sdhci_sdio_wait_function_irq(host, 1000u) == -ETIMEDOUT);

@@ -87,6 +87,12 @@ static int wifi_irq_ack(void *context)
   return raspi4b_sdio_wifi_irq_ack();
 }
 
+static int wifi_irq_rearm(void *context)
+{
+  (void)context;
+  return raspi4b_sdio_wifi_irq_rearm();
+}
+
 static int wifi_irq_wake(void)
 {
   return bcmf_netdev_notify();
@@ -119,6 +125,7 @@ int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
   netconfig.close = wifi_close;
   netconfig.irq.pending = wifi_irq_pending;
   netconfig.irq.ack = wifi_irq_ack;
+  netconfig.irq.rearm = wifi_irq_rearm;
   netconfig.irq.context = &g_wifi;
   ret = raspi4b_sdio_irq_set_wake(wifi_irq_wake);
   if (ret < 0)

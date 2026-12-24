@@ -170,6 +170,22 @@ close 先停止 Function 2 和 CCCR 通知，再恢复 SDIO/芯片状态；停�
 时沿用既有周期轮询。此层不绑定板级GIC、不构造CCCR状态，真机中断唤醒
 和板级接线仍待完成，`hardware_verified=false`。
 
+## Function 2 默认掩码与 worker 重武装（2026-12-24）
+
+Linux v6.12 `brcmfmac/sdio.c` 的 `HOSTINTMASK` 同时启用
+`I_HMB_SW_MASK` 与 `I_CHIPACTIVE`；Pi 4B 常驻 WLAN runtime 现按这一
+默认掩码启动 Function 2。`bcmf_netdev_config_s.irq` 增加可选 `rearm`：
+只有当 WLAN worker 确实由设备 IRQ 唤醒，并且 worker 上下文查询确认
+已经没有 Function 2 pending 时才调用它。普通定时轮询、错误 pending
+或仍有 pending 的轮询不会重武装宿主 CARD_INT。
+
+Worker 保留原 `irq_wake` 的合并和下一轮唤醒语义，不用本轮查询消耗该
+标志。重武装失败进入既有故障关闭路径。完整无线回归新增 2 条 worker
+反向控制，确认跳过重武装与普通轮询误重武装都会被测试拒绝；SDHCI
+接口另有幂等、无 pending、未启用拒绝和读回失败模型。真实 GIC 158
+投递、`I_CHIPACTIVE` 硬件状态和伪中断时限仍待上板验收，
+`hardware_verified=false`。
+
 主机故障测试：
 
 ```sh

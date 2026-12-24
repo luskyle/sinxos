@@ -18,6 +18,10 @@ struct bcmf_netdev_irq_ops_s
    * context is required when either callback is set. */
   int (*pending)(void *context, bool *pending);
   int (*ack)(void *context);
+  /* Optional idempotent re-arm after a real IRQ wakeup is checked and no
+   * Function-2 source remains. Polling without an IRQ wake must never call
+   * this, because it owns host masking state. */
+  int (*rearm)(void *context);
   void *context;
 };
 

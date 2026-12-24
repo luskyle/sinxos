@@ -474,6 +474,13 @@ static void bcmf_worker(void *arg)
   if (ret == 0 && priv->stats.state == BCMF_NETDEV_UP && priv->opened &&
       priv->session != NULL && priv->station.connected)
     {
+      bool woke = false;
+      irqstate_t irqflags = enter_critical_section();
+      if (priv->irq_wake)
+        {
+          woke = true;
+        }
+      leave_critical_section(irqflags);
       if (priv->config.irq.pending != NULL)
         {
           ret = priv->config.irq.pending(priv->config.irq.context,
@@ -483,6 +490,11 @@ static void bcmf_worker(void *arg)
             {
               priv->stats.interrupt_pending++;
             }
+        }
+      if (ret == 0 && woke && !interrupt_pending &&
+          priv->config.irq.rearm != NULL)
+        {
+          ret = priv->config.irq.rearm(priv->config.irq.context);
         }
     }
   {
@@ -650,6 +662,7 @@ int bcmf_netdev_register(const struct bcmf_netdev_config_s *config,
   if (config == NULL || device == NULL || config->open == NULL ||
       config->close == NULL || bcmf_station_validate(&config->station) < 0 ||
       ((config->irq.pending == NULL) != (config->irq.ack == NULL)) ||
+      (config->irq.rearm != NULL && config->irq.pending == NULL) ||
       (config->irq.pending != NULL && config->irq.context == NULL))
     {
       return -EINVAL;

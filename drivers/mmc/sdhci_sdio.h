@@ -109,6 +109,12 @@ int sdhci_sdio_function_irq_pending(struct sdhci_sdio_host_s *host,
  * keeps the configured function interrupt armed for a later call. */
 int sdhci_sdio_wait_function_irq(struct sdhci_sdio_host_s *host,
                                  unsigned int timeout_us);
+/* Re-arm CARD_INT after a serialized caller has confirmed that the device
+ * interrupt source is no longer pending. This is idempotent when no host
+ * CARD_INT is pending and does not acknowledge a device register. It closes
+ * the stale/spurious CARD_INT window that otherwise leaves the host signal
+ * masked after the source deasserted before CCCR.INTx was read. */
+int sdhci_sdio_rearm_function_irq(struct sdhci_sdio_host_s *host);
 int sdhci_sdio_function_irq_ack(struct sdhci_sdio_host_s *host);
 
 struct sdhci_sdio_info_s

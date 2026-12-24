@@ -608,7 +608,7 @@ int bcmf_sdio_interrupt_start(struct bcmf_sdio_interrupt_s *interrupt,
                               uint32_t mask)
 {
   assert(interrupt->bus == resident_session->bus &&
-         mask == BCMF_SDIO_I_HMB_SW_MASK);
+         mask == BCMF_SDIO_DEFAULT_HOSTINTMASK);
   interrupt_starts++;
   interrupt_started = true;
   return checkpoint();
@@ -639,6 +639,13 @@ int bcmf_sdio_interrupt_stop(struct bcmf_sdio_interrupt_s *interrupt)
       return -EIO;
     }
   interrupt_started = false;
+  return checkpoint();
+}
+
+int sdhci_sdio_rearm_function_irq(struct sdhci_sdio_host_s *host)
+{
+  assert(host == resident_host && host->irq_enabled &&
+         interrupt_started);
   return checkpoint();
 }
 

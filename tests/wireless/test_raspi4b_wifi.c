@@ -23,6 +23,7 @@ static int runtimes;
 static int irq_starts;
 static int irq_pending_calls;
 static int irq_ack_calls;
+static int irq_rearm_calls;
 static int irq_stops;
 static bool irq_pending;
 static bool irq_started;
@@ -136,6 +137,12 @@ int raspi4b_sdio_wifi_irq_ack(void)
   return 0;
 }
 
+int raspi4b_sdio_wifi_irq_rearm(void)
+{
+  irq_rearm_calls++;
+  return 0;
+}
+
 int raspi4b_sdio_wifi_irq_stop(void)
 {
   irq_stops++;
@@ -188,7 +195,7 @@ int main(void)
   assert(raspi4b_wifi_register(&config, &dev) == 0 && dev == &device);
   assert(queries == 0 && closes == 0); /* Registration never prepares RF. */
   assert(netconfig.irq.pending != NULL && netconfig.irq.ack != NULL &&
-         netconfig.irq.context != NULL);
+         netconfig.irq.rearm != NULL && netconfig.irq.context != NULL);
   assert(wake_callback != NULL && wake_callback() == 0 && wake_calls == 1);
   wake_error = 0;
   assert(raspi4b_wifi_register(&config, &dev) == -EBUSY);
@@ -208,6 +215,8 @@ int main(void)
   assert(netconfig.irq.pending(netconfig.irq.context, &irq_pending) == 0 &&
          irq_pending);
   assert(netconfig.irq.ack(netconfig.irq.context) == 0 && irq_ack_calls == 1);
+  assert(netconfig.irq.rearm(netconfig.irq.context) == 0 &&
+         irq_rearm_calls == 1);
   assert(netconfig.close(NULL) == 0);
 
   /* Every byte of the two country codes, their terminators and revision is

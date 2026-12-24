@@ -4086,3 +4086,7 @@ BCM43455 Function 2组合生命周期后续：`bcmf_sdio_interrupt_start`先写�
 Pi 4B Function 2板级装配后续：传输会话保存设备中断对象，固件/CLM/MAC通过后适配器才启动Function 2，worker通过pending/ACK回调驱动SDPCM；close先停止中断再恢复芯片，停止失败保留会话。传输故障边界从74扩展到75，适配器IRQ回调、重复启动、停止失败重试及75个首次open/76个复用open故障边界通过；真实GIC投递、硬件寄存器值和长期并发仍未验收。
 
 SDIO CARD_INT到WLAN worker唤醒后续：SDHCI event接口拆分普通命令通知与Function 2专属`function_notify`，板级回调只转发到`bcmf_netdev_notify`，ISR不访问SDIO寄存器或pump队列；netdev用独立合并wake work以及运行中唤醒标志，保留10 ms fallback并避免队列替换丢事件。完整MMC/无线回归（7个SDHCI反向控制、6个BCMF反向控制、75/76传输故障边界）通过；真实GIC投递、唤醒时延与长期并发仍待上板验收。
+
+BCM43455 Function 2默认掩码与伪中断恢复后续：Pi 4B WLAN启动现按Linux v6.12启用`I_HMB_SW_MASK|I_CHIPACTIVE`。SDHCI新增`sdhci_sdio_rearm_function_irq`，WLAN worker仅在真实设备IRQ唤醒且pending查询确认无源时重武装CARD_INT；保留并发唤醒和下一轮调度标志，重武装失败进入故障关闭。完整MMC/无线回归及2条worker反向控制通过；真实GIC投递、硬件mask值、伪中断时限和长期并发仍待上板验收，`hardware_verified=false`。
+
+SDIO DMA能力核对：Linux v6.12对`brcm,bcm2835-sdhci`使用`missing_caps`，能力仅有3.3 V、高速和1024字节块，未声明ADMA2；Pi 4B eMMC2的ADMA2不能外推给SDIO，因此SDIO数据路径保持PIO。

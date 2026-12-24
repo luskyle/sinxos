@@ -11467,3 +11467,7 @@ PL011输入映射后续：字符层接受并保存`IGNBRK`、`ISTRIP`、`ICRNL`�
 BCM43455 SDIO Function 2中断后续：新增显式核心status地址的pending/ACK主机层，联合检查CCCR Function 2与实际I_RI并按观察位W1C；尚未解析真实SDIO core地址、唤醒WLAN worker或验证真机无线中断，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCI INTx会话后续：新增设备命令位与调用方显式GIC路由的有序会话，启动先接GIC、停止先关设备，失败保留可恢复状态。尚无Pi 4B桥级INTx接线、VL805实际中断请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+BCM43455 Function 2默认掩码与伪中断重武装后续：Pi 4B runtime现在按Linux v6.12启用`I_HMB_SW_MASK|I_CHIPACTIVE`；SDHCI新增幂等CARD_INT重武装API，WLAN worker仅在真实IRQ唤醒并确认无Function 2 pending时重武装宿主信号，普通轮询或仍有pending时不触碰该状态，重武装失败进入故障关闭。完整MMC/无线回归及2条worker反向控制通过；真实GIC158投递、硬件HOSTINTMASK/INTSTATUS值、伪中断时限和长期并发仍待验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO DMA能力核对：Linux v6.12对`brcm,bcm2835-sdhci`使用`missing_caps`，其能力集合仅声明3.3 V、高速和1024字节最大块，没有ADMA2；Pi 4B eMMC2的ADMA2不能外推给SDIO，因此SDIO数据路径保持PIO，等待控制器能力实机证据。
