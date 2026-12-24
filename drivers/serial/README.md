@@ -692,3 +692,8 @@ canonical行规则、硬件ECR按类清除或真实线缆break验收，`hardware
 `ISTRIP`在正常字节进入字符层返回前执行`byte &= 0x7f`，不改变软件环里的
 原始字节或错误分类；`TCGETS`可回读该标志。模型已覆盖标志保存和字节剥离，
 尚无完整输入行规则或真实字节剥离验收，`hardware_verified=false`。
+
+新增`ICRNL`、`INLCR`和`IGNCR`的正常字节映射：读取到CR时可按`IGNCR`丢弃，
+或按`ICRNL`转为NL；读取到NL时可按`INLCR`转为CR，再应用`ISTRIP`。这些
+转换只作用于错误分类已处理的正常字节，错误仍按原路径上报；`TCGETS`保存
+回读这些标志，`INPCK`、`IXON`等仍未支持。

@@ -918,4 +918,6 @@ PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ER
 
 PL011 IGNBRK阶段（2026-12-24）：字符设备接受并保存回读`IGNBRK`与`ISTRIP`；`pl011_rx_error_take`仅取走完全匹配允许掩码的已锁存错误，读取仅在纯break被确认后继续，正常字节可按`ISTRIP`剥离最高位，组合帧/校验/overrun仍上报。尚无`BRKINT`信号、PARMRK转义、完整行规则、硬件ECR清除或真机break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+PL011输入映射阶段（2026-12-24）：字符设备接受并保存回读`IGNBRK`、`ISTRIP`、`ICRNL`、`INLCR`、`IGNCR`；纯break可按`IGNBRK`忽略，正常字节可剥离最高位并按CR/NL规则映射，错误分类和组合错误仍保留。尚无`BRKINT`信号、PARMRK转义、完整行规则、硬件ECR清除或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx命令状态机与调用方提供的单路GIC路由组合，start先attach/enable GIC再使能设备并支持失败逆序回滚，stop先恢复设备位再拆路由，recover只续清理且close要求全关闭。尚无Pi 4B桥级INTx映射、VL805实际请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。

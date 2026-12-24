@@ -4067,4 +4067,6 @@ PL011接收错误上层查询后续：`PL011_UARTIOC_RX_ERRORS`经板级/管理�
 
 PL011 IGNBRK后续：接受并保存`IGNBRK`与`ISTRIP`，错误取走接口要求分类完全匹配允许掩码，纯break被忽略而组合错误保留，正常字节可剥离最高位；BRKINT信号、PARMRK、完整行规则和真实break仍待实现与验收。
 
+PL011输入映射后续：接受并保存`IGNBRK`、`ISTRIP`、`ICRNL`、`INLCR`、`IGNCR`，错误取走要求分类完全匹配，纯break被忽略而组合错误保留，正常字节可剥离最高位并按CR/NL规则映射；BRKINT信号、PARMRK、完整行规则和真实break仍待实现。
+
 PCI INTx会话后续：设备INTx Disable状态机与调用方显式GIC路由组成可回滚会话，启动先接GIC再开设备、停止先关设备，失败保留recover路径；桥级接线、VL805请求和真机投递仍待实现。

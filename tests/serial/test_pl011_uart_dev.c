@@ -942,6 +942,64 @@ static void test_istrip(void)
   assert(pl011_uart_dev_unregister(&dev) == 0);
 }
 
+static void test_crlf_map(void)
+{
+  struct pl011_uart_dev_s dev;
+  struct inode inode = { 0 };
+  struct file file = { 0 };
+  struct pl011_uart_dev_config_s cfg = config(115200u, false);
+  struct termios termios = { 0 };
+  uint8_t byte = 0;
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  file.f_inode = &inode;
+  file.f_oflags = O_RDWR;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  assert(g_registered_ops->open(&file) == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0);
+  g_model.ready_state = 1;
+
+  termios.c_iflag = ICRNL;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  g_model.rx[g_model.rx_offset] = '\r';
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == 1 &&
+         byte == '\n');
+
+  termios.c_iflag = INLCR;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  g_model.rx[g_model.rx_offset] = '\n';
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == 1 &&
+         byte == '\r');
+
+  g_model.rx_offset = 0;
+  termios.c_iflag = IGNCR | ISTRIP;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  g_model.rx[g_model.rx_offset] = '\r';
+  g_model.rx[g_model.rx_offset + 1u] = 'z';
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == 1 &&
+         byte == 'z');
+
+  g_model.rx_offset = 0;
+  termios.c_iflag = ICRNL | ISTRIP;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  g_model.rx[g_model.rx_offset] = 0x8d;
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == 1 &&
+         byte == '\r');
+
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
+  assert(g_registered_ops->close(&file) == 0);
+  assert(pl011_uart_dev_unregister(&dev) == 0);
+}
+
 int main(void)
 {
   struct pl011_uart_dev_s dev;
@@ -959,6 +1017,7 @@ int main(void)
   test_modem_wait();
   test_ignbrk();
   test_istrip();
+  test_crlf_map();
   reset();
   memset(&dev, 0, sizeof(dev));
   inode.i_private = &dev;

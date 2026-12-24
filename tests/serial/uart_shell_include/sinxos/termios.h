@@ -7,6 +7,9 @@
 #define BRKINT 0x2u
 #define ISTRIP 0x20u
 #define INPCK 0x10u
+#define INLCR 0x40u
+#define IGNCR 0x80u
+#define ICRNL 0x100u
 #define CS6 0x10u
 #define CS7 0x20u
 #define CS8 0x30u

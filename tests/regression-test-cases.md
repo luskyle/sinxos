@@ -1262,4 +1262,6 @@ PL011 IGNBRK阶段（2026-12-24）：新增允许掩码取走错误、纯break�
 
 PL011 ISTRIP阶段（2026-12-24）：新增`ISTRIP` termios保存回读和正常字节最高位剥离测试，`INPCK`等未支持输入标志继续拒绝；尚无完整termios行规则或真机字节剥离验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+PL011 CR/NL输入映射阶段（2026-12-24）：新增`ICRNL` CR→NL、`INLCR` NL→CR、`IGNCR`丢弃CR以及与`ISTRIP`组合的正常字节测试；尚无完整termios行规则、信号或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 PCI INTx会话阶段（2026-12-24）：新增显式GIC路由与设备INTx命令位的有序启动/停止、失败逆序回滚、recover重试和2份反向控制；尚无桥级INTx映射、VL805请求或真机投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

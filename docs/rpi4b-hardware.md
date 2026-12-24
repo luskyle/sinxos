@@ -11462,4 +11462,6 @@ PL011接收错误上层查询后续：新增只读`PL011_UARTIOC_RX_ERRORS`桥�
 
 PL011 IGNBRK后续：字符层接受并保存`IGNBRK`与`ISTRIP`，错误取走要求分类完全匹配允许掩码，纯break可被忽略而组合错误保留，正常数据可剥离最高位；BRKINT信号、PARMRK转义、完整行规则、硬件ECR分类清除及真实break仍待实现验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+PL011输入映射后续：字符层接受并保存`IGNBRK`、`ISTRIP`、`ICRNL`、`INLCR`、`IGNCR`，纯break可被忽略、正常字节可剥离并按CR/NL映射，组合错误仍保留；BRKINT信号、PARMRK转义、完整行规则、硬件ECR分类清除及真实break仍待实现验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 PCI INTx会话后续：新增设备命令位与调用方显式GIC路由的有序会话，启动先接GIC、停止先关设备，失败保留可恢复状态。尚无Pi 4B桥级INTx接线、VL805实际中断请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。

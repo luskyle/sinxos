@@ -225,6 +225,63 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -g -Wall -Wextra -Werror \
   "${root}/drivers/serial/pl011_uart_dev.c" -o "${dev_binary}"
 "${dev_binary}"
 
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/serial/pl011_uart_dev.c').read_text()
+mutations = {
+    'uart-igncr-mapping': (
+        '          if ((dev->termios.c_iflag & IGNCR) != 0 && byte == \'\\r\')\n'
+        '            {\n'
+        '              continue;\n'
+        '            }\n',
+        '',
+    ),
+    'uart-icrnl-mapping': (
+        '          byte = (dev->termios.c_iflag & ICRNL) != 0 && byte == \'\\r\' ?\n'
+        '                 \'\\n\' : byte;\n',
+        '',
+    ),
+    'uart-inlcr-mapping': (
+        '          byte = (dev->termios.c_iflag & INLCR) != 0 && byte == \'\\n\' ?\n'
+        '                 \'\\r\' : byte;\n',
+        '',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-uart-dev-mutations-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing UART device mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-D_POSIX_C_SOURCE=200809L', '-g',
+             '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
+             '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/video/dev_include'),
+             '-I', str(root / 'tests/genet/include'), '-I', str(root),
+             '-I', str(root / 'drivers/serial'),
+             str(root / 'tests/serial/test_pl011_uart_dev.c'), str(changed),
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'UART device mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'UART device mutation not rejected: {name}')
+print(f'UART input-map reverse controls rejected: {len(mutations)}')
+PY
+
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -DCONFIG_RASPI4B_UART_MANAGER \
   -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -fno-omit-frame-pointer \
