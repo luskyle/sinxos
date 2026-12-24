@@ -58,6 +58,21 @@ int raspi4b_usb_storage_test(
   const struct raspi4b_usb_storage_selector_s *selector,
   struct raspi4b_usb_storage_result_s *result);
 
+/* Explicit recovery for a retained session after a BOT failure. The shared
+ * BSP owner must already be held. Stop both IN and OUT pipes, send one BOT
+ * Bulk-Only Mass Storage Reset, recover IN then OUT with CLEAR_FEATURE and
+ * GET_STATUS, and rebuild only their rings. No failed command is replayed,
+ * no probe or medium access is performed, and Slot/port/watchdog ownership
+ * is unchanged. The scsi device remains not-ready until a later explicit
+ * scsi_probe(); failure keeps all objects, endpoints and DMA retained.
+ */
+int raspi4b_usb_storage_reset(void);
+
+/* In-progress accessor for the retained, probed SCSI object. The shared
+ * owner must already be held and no hardware operation is performed.
+ */
+struct scsi_device_s *raspi4b_usb_storage_scsi(void);
+
 /* Pure selector validation; no ownership, DMA or device access. */
 int raspi4b_usb_storage_validate_selector(
   const struct raspi4b_usb_storage_selector_s *selector);

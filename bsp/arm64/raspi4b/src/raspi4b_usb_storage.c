@@ -271,6 +271,31 @@ int raspi4b_usb_storage_retire(void)
   return 0;
 }
 
+int raspi4b_usb_storage_reset(void)
+{
+  if (!raspi4b_xhci_owner_held()) { return -EPERM; }
+  if (!g_storage.retained || g_storage.bot.self != &g_storage.bot ||
+      (g_storage.bot.state != USB_BOT_NEEDS_RESET &&
+       g_storage.bot.state != USB_BOT_READY))
+    { return -ENODEV; }
+  int ret = usb_bot_reset(&g_storage.bot);
+  if (ret == 0)
+    {
+      g_storage.msc.scsi.ready = false;
+      g_storage.msc.scsi.busy = false;
+    }
+  return ret;
+}
+
+struct scsi_device_s *raspi4b_usb_storage_scsi(void)
+{
+  if (!raspi4b_xhci_owner_held() || !g_storage.retained ||
+      g_storage.msc.self != &g_storage.msc ||
+      g_storage.msc.scsi.self != &g_storage.msc.scsi)
+    { return NULL; }
+  return &g_storage.msc.scsi;
+}
+
 bool raspi4b_usb_storage_retained(void)
 {
   return g_storage.retained;

@@ -4036,3 +4036,5 @@ GPIO显式信号注册阶段（2026-12-24）：`gpio open`后的`gpio signal SIG
 I²C组合传输阶段（2026-12-24）：`i2c xfer TXHEX RXCOUNT`在已打开会话上发起一次二消息事务，第一段写带`I2C_M_NOSTOP`，第二段带`I2C_M_READ`，由底层BSC master保持片选并执行repeated START；写/读长度均限制1..32字节，全部参数在ioctl前校验。命令不扫描、不拆为独立STOP事务、不自动重试，错误和既有失败恢复语义原样传播。完整I²C回归（新增xfer单元及8项shell反向控制、BSC 691/1556 MMIO场景、master STOP/NOSTOP/NOSTART、总线676故障与资源81场景）通过；尚无真实目标ACK、排针电平、repeated START波形或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打开会话上调用真实`TIOCMIWAIT`，只接受`cts`并使用配置的timeout作有界等待；`uart counters`调用`TIOCGICOUNT`，只输出真实CTS、收发、帧错误、溢出、校验、break和缓冲溢出计数，不制造未接线的DTR/DSR/DCD/RI数据。两者未打开、参数错误和下层错误均显式返回，`uart open`后的config/session恢复语义不变。完整serial回归（新增2项shell反向控制，原有UART核心/IRQ/RX/设备/manager和shell回归）通过；尚无真实CTS边沿、GIC153 modem等待、计数准确性或排针电平验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+USB存储显式恢复后续：`raspi4b_usb_storage_reset`组合真实`usb_bot_reset`，只接受已保留的BOT会话，先quiesce两条bulk pipe，再执行BOT class reset、CLEAR_FEATURE、GET_STATUS和端点重建。恢复不清除SCSI ready的判断，调用者必须显式reprobe；不重放旧命令，不改变Slot/端口/watchdog/DMA。完整USB回归和两种ARM64镜像已通过，仍无真实介质故障或端点恢复证据，块节点绑定和全部20类硬件验收继续保留。

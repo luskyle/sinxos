@@ -460,6 +460,83 @@ static void storage_data_failures(void)
     }
 }
 
+static void storage_reset_recovery(void)
+{
+  static uint8_t buffer[SCSI_READ_MAX];
+  storage_start(2);
+  script_reads(999, 512);
+  /* Corrupt the CSW signature on the data phase of the repeated LBA0 read.
+   * BOT must put the session into NEEDS_RESET without replaying the command.
+   */
+  fail_step = 4;
+  wire_fault = 3;
+  struct raspi4b_usb_storage_result_s r;
+  int recovery_fault = raspi4b_usb_storage_test(storage_device, &resources,
+                                                &selector, &r);
+  if (recovery_fault != -EPROTO)
+    { fprintf(stderr, "reset recovery fault got=%d stage=%u reads=%u\n",
+              recovery_fault, r.stage, r.reads_completed); }
+  assert(recovery_fault == -EPROTO);
+  assert(r.stage == 8 && r.reads_completed == 1);
+  struct scsi_device_s *scsi = raspi4b_usb_storage_scsi();
+  assert(scsi != NULL && !scsi->ready);
+  assert(fake.class_reset_requests == 0);
+  assert(raspi4b_usb_storage_reset() == 0);
+  assert(fake.class_reset_requests == 1 && fake.class_clear_requests == 2 &&
+         fake.endpoint_status_requests == 2);
+  assert(!scsi->ready);
+  /* Recovery itself issues no SCSI command and does not replay a data TD. */
+  assert(target.next == fail_step + 1);
+  /* An explicit probe is required before this cached geometry can be used. */
+  size_t completed = 0;
+  assert(scsi_read(scsi, 0, 1, buffer, sizeof(buffer), &completed) == -ENODEV);
+  target.count = 0;
+  target.next = 0;
+  target_probe(999, 512, false);
+  int reprobe = scsi_probe(scsi);
+  if (reprobe != 0)
+    { fprintf(stderr, "reset recovery reprobe=%d next=%zu count=%zu phase=%u controls=%u resets=%u clears=%u status=%u\n",
+              reprobe, target.next, target.count, phase, controls,
+              fake.class_reset_requests, fake.class_clear_requests,
+              fake.endpoint_status_requests); }
+  assert(reprobe == 0);
+  target_read(false, 0, 1, 512);
+  assert(scsi_read(scsi, 0, 1, buffer, sizeof(buffer), &completed) == 0 &&
+         completed == 1);
+  storage_end(false);
+}
+
+static void storage_reset_rejections(void)
+{
+  struct raspi4b_usb_storage_result_s r;
+  /* No retained session: reject without touching controller state. */
+  storage_start(1);
+  unsigned int writes = fake.mmio_writes;
+  assert(raspi4b_usb_storage_reset() == -ENODEV);
+  assert(fake.mmio_writes == writes && !fake.class_reset_requests);
+  storage_end(false);
+
+  /* Missing owner: reject before issuing any BOT request. */
+  storage_start(1);
+  const struct scsi_block_owner_s *owner = raspi4b_xhci_owner();
+  assert(owner->unlock(owner->context) == 0);
+  writes = fake.mmio_writes;
+  assert(raspi4b_usb_storage_reset() == -EPERM);
+  assert(fake.mmio_writes == writes && !fake.class_reset_requests);
+  assert(owner->lock(owner->context) == 0);
+  storage_end(false);
+
+  /* Failed setup never reaches a bound BOT object. */
+  storage_start(1);
+  selector.vendor ^= 1;
+  assert(raspi4b_usb_storage_test(storage_device, &resources, &selector,
+                                  &r) == -ENODEV);
+  writes = fake.mmio_writes;
+  assert(raspi4b_usb_storage_reset() == -ENODEV);
+  assert(fake.mmio_writes == writes && !fake.class_reset_requests);
+  storage_end(true);
+}
+
 #ifndef RASPI4B_STORAGE_TEST_MAIN
 #define RASPI4B_STORAGE_TEST_MAIN main
 #endif
@@ -471,6 +548,8 @@ int RASPI4B_STORAGE_TEST_MAIN(void)
   storage_success();
   storage_control_failures();
   storage_data_failures();
+  storage_reset_recovery();
+  storage_reset_rejections();
   assert(owner->unlock(owner->context) == 0);
   printf("Pi 4B USB storage session/SCSI/MSC/BOT/xHCI passed: %u sessions, "
          "%u wire commands; explicit identity/selection, RAM comparison/CRC, "

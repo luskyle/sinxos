@@ -155,3 +155,5 @@ slot/Halt/retire 生命周期，原先的 helper 保留契约不变。入口要�
 完整20类硬件范围保持。
 
 SD块设备显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_SD_CLI`与`--sd-cli`专用构建。`sd status|open ro|rw|read sector|write sector byte|close`通过真实`open_blockdriver`打开已注册的`/dev/mmcsd0`，先读geometry再按512字节扇区范围校验；只读会话始终可用，写入仅在`RASPI4B_SD_WRITE`下开放并继续受现有FAT数据分区写边界约束。命令不扫描、不自动切换写权限、不重放扇区，启动时不访问介质。完整storage回归（新增只读/写两种ABI的SD shell单元及反向控制）、配置隔离、清洁`--sd-cli`846步和默认844步ARM64构建、启用镜像含sd命令与块驱动入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-sd-cli-20261224-arm64`。尚无真实SD卡扇区读写、介质错误/热插拔、FAT分区边界真机验证、写回数据持久性或长期恢复验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+USB只读存储恢复后续（2026-12-24）：`raspi4b_usb_storage_reset`现在只对保留的BOT/SCSI会话执行真实`usb_bot_reset`，调用者须持有共享owner；两条bulk pipe停止、class reset、CLEAR_FEATURE/GET_STATUS和端点重建之后，SCSI仍保持not-ready，必须显式reprobe。它不重放失败命令，不释放Slot或DMA。USB回归新增恢复与拒绝控制，ARM64启用/默认镜像及符号隔离通过；仍没有持久块节点绑定、真实介质故障恢复或真机验收。
