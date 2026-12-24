@@ -11,6 +11,64 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/wireless/test_bcmf_sdio_bus.c" \
   "${root}/drivers/wireless/bcmf_sdio_bus.c" -o "${binary}"
 "${binary}"
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/wireless/test_bcmf_sdio_interrupt.c" \
+  "${root}/drivers/wireless/bcmf_sdio_interrupt.c" -o "${binary}"
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/wireless/bcmf_sdio_interrupt.c').read_text()
+mutations = {
+    'sdio-interrupt-ignores-function-pending': (
+        '  *function_pending = (pending & (1u << 2)) != 0 &&\n'
+        '                      (status & (1u << 16)) != 0;\n',
+        '  *function_pending = (status & (1u << 16)) != 0;\n',
+    ),
+    'sdio-interrupt-ignores-device-status': (
+        '  *function_pending = (pending & (1u << 2)) != 0 &&\n'
+        '                      (status & (1u << 16)) != 0;\n',
+        '  *function_pending = (pending & (1u << 2)) != 0;\n',
+    ),
+    'sdio-interrupt-ack-clears-all': (
+        '                          interrupt->pending);\n',
+        '                          0xffffffffu);\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-bcmf-sdio-intr-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing BCMF interrupt mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/genet/include'), '-I', str(root),
+             '-I', str(root / 'drivers/wireless'),
+             str(root / 'tests/wireless/test_bcmf_sdio_interrupt.c'),
+             str(changed), '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'BCMF interrupt mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'BCMF interrupt mutation not rejected: {name}')
+print(f'BCMF SDIO interrupt reverse controls rejected: {len(mutations)}')
+PY
+"${binary}"
 for guard in 0 1; do
 options=()
 if [[ "${guard}" == 1 ]]; then options+=(-DCONFIG_BCM2835_PM_WDT_GUARD); fi

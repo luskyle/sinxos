@@ -812,6 +812,7 @@ if(CONFIG_BCMF_SDIO_BUS)
     message(FATAL_ERROR "BCMF_SDIO_BUS requires SDHCI_SDIO")
   endif()
   target_sources(drivers PRIVATE wireless/bcmf_sdio_bus.c)
+  target_sources(drivers PRIVATE wireless/bcmf_sdio_interrupt.c)
 endif()
 
 if(CONFIG_BCMF43455_FIRMWARE)

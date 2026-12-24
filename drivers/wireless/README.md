@@ -138,6 +138,16 @@ Pi BSP 提供 `raspi4b_wifi_register()`，在关联前精确核对显式地区�
 详细失败证据见硬件指南，不能把网卡主机模型或 ARM64 链接算作联网。
 
 目前卡端 function IRQ、SDIO DMA、无线配置 ioctl 和蓝牙仍未实现。
+
+## BCM43455 SDIO Function 2 中断状态（2026-12-24）
+
+新增`bcmf_sdio_interrupt_initialize/poll/ack`。调用方必须提供已从SDIO core
+枚举确认的backplane `intstatus` 地址；poll同时读取CCCR.INTx的Function 2
+pending位和设备status的Receive Interrupt（`I_RI`），只有两者均置位才报告
+Function 2 pending。ACK先清除host CARD_INT，再以W1C写回本次观察的status并
+读回确认；失败保留pending并返回`-EUCLEAN`。该层不猜测SDIO core地址、不
+启动worker，也不启用CCCR;真实Function 2中断、worker唤醒和无线并发恢复
+仍待板级接入，`hardware_verified=false`。
 固件就绪与控制查询是独立子项，不能视为无线联网支持。
 
 主机故障测试：

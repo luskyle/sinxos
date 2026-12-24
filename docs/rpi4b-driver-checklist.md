@@ -920,4 +920,6 @@ PL011 IGNBRK阶段（2026-12-24）：字符设备接受并保存回读`IGNBRK`�
 
 PL011输入映射阶段（2026-12-24）：字符设备接受并保存回读`IGNBRK`、`ISTRIP`、`ICRNL`、`INLCR`、`IGNCR`；纯break可按`IGNBRK`忽略，正常字节可剥离最高位并按CR/NL规则映射，错误分类和组合错误仍保留。尚无`BRKINT`信号、PARMRK转义、完整行规则、硬件ECR清除或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+BCM43455 SDIO Function 2中断阶段（2026-12-24）：新增显式核心status地址的poll/ACK层，联合检查CCCR Function 2 pending与设备Receive Interrupt，ACK精确W1C并读回；不猜测SDIO core地址，尚未接入真实worker唤醒或真机无线中断，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
 PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx命令状态机与调用方提供的单路GIC路由组合，start先attach/enable GIC再使能设备并支持失败逆序回滚，stop先恢复设备位再拆路由，recover只续清理且close要求全关闭。尚无Pi 4B桥级INTx映射、VL805实际请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
