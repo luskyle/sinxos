@@ -11748,3 +11748,10 @@ RPiVid命令自检真机失败与修复（2026-12-24）：`--rpivid-command-test
 已将大结构改为静态存储，栈帧降到32字节。板卡需物理断电恢复，原SD未改动。
 媒体主机回归通过；修正后的镜像仍待上板复验，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+RPiVid栈帧溢出修复与静态检查（2026-12-24）：`--rpivid-command-test`栈溢出修复
+后新增`tests/test_arm64_stack_frame.sh`，用objdump拒绝任何超过阈值的栈帧；
+它发现`rpivid_job_initialize_internal`（6912字节）与`rpivid_job_begin_build`
+（6944字节）同样在栈上复制6828字节的runner。二者改为原地更新后，
+`--rpivid-command-test`镜像全部函数栈帧≤6144字节，媒体主机回归通过。
+板卡因先前栈溢出需物理断电，修正镜像仍待上板复验，`hardware_verified=false`。

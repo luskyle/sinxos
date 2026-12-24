@@ -114,8 +114,6 @@ static int rpivid_job_initialize_internal(
   struct bcm2711_rpivid_phase2_s *phase2,
   struct bcm2711_rpivid_hevc_dpb_s *dpb)
 {
-  struct bcm2711_rpivid_hevc_job_runner_s local;
-
   if (runner == NULL || buffers == NULL || phase1 == NULL || phase2 == NULL)
     {
       return -EINVAL;
@@ -134,14 +132,16 @@ static int rpivid_job_initialize_internal(
     {
       return -EINVAL;
     }
-  memset(&local, 0, sizeof(local));
-  local.buffers = buffers;
-  local.phase1 = phase1;
-  local.phase2 = phase2;
-  local.dpb = dpb;
-  local.identity = runner;
-  local.state = BCM2711_RPIVID_JOB_READY;
-  *runner = local;
+  /* Clear in place: a 6848-byte runner copy on the stack would overflow
+   * the 8192-byte init task stack on Pi 4B.
+   */
+  memset(runner, 0, sizeof(*runner));
+  runner->buffers = buffers;
+  runner->phase1 = phase1;
+  runner->phase2 = phase2;
+  runner->dpb = dpb;
+  runner->identity = runner;
+  runner->state = BCM2711_RPIVID_JOB_READY;
   return 0;
 }
 
@@ -175,7 +175,6 @@ static int rpivid_job_begin_build(
   const struct bcm2711_rpivid_hevc_slice_s *slice,
   uint32_t output_slot, uint32_t column_bytes, uint32_t needed)
 {
-  struct bcm2711_rpivid_hevc_job_runner_s local;
   const struct bcm2711_rpivid_buffer_s *output;
   const struct bcm2711_rpivid_buffer_s *aux;
   uint32_t ctb_size;
@@ -205,27 +204,28 @@ static int rpivid_job_begin_build(
       return -EINVAL;
     }
 
-  local = *runner;
-  local.irq = NULL;
-  local.last_error = 0;
-  local.dpb_pending = false;
-  local.sps = *sps;
-  local.pps = *pps;
-  local.slice = *slice;
-  local.scratch.pu_address = runner->buffers->pu.device_address;
-  local.scratch.coeff_address = runner->buffers->coeff.device_address;
-  local.scratch.pu_size = runner->buffers->pu.size;
-  local.scratch.coeff_size = runner->buffers->coeff.size;
+  /* Update the runner in place; a full 6848-byte stack copy would overflow
+   * the 8192-byte init task stack on Pi 4B.
+   */
+  runner->irq = NULL;
+  runner->last_error = 0;
+  runner->dpb_pending = false;
+  runner->sps = *sps;
+  runner->pps = *pps;
+  runner->slice = *slice;
+  runner->scratch.pu_address = runner->buffers->pu.device_address;
+  runner->scratch.coeff_address = runner->buffers->coeff.device_address;
+  runner->scratch.pu_size = runner->buffers->pu.size;
+  runner->scratch.coeff_size = runner->buffers->coeff.size;
   ctb_size = 1u << sps->log2_ctb_size;
-  local.scratch.pic_height_in_ctbs_y =
+  runner->scratch.pic_height_in_ctbs_y =
     (sps->height + ctb_size - 1u) >> sps->log2_ctb_size;
-  local.output.address = output->device_address;
-  local.output.size = output->size;
-  local.output.column_bytes = column_bytes;
-  local.aux.address = aux->cpu == NULL ? 0 : aux->device_address;
-  local.aux.size = aux->size;
-  local.command_ops.flush = rpivid_job_flush;
-  *runner = local;
+  runner->output.address = output->device_address;
+  runner->output.size = output->size;
+  runner->output.column_bytes = column_bytes;
+  runner->aux.address = aux->cpu == NULL ? 0 : aux->device_address;
+  runner->aux.size = aux->size;
+  runner->command_ops.flush = rpivid_job_flush;
 
   ret = bcm2711_rpivid_command_initialize(
           &runner->command, &runner->command_ops, runner,
