@@ -8,3 +8,4 @@
 #define EOVERFLOW 75
 #define ERANGE 34
 #define EUCLEAN 117
+#define ENOTSUP 138

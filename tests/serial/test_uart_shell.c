@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <assert.h>
-#include <errno.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -9,6 +8,7 @@
 #include <string.h>
 
 #include "drivers/serial/pl011_uart_dev.h"
+#include "sinxos/errno.h"
 #include "sinxos/fcntl.h"
 #include "sinxos/fs/fs.h"
 #include "sinxos/libs/serial/tioctl.h"
@@ -93,6 +93,26 @@ int file_ioctl(struct file *file, int command, ...)
     {
       *(int *)argument = TIOCM_CTS;
       return 0;
+    }
+  if (command == TIOCMIWAIT)
+    {
+      assert(argument == (void *)(uintptr_t)TIOCM_CTS);
+      return g_ioctl_error;
+    }
+  if (command == TIOCGICOUNT)
+    {
+      struct serial_icounter_struct *counters =
+        (struct serial_icounter_struct *)argument;
+      memset(counters, 0, sizeof(*counters));
+      counters->cts = 3;
+      counters->rx = 4;
+      counters->tx = 5;
+      counters->frame = 6;
+      counters->overrun = 7;
+      counters->parity = 8;
+      counters->brk = 9;
+      counters->buf_overrun = 10;
+      return g_ioctl_error;
     }
   return 0;
 }
@@ -188,10 +208,21 @@ int main(void)
   assert(run("uart break 100") == 0);
   assert(run("uart rts 1") == 0);
   assert(run("uart modem") == 0 && strstr(g_output, "cts=1") != NULL);
+  assert(run("uart wait cts") == 0);
+  assert(run("uart wait dtr") == -ENOTSUP);
+  assert(run("uart counters") == 0 &&
+         strstr(g_output, "cts=3 rx=4 tx=5") != NULL &&
+         strstr(g_output, "buf_overrun=10") != NULL);
+  g_ioctl_error = -EIO;
+  assert(run("uart wait cts") == -EIO);
+  g_ioctl_error = 0;
   assert(run("uart close") == 0 && g_closes == 1u && g_restores == 1u);
   assert(run("uart close") == -ENODEV);
 
   assert(run("uart open 5") == 0 && strcmp(g_path, "/dev/ttyS5") == 0);
+  g_ioctl_error = -EIO;
+  assert(run("uart counters") == -EIO);
+  g_ioctl_error = 0;
   assert(run("uart config 0 8 0 1 0 1000") == -EINVAL);
   assert(run("uart config 115200 9 0 1 0 1000") == -EINVAL);
   assert(run("uart config 115200 8 3 1 0 1000") == -EINVAL);

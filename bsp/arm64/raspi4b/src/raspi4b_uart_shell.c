@@ -445,6 +445,59 @@ static int modem_command(const struct sinxos_shell_io_s *io)
   return -EOVERFLOW;
 }
 
+static int wait_command(const struct sinxos_shell_io_s *io, int argc,
+                        char *argv[])
+{
+  int ret;
+
+  if (argc != 3 || !g_opened)
+    {
+      return reply(io, "wait", !g_opened ? -EBUSY : -EINVAL);
+    }
+  if (strcmp(argv[2], "cts") != 0)
+    {
+      return reply(io, "wait", -ENOTSUP);
+    }
+  ret = file_ioctl(&g_file, TIOCMIWAIT, TIOCM_CTS);
+  g_last_error = ret < 0 ? ret : 0;
+  return reply(io, "wait", ret);
+}
+
+static int counters_command(const struct sinxos_shell_io_s *io)
+{
+  struct serial_icounter_struct counters;
+  char text[224];
+  int ret;
+  int length;
+
+  if (!g_opened)
+    {
+      return reply(io, "counters", -EBUSY);
+    }
+  memset(&counters, 0, sizeof(counters));
+  ret = file_ioctl(&g_file, TIOCGICOUNT,
+                   (unsigned long)(uintptr_t)&counters);
+  if (ret < 0)
+    {
+      g_last_error = ret;
+      return reply(io, "counters", ret);
+    }
+  length = snprintf(
+    text, sizeof(text),
+    "UART counters cts=%d rx=%d tx=%d frame=%d overrun=%d parity=%d "
+    "brk=%d buf_overrun=%d error=0\n",
+    counters.cts, counters.rx, counters.tx, counters.frame,
+    counters.overrun, counters.parity, counters.brk,
+    counters.buf_overrun);
+  if (length > 0 && (size_t)length < sizeof(text))
+    {
+      io->write(io->arg, text, (size_t)length);
+      g_last_error = 0;
+      return 0;
+    }
+  return -EOVERFLOW;
+}
+
 static int close_session(void)
 {
   int first = 0;
@@ -538,6 +591,14 @@ static int command(const struct sinxos_shell_io_s *io, int argc, char *argv[])
     {
       return modem_command(io);
     }
+  if (strcmp(argv[1], "wait") == 0)
+    {
+      return wait_command(io, argc, argv);
+    }
+  if (argc == 2 && strcmp(argv[1], "counters") == 0)
+    {
+      return counters_command(io);
+    }
   if (argc == 2 && strcmp(argv[1], "close") == 0)
     {
       return close_command(io);
@@ -554,10 +615,13 @@ const struct sinxos_shell_command_s g_raspi4b_uart_command =
   "uart",
   "Control an explicit Raspberry Pi 4B UART2..5 character device",
   "uart status|open port|config baud bits parity stop flow timeout|"
-  "write HEX|read count|flush|break duration|rts 0|1|modem|close|recover",
+  "write HEX|read count|flush|break duration|rts 0|1|modem|wait cts|"
+  "counters|close|recover",
   "open selects one already-registered /dev/ttyS2..5 node. config applies "
   "raw 5..8-bit, parity 0/1/2, 1/2 stop, flow 0/1 and 1..1000000 us timeout "
   "through termios. read/write each perform one bounded transfer of at most "
-  "128 bytes; break is 1..400 us. No port is configured or accessed at boot.",
+  "128 bytes; break is 1..400 us; wait cts uses TIOCMIWAIT with configured "
+  "timeout and counters reads TIOCGICOUNT. No port is configured or accessed "
+  "at boot.",
   command
 };

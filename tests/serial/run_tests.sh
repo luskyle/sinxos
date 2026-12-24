@@ -214,6 +214,21 @@ mutations = {
         '      ret = file_ioctl(&g_file, PL011_UARTIOC_RESTORE, 0);',
         '      ret = 0;',
     ),
+    'accept-invalid-modem-wait': (
+        '  if (strcmp(argv[2], "cts") != 0)\n'
+        '    {\n'
+        '      return reply(io, "wait", -ENOTSUP);\n'
+        '    }',
+        '  if (false)\n'
+        '    {\n'
+        '      return reply(io, "wait", argv == NULL ? -ENOTSUP : -ENOTSUP);\n'
+        '    }',
+    ),
+    'skip-uart-counters-ioctl': (
+        '  ret = file_ioctl(&g_file, TIOCGICOUNT,\n'
+        '                   (unsigned long)(uintptr_t)&counters);',
+        '  ret = 0;',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) != 1:
