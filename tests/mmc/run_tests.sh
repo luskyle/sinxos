@@ -72,6 +72,42 @@ mutations = {
         '      sdhci_write(host, SDHCI_SIGNAL_ENABLE, armed);\n'
         '      if (1)\n',
     ),
+    'card-interrupt-skips-function-wake': (
+        '  if (function_notify && host->event.function_notify != NULL)\n',
+        '  if (function_notify && host->event.function_notify != NULL && 0)\n',
+    ),
+    'command-completion-calls-function-wake': (
+        '  if (notify && !host->irq_notified)\n'
+        '    {\n'
+        '      host->irq_notified = true;\n'
+        '      ret = host->event.notify(host->event.context);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          host->irq_error = ret;\n'
+        '        }\n'
+        '    }\n'
+        '  if (function_notify && host->event.function_notify != NULL)\n',
+        '  if (notify && !host->irq_notified)\n'
+        '    {\n'
+        '      host->irq_notified = true;\n'
+        '      ret = host->event.notify(host->event.context);\n'
+        '      if (ret < 0)\n'
+        '        {\n'
+        '          host->irq_error = ret;\n'
+        '        }\n'
+        '    }\n'
+        '  if (notify || function_notify)\n'
+        '    {\n'
+        '      if (host->event.function_notify != NULL)\n'
+        '        {\n'
+        '          ret = host->event.function_notify(host->event.context);\n'
+        '          if (ret < 0 && host->irq_error == 0)\n'
+        '            {\n'
+        '              host->irq_error = ret;\n'
+        '            }\n'
+        '        }\n'
+        '    }\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-sdhci-sdio-close-') as work:
     for name, (old, new) in mutations.items():

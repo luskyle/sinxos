@@ -47,6 +47,10 @@ struct sdhci_sdio_event_ops_s
   int (*wait)(void *context, unsigned int timeout_us);
   int (*notify)(void *context);
   uint64_t (*time_us)(void *context);
+  /* Optional IRQ-safe notification when CARD_INT becomes pending. This is
+   * independent of the command/PIO notify token and must not access SDIO
+   * registers. Do not initialize or edit it while the IRQ is enabled. */
+  int (*function_notify)(void *context);
   void *context;
 };
 

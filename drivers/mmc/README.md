@@ -38,6 +38,11 @@ token；普通 command/PIO 等待只排出自身的 W1C 状态，不会提前重
 武装 Signal Enable并校验读回。超时/取消重新武装尚未关闭的主机条件，
 通知失败和读回失败保留 sticky 状态，不能据此声明真实 SDIO IRQ 已验收。
 
+`sdhci_sdio_event_ops_s.function_notify` 为 CARD_INT 提供独立的 IRQ 安全
+唤醒，不与普通 command/PIO completion 的 `notify` 合并或误用；诊断和
+WLAN 消费者可分别选择。该回调不访问 SDIO 寄存器，真实 GIC 与长期并发
+仍未验收。
+
 未实现：DMA、SDIO function/card IRQ 层以外的设备类 IRQ、高速/低速时序协商、读等待、热插拔和
 卡移除恢复。CMD53 成功块写入后续通过 BCM43455 背板 RAM 真机诊断；
 原 SDIO 诊断已验证

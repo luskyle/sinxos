@@ -23,7 +23,9 @@ struct fake_host_s
   unsigned int tokens;
   unsigned int waits;
   unsigned int notify_count;
+  unsigned int function_notify_count;
   int notify_error;
+  int function_notify_error;
   int wait_error;
   int defer_command;
   int stale_wakes;
@@ -399,6 +401,17 @@ static int event_notify(void *context)
   return 0;
 }
 
+static int event_function_notify(void *context)
+{
+  assert(context == &fake && fake.locked != 0);
+  fake.function_notify_count++;
+  if (fake.function_notify_error != 0)
+    {
+      return fake.function_notify_error;
+    }
+  return 0;
+}
+
 static uint64_t event_time(void *context)
 {
   assert(context == &fake);
@@ -449,6 +462,7 @@ static void test_irq(struct sdhci_sdio_host_s *host)
       .unlock = event_unlock,
       .wait = event_wait,
       .notify = event_notify,
+      .function_notify = event_function_notify,
       .time_us = event_time,
       .context = &fake
     };
@@ -564,7 +578,8 @@ static void test_irq(struct sdhci_sdio_host_s *host)
   assert(sdhci_sdio_interrupt(host) == 0);
   assert(host->card_irq_pending && host->card_irq_count == 1);
   assert(fake.signals == 0 && fake.status == 0x100u &&
-         fake.tokens == 1u && host->irq_notified);
+         fake.tokens == 1u && host->irq_notified &&
+         fake.function_notify_count == 1u);
   fake.tokens = 0;
   assert(sdhci_sdio_wait_function_irq(host, 1000u) == 0);
   fake.ignore_signal_irq = 1;

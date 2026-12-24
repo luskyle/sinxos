@@ -60,6 +60,7 @@ struct bcmf_netdev_stats_s
   unsigned int interrupt_polls;
   unsigned int interrupt_pending;
   unsigned int interrupt_acks;
+  unsigned int interrupt_wakes;
   unsigned int tx_pending;
   int fault;
   int station_cleanup_error;
@@ -77,6 +78,9 @@ struct bcmf_netdev_stats_s
 int bcmf_netdev_register(const struct bcmf_netdev_config_s *config,
                           struct net_driver_s **device);
 int bcmf_netdev_statistics(struct bcmf_netdev_stats_s *stats);
+/* Wake the registered worker from a device IRQ. This only sets a bounded
+ * coalescing flag and schedules the worker; it never calls the bus. */
+int bcmf_netdev_notify(void);
 
 /* Call outside net_lock, only after state DOWN and closed=true. Cancels any
  * remaining idle work synchronously before unregistering/freeing the queue.

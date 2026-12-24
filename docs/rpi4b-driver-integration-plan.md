@@ -4084,3 +4084,5 @@ BCM43455 HOSTINTMASK后续：固件与中断层共享SDIO core地址，Function 
 BCM43455 Function 2组合生命周期后续：`bcmf_sdio_interrupt_start`先写入并读回设备HOSTINTMASK，再启用CCCR Function 2；CCCR失败会回滚mask。`stop`先关闭CCCR，再清设备HOSTINTMASK；任一步失败保留armed状态供调用者检查/重试。主机和无线回归通过，真实板级调用、worker调度与中断投递仍待接入。
 
 Pi 4B Function 2板级装配后续：传输会话保存设备中断对象，固件/CLM/MAC通过后适配器才启动Function 2，worker通过pending/ACK回调驱动SDPCM；close先停止中断再恢复芯片，停止失败保留会话。传输故障边界从74扩展到75，适配器IRQ回调、重复启动、停止失败重试及75个首次open/76个复用open故障边界通过；真实GIC投递、硬件寄存器值和长期并发仍未验收。
+
+SDIO CARD_INT到WLAN worker唤醒后续：SDHCI event接口拆分普通命令通知与Function 2专属`function_notify`，板级回调只转发到`bcmf_netdev_notify`，ISR不访问SDIO寄存器或pump队列；netdev用独立合并wake work以及运行中唤醒标志，保留10 ms fallback并避免队列替换丢事件。完整MMC/无线回归（7个SDHCI反向控制、6个BCMF反向控制、75/76传输故障边界）通过；真实GIC投递、唤醒时延与长期并发仍待上板验收。

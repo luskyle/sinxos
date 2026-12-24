@@ -21,6 +21,9 @@ int raspi4b_sdio_io_reset(struct sdhci_sdio_host_s *host);
 int raspi4b_sdio_function1_enable(struct sdhci_sdio_host_s *host,
                                  bool *changed, bool *was_enabled);
 int raspi4b_sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq);
+/* Optional IRQ-safe consumer wake for CARD_INT. The callback must not
+ * access SDIO registers and is invoked while the host event lock is held. */
+int raspi4b_sdio_irq_set_wake(int (*wake)(void));
 int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host);
 
 /* Diagnostic ownership invalidates the stopped host left by WLAN close.

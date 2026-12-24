@@ -7,6 +7,8 @@
 #include "sinxos-conf.h"
 #include "sinxos/errno.h"
 #include "sinxos/string.h"
+#include "drivers/wireless/bcmf_netdev.h"
+#include "raspi4b_sdio_hal.h"
 #include "raspi4b_wifi.h"
 
 static struct
@@ -85,6 +87,11 @@ static int wifi_irq_ack(void *context)
   return raspi4b_sdio_wifi_irq_ack();
 }
 
+static int wifi_irq_wake(void)
+{
+  return bcmf_netdev_notify();
+}
+
 int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
                           struct net_driver_s **device)
 {
@@ -113,7 +120,16 @@ int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
   netconfig.irq.pending = wifi_irq_pending;
   netconfig.irq.ack = wifi_irq_ack;
   netconfig.irq.context = &g_wifi;
+  ret = raspi4b_sdio_irq_set_wake(wifi_irq_wake);
+  if (ret < 0)
+    {
+      return ret;
+    }
   ret = bcmf_netdev_register(&netconfig, device);
+  if (ret < 0)
+    {
+      (void)raspi4b_sdio_irq_set_wake(NULL);
+    }
   g_wifi.registered = ret == 0;
   return ret;
 }
@@ -121,8 +137,10 @@ int raspi4b_wifi_register(const struct raspi4b_wifi_config_s *config,
 int raspi4b_wifi_unregister(void)
 {
   int ret = bcmf_netdev_unregister();
+
   if (ret == 0)
     {
+      (void)raspi4b_sdio_irq_set_wake(NULL);
       memset(&g_wifi, 0, sizeof(g_wifi));
     }
   return ret;

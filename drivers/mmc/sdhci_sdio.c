@@ -255,6 +255,7 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
   uint32_t card;
   uint32_t masked;
   bool notify = false;
+  bool function_notify = false;
   int ret = 0;
 
   if (host == NULL || !host->irq_enabled)
@@ -289,6 +290,7 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
       host->card_irq_pending = true;
       host->card_irq_count++;
       notify = true;
+      function_notify = true;
     }
 
   if (masked != signal)
@@ -301,6 +303,14 @@ int sdhci_sdio_interrupt(struct sdhci_sdio_host_s *host)
       host->irq_notified = true;
       ret = host->event.notify(host->event.context);
       if (ret < 0)
+        {
+          host->irq_error = ret;
+        }
+    }
+  if (function_notify && host->event.function_notify != NULL)
+    {
+      ret = host->event.function_notify(host->event.context);
+      if (ret < 0 && host->irq_error == 0)
         {
           host->irq_error = ret;
         }

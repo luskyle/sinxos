@@ -22,6 +22,7 @@
 struct kwork_wqueue_s { unsigned int id; };
 static struct kwork_wqueue_s queue;
 static struct work_s *job;
+static struct work_s *wake_job;
 static struct net_driver_s *device;
 static struct bcmf_sdpcm_s session;
 static struct bcmf_sdio_bus_s bus;
@@ -111,7 +112,8 @@ struct kwork_wqueue_s *work_queue_create(const char *name, int priority,
 
 int work_queue_free(struct kwork_wqueue_s *q)
 {
-  assert(!locked && !in_worker && q == &queue && job == NULL);
+  assert(!locked && !in_worker && q == &queue && job == NULL &&
+         wake_job == NULL);
   frees++;
   return free_error;
 }
@@ -120,38 +122,64 @@ int work_queue_wq(struct kwork_wqueue_s *q, struct work_s *work,
                    worker_t worker, void *arg, unsigned long delay)
 {
   assert(q == &queue && worker != NULL && arg != NULL);
-  assert(job == NULL && work_available(work) && delay <= 10);
   if (queue_error) return queue_error;
+  assert(delay <= 10);
+  if (job == work) job = NULL;
+  if (wake_job == work) wake_job = NULL;
+  assert(work_available(work) || job == NULL);
   work->worker = worker;
   work->arg = arg;
-  job = work;
+  if (wake_job == NULL)
+    {
+      wake_job = work;
+    }
+  else
+    {
+      assert(job == NULL);
+      job = work;
+    }
   return 0;
 }
 
 int work_cancel_sync_wq(struct kwork_wqueue_s *q, struct work_s *work)
 {
   assert(!locked && !in_worker && q == &queue);
-  if (job == NULL) return -ENOENT;
-  assert(job == work);
-  job->worker = NULL;
-  job = NULL;
+  if (job == work)
+    {
+      job = NULL;
+    }
+  else if (wake_job == work)
+    {
+      wake_job = NULL;
+    }
+  else
+    {
+      return -ENOENT;
+    }
+  work->worker = NULL;
   return 0;
 }
 
 static void run_one(void)
 {
-  struct work_s *work = job;
+  struct work_s *work = job != NULL ? job : wake_job;
   worker_t callback;
   void *arg;
 
-  assert(job != NULL && !in_worker && !locked);
+  assert(work != NULL && !in_worker && !locked);
   callback = work->worker;
   arg = work->arg;
-  job = NULL;
+  if (work == job) job = NULL;
+  else wake_job = NULL;
   work->worker = NULL; /* The real worker marks dequeued before calling. */
   in_worker = true;
   callback(arg);
   in_worker = false;
+}
+
+static bool work_pending(void)
+{
+  return job != NULL || wake_job != NULL;
 }
 
 int netdev_register(struct net_driver_s *dev, int type)
@@ -479,7 +507,8 @@ static struct bcmf_netdev_stats_s stats(void)
 
 static void seed(void)
 {
-  assert(device == NULL && job == NULL && !resources && !locked);
+  assert(device == NULL && job == NULL && wake_job == NULL &&
+         !resources && !locked);
   create_error = false;
   register_error = free_error = queue_error = close_error = open_error = 0;
   lock_error = send_error = join_error = 0;
@@ -513,9 +542,13 @@ static void up(void)
 static void finish(void)
 {
   assert(ask(false) == 0 && !carrier);
-  if (job != NULL) run_one();
+  while (job != NULL || wake_job != NULL)
+    {
+      run_one();
+    }
   assert(stats().state == BCMF_NETDEV_DOWN && stats().closed && !resources);
-  assert(bcmf_netdev_unregister() == 0 && device == NULL && job == NULL);
+  assert(bcmf_netdev_unregister() == 0 && device == NULL && job == NULL &&
+         wake_job == NULL);
 }
 
 static void test_lifecycle(void)
@@ -531,7 +564,7 @@ static void test_lifecycle(void)
   request_restart = true;
   assert(ask(true) == 0);
   run_one();
-  assert(opens == 1 && closes == 1 && stats().closed && job != NULL);
+  assert(opens == 1 && closes == 1 && stats().closed && work_pending());
   run_one();
   assert(opens == 2 && stats().state == BCMF_NETDEV_UP);
   finish();
@@ -588,7 +621,7 @@ static void test_network_and_credits(void)
   up();
   for (unsigned int i = 0; i < 40; i++) inject(1, i);
   run_one();
-  assert(fifo_count != 0 && job != NULL);
+  assert(fifo_count != 0 && work_pending());
   run_one();
   assert(fifo_count == 0 && ipv4_calls == 40);
   finish();
@@ -681,6 +714,35 @@ static void test_interrupt_service(void)
          closes == 1);
   irq_pending_error = 0;
   assert(bcmf_netdev_unregister() == 0);
+
+  seed();
+  up();
+  assert(bcmf_netdev_notify() == 0);
+  assert(wake_job != NULL && stats().interrupt_wakes == 0);
+  assert(bcmf_netdev_notify() == 0);
+  assert(wake_job != NULL);
+  run_one();
+  assert(work_pending());
+  run_one();
+  assert(stats().interrupt_wakes == 1);
+  finish();
+
+  seed();
+  up();
+  assert(bcmf_netdev_notify() == 0);
+  assert(work_pending());
+  assert(ask(false) == 0);
+  while (work_pending()) run_one();
+  assert(stats().state == BCMF_NETDEV_DOWN && stats().closed);
+  assert(bcmf_netdev_unregister() == 0);
+
+  seed();
+  up();
+  queue_error = -EIO;
+  assert(bcmf_netdev_notify() == -EIO);
+  assert(stats().queue_errors == 1 && stats().state == BCMF_NETDEV_UP);
+  queue_error = 0;
+  finish();
 }
 
 static void test_registration(void)
@@ -722,9 +784,10 @@ static void test_quarantine(void)
   lock_error = 1; /* Retry carrier-off, never the failed BSP close. */
   run_one();
   assert(stats().state == BCMF_NETDEV_FAULT && !stats().closed);
-  assert(resources && closes == 1 && job != NULL);
+  assert(resources && closes == 1 && work_pending());
   run_one();
-  assert(closes == 1 && job == NULL && stats().state == BCMF_NETDEV_FAULT);
+  assert(closes == 1 && !work_pending() &&
+         stats().state == BCMF_NETDEV_FAULT);
   assert(ask(true) == -EUCLEAN && bcmf_netdev_unregister() == -EBUSY);
 }
 

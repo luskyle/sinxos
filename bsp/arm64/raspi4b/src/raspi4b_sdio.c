@@ -73,6 +73,7 @@
 static sem_t g_sdio_event;
 static bool g_sdio_event_initialized;
 static bool g_sdio_irq_attached;
+static int (*g_sdio_irq_wake)(void);
 static struct file g_sdio_guard;
 #ifdef CONFIG_RASPI4B_WIFI_RUNTIME
 static bool g_sdio_owned;
@@ -123,6 +124,16 @@ static int sdio_irq_notify(void *context)
   return nxsem_post(&g_sdio_event);
 }
 
+static int sdio_irq_function_notify(void *context)
+{
+  (void)context;
+  if (g_sdio_irq_wake != NULL)
+    {
+      return g_sdio_irq_wake();
+    }
+  return 0;
+}
+
 static uint64_t sdio_irq_time(void *context)
 {
   uint64_t counter;
@@ -156,6 +167,7 @@ int raspi4b_sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
       .unlock = sdio_irq_unlock,
       .wait = sdio_irq_wait,
       .notify = sdio_irq_notify,
+      .function_notify = sdio_irq_function_notify,
       .time_us = sdio_irq_time
     };
   int ret;
@@ -200,8 +212,22 @@ int raspi4b_sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
           sdhci_sdio_disable_irq(host);
         }
     }
+  if (ret < 0)
+    {
+      g_sdio_irq_wake = NULL;
+    }
 
   return ret;
+}
+
+int raspi4b_sdio_irq_set_wake(int (*wake)(void))
+{
+  irqstate_t flags;
+
+  flags = enter_critical_section();
+  g_sdio_irq_wake = wake;
+  leave_critical_section(flags);
+  return 0;
 }
 
 int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host)
@@ -218,6 +244,7 @@ int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host)
            * registration/release to reconcile the shared router state.
            */
           g_sdio_irq_attached = false;
+          g_sdio_irq_wake = NULL;
         }
     }
   return ret;

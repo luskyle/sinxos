@@ -30,6 +30,9 @@ static int irq_start_error;
 static int irq_pending_error;
 static int irq_ack_error;
 static int irq_stop_error;
+static int wake_calls;
+static int wake_error;
+static int (*wake_callback)(void);
 static bool grants = true;
 static bool registered;
 
@@ -63,6 +66,22 @@ int bcmf_netdev_statistics(struct bcmf_netdev_stats_s *stats)
 {
   (void)stats;
   return registered ? 0 : -ENODEV;
+}
+
+int bcmf_netdev_notify(void)
+{
+  wake_calls++;
+  return 0;
+}
+
+int raspi4b_sdio_irq_set_wake(int (*wake)(void))
+{
+  if (registered)
+    {
+      assert(wake == NULL);
+    }
+  wake_callback = wake;
+  return 0;
 }
 
 int raspi4b_sdio_wifi_open(struct bcmf_sdpcm_s **out, uint8_t mac[6],
@@ -170,6 +189,8 @@ int main(void)
   assert(queries == 0 && closes == 0); /* Registration never prepares RF. */
   assert(netconfig.irq.pending != NULL && netconfig.irq.ack != NULL &&
          netconfig.irq.context != NULL);
+  assert(wake_callback != NULL && wake_callback() == 0 && wake_calls == 1);
+  wake_error = 0;
   assert(raspi4b_wifi_register(&config, &dev) == -EBUSY);
   assert(raspi4b_wifi_runtime_selftest(&result) == -EBUSY && runtimes == 0);
   assert(netconfig.open(NULL, &out, mac) == 0 && out == &session);
@@ -229,6 +250,7 @@ int main(void)
   assert(raspi4b_wifi_register(&config, &dev) == -EBUSY);
   unregister_error = 0;
   assert(raspi4b_wifi_unregister() == 0);
+  assert(wake_callback == NULL);
   assert(raspi4b_wifi_runtime_selftest(&result) == 0 &&
          result.rounds == 2 && runtimes == 1);
 

@@ -46,6 +46,7 @@ struct bcmf_netdev_s
   struct net_driver_s dev;
   struct kwork_wqueue_s *queue;
   struct work_s work;
+  struct work_s wake;
   struct bcmf_netdev_stats_s stats;
   struct bcmf_net_packet_s tx[BCMF_NET_QUEUE_DEPTH];
   struct bcmf_net_packet_s rx[BCMF_NET_QUEUE_DEPTH];
@@ -61,11 +62,13 @@ struct bcmf_netdev_s
   bool opened;
   bool wrapped;
   bool carrier_dirty;
+  bool irq_wake;
 };
 
 static struct bcmf_netdev_s g_bcmf;
 
 static void bcmf_worker(void *arg);
+static void bcmf_wake_worker(void *arg);
 
 static bool requested(struct bcmf_netdev_s *priv)
 {
@@ -96,6 +99,47 @@ static int schedule(struct bcmf_netdev_s *priv, unsigned long delay)
 
   leave_critical_section(flags);
   return ret;
+}
+
+int bcmf_netdev_notify(void)
+{
+  struct bcmf_netdev_s *priv = &g_bcmf;
+  irqstate_t flags = enter_critical_section();
+  int ret = 0;
+
+  if (priv->registered && !priv->unregistering)
+    {
+      priv->irq_wake = true;
+      if (work_available(&priv->wake))
+        {
+          ret = work_queue_wq(priv->queue, &priv->wake, bcmf_wake_worker,
+                              priv, 0);
+          if (ret < 0)
+            {
+              priv->stats.queue_errors++;
+            }
+        }
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
+static void bcmf_wake_worker(void *arg)
+{
+  struct bcmf_netdev_s *priv = arg;
+  int ret;
+
+  if (priv->registered && !priv->unregistering)
+    {
+      /* Replace a delayed main-work item so a device interrupt shortens
+       * the 10 ms fallback interval. If main work is currently executing,
+       * its tail consumes irq_wake and schedules the follow-up itself. */
+      ret = work_queue_wq(priv->queue, &priv->work, bcmf_worker, priv, 0);
+      if (ret < 0)
+        {
+          priv->stats.queue_errors++;
+        }
+    }
 }
 
 static void fault_set(struct bcmf_netdev_s *priv, int error)
@@ -441,6 +485,14 @@ static void bcmf_worker(void *arg)
             }
         }
     }
+  {
+    irqstate_t flags = enter_critical_section();
+    if (priv->irq_wake)
+      {
+        priv->stats.interrupt_wakes++;
+      }
+    leave_critical_section(flags);
+  }
   if (ret == 0 && priv->stats.state == BCMF_NETDEV_UP)
     {
       ret = network_dispatch(priv);
@@ -504,8 +556,17 @@ static void bcmf_worker(void *arg)
   if ((priv->stats.state != BCMF_NETDEV_FAULT &&
        priv->stats.requested_up) || priv->carrier_dirty)
     {
-      unsigned long delay = priv->stats.state == BCMF_NETDEV_DOWN ? 0 :
-        MSEC2TICK(BCMF_NET_INTERVAL);
+      bool wake = false;
+      irqstate_t flags = enter_critical_section();
+
+      wake = priv->irq_wake;
+      if (wake)
+        {
+          priv->irq_wake = false;
+        }
+      leave_critical_section(flags);
+      unsigned long delay = priv->stats.state == BCMF_NETDEV_DOWN || wake ?
+                            0 : MSEC2TICK(BCMF_NET_INTERVAL);
       ret = schedule(priv, delay != 0 ? delay : 1);
       if (ret < 0)
         {
@@ -664,7 +725,19 @@ int bcmf_netdev_unregister(void)
     }
   priv->unregistering = true;
   leave_critical_section(flags);
-  ret = work_cancel_sync_wq(priv->queue, &priv->work);
+  ret = work_cancel_sync_wq(priv->queue, &priv->wake);
+  if (ret == -ENOENT || ret == 1)
+    {
+      ret = 0;
+    }
+  if (ret == 0)
+    {
+      ret = work_cancel_sync_wq(priv->queue, &priv->work);
+      if (ret == 1)
+        {
+          ret = 0;
+        }
+    }
   if (ret == -ENOENT)
     {
       ret = 0;
