@@ -911,3 +911,5 @@ xHCI主中断器阶段（2026-12-24）：新增`xhci_interrupter_enable/disable/
 PCI INTx命令状态阶段（2026-12-24）：能力枚举保存command快照，新增`pcie_intx_state_initialize/enable/restore`只切换INTx Disable并在写后精确读回；支持已启用INTx零写入、原始command恢复、写失败/丢写/读回失败后的重试及第三状态漂移拒绝。5份反向控制与PCIe回归通过；尚无桥级路由、GIC接线、实际INTx请求或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO中断恢复关闭阶段（2026-12-24）：新增`sdhci_sdio_recover_close`，要求CCCR.IENx和CARD_INT主机mask均读回清除才释放IRQ会话，失败保留回调上下文供显式重试；覆盖CCCR写失败、主机mask残留和幂等关闭。尚无真实SDIO功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO板级中断路由关闭阶段（2026-12-24）：新增`sdhci_sdio_irq_close`按可验证host关闭→板级路由注销顺序组合，关闭失败不解绑、路由失败不重放硬件关闭；Pi 4B SDIO释放路径和自检清理统一使用该入口，共享MMC IRQ的板级标记只在控制器关闭事实成立后清除。尚无真实GIC/共享IRQ清理或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

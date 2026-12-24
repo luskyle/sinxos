@@ -31,6 +31,7 @@
 #include "drivers/clock/bcm2711_cprman.h"
 #include "drivers/gpio/bcm2835_firmware_gpio.h"
 #include "drivers/mmc/sdhci_sdio.h"
+#include "drivers/mmc/sdhci_sdio_irq_close.h"
 #ifdef CONFIG_RASPI4B_WIFI_BUS_SELFTEST
 #  include "drivers/wireless/bcmf_sdio_bus.h"
 #endif
@@ -141,6 +142,12 @@ static int sdio_irq_handler(int irq, void *context, void *arg)
   return sdhci_sdio_interrupt(arg);
 }
 
+static int sdio_irq_unregister(void *context)
+{
+  return raspi4b_mmc_irq_unregister(RASPI4B_MMC_IRQ_SDIO,
+                                    sdio_irq_handler, context);
+}
+
 int raspi4b_sdio_irq_setup(struct sdhci_sdio_host_s *host, unsigned int irq)
 {
   struct sdhci_sdio_event_ops_s event =
@@ -202,11 +209,14 @@ int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host)
   int ret = 0;
   if (g_sdio_irq_attached)
     {
-      sdhci_sdio_disable_irq(host);
-      ret = raspi4b_mmc_irq_unregister(RASPI4B_MMC_IRQ_SDIO,
-                                       sdio_irq_handler, host);
-      if (ret == 0)
+      ret = sdhci_sdio_irq_close(host, sdio_irq_unregister, host);
+      if (!host->irq_enabled)
         {
+          /* The shared router removes this client before detaching the last
+           * GIC handler. A negative detach result still means the SDIO
+           * callback is gone; retain that error while allowing a later
+           * registration/release to reconcile the shared router state.
+           */
           g_sdio_irq_attached = false;
         }
     }
@@ -2069,27 +2079,18 @@ static int raspi4b_sdio_run_unowned_selftest(bool extended, bool data_test,
 #ifdef CONFIG_RASPI4B_SDIO_IRQ_SELFTEST
   if (irq_test)
     {
-      int detached = 0;
-
-      sdhci_sdio_disable_irq(&host);
       if (g_sdio_irq_attached)
         {
-          detached = raspi4b_mmc_irq_unregister(RASPI4B_MMC_IRQ_SDIO,
-                                                sdio_irq_handler, &host);
-          if (detached == 0)
+          int released = raspi4b_sdio_irq_release(&host);
+          if (released < 0 && ret == 0)
             {
-              g_sdio_irq_attached = false;
+              ret = -EUCLEAN;
             }
         }
 
       local.irq_count = host.irq_count;
       local.irq_waits = host.irq_waits;
       local.irq_detached = !g_sdio_irq_attached;
-      if (detached < 0)
-        {
-          ret = -EUCLEAN;
-        }
-
       if (ret == 0 && (host.irq_count == 0 || host.irq_waits == 0 ||
                        local.irq_reads != 192u))
         {

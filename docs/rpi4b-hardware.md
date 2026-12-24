@@ -11455,3 +11455,5 @@ xHCI主中断器后续：新增主中断器IMAN.IE启停和IMAN.IP确认，确�
 PCI INTx命令状态后续：能力枚举保留command快照，INTx状态机只管理COMMAND.INTx Disable并要求写后精确读回；保留已启用状态的无写路径和不确定写后的恢复重试。尚未配置桥窗口/INTx路由、连接GIC或验证VL805请求，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 SDIO中断恢复关闭后续：新增有错误返回的IRQ恢复关闭，只有CCCR功能中断和CARD_INT主机mask都读回关闭才释放会话；失败保留回调上下文供显式重试。尚无真实SDIO功能设备中断、板级IRQ清理或无线验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+SDIO板级中断路由关闭后续：新增host关闭与共享路由注销的有序组合；只有CCCR与CARD_INT mask确认关闭才解绑SDIO回调，关闭失败保留路由，注销失败不重放硬件关闭。Pi 4B释放和自检清理已统一使用，尚无真实共享GIC路径或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

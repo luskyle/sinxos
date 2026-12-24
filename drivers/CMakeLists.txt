@@ -804,6 +804,7 @@ endif()
 
 if(CONFIG_SDHCI_SDIO)
   target_sources(drivers PRIVATE mmc/sdhci_sdio.c)
+  target_sources(drivers PRIVATE mmc/sdhci_sdio_irq_close.c)
 endif()
 
 if(CONFIG_BCMF_SDIO_BUS)

@@ -146,3 +146,12 @@ SDIO 回调注册后、1/4 位读取期间以及回调移除后的 10 次 SD ADM
 在CCCR写失败时提前释放、不会跳过CCCR读回和主机mask检查。尚无真实SDIO
 功能设备中断或板级IRQ清理验收，`hardware_verified=false`，全部20类硬件
 目标仍未完成。
+
+## SDIO 路由关闭组合（2026-12-24）
+
+`sdhci_sdio_irq_close`把可验证的host关闭和板级共享IRQ注销按顺序组合：
+只有CCCR与CARD_INT主机mask均确认关闭后，才调用板级回调注销SDIO客户端。
+host关闭失败时不触碰路由；host已关闭而路由注销失败时返回原错误，且不会
+重放SDIO寄存器操作。`tests/mmc/test_sdhci_sdio_irq_close.c`覆盖两种错误阶段
+和反向控制。Pi 4B释放路径使用该组合接口，并在控制器关闭事实成立后清除
+板级已注册标记；真实共享IRQ清理仍待上板验收，`hardware_verified=false`。

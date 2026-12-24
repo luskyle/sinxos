@@ -66,6 +66,7 @@ static bool bad_mac;
 static bool bad_clm;
 static bool fail_sd;
 static bool rearm_fail;
+static bool release_cleanup_fail;
 static bool closing;
 static bool error_hit;
 static struct sdhci_sdio_host_s *resident_host;
@@ -370,6 +371,11 @@ int raspi4b_sdio_irq_release(struct sdhci_sdio_host_s *host)
   if (irq_attached)
     {
       assert(host == resident_host && owned);
+      if (release_cleanup_fail)
+        {
+          assert(host->irq_enabled);
+          return -EIO;
+        }
       host->irq_enabled = false;
       ret = checkpoint();
       if (ret == 0)
