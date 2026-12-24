@@ -716,3 +716,19 @@ RX 中断并保留计数器供恢复检查。启用 IRQ 接收期间轮询读返
 计数器、读失败和恢复/还原；该核心不注册 GIC，由板级共享 AUX 中断
 （GIC 125，对应 DT SPI93）分发给 mini UART/SPI1/SPI2 三个源，尚无板级
 装配或真机验收。
+
+## Pi 4B 共享 AUX 中断分发器（GIC 125，2026-12-24）
+
+`bsp/arm64/raspi4b/src/raspi4b_aux_irq.c/.h` 以默认关闭的
+`CONFIG_RASPI4B_AUX_IRQ` 构建，独占安装 GIC 125（DT `interrupts` 为
+SPI 93，helper 加 32 得到 125）的 level-high 处理器。AUX 顶层状态
+`AUX_IRQ` 位于 AUX block 偏移 0：bit0 mini UART、bit1 SPI1、bit2 SPI2，
+没有独立 mask/ack 寄存器，每个源只有在自己的外设中断条件被清除后才会
+撤销。分发器要求每个已挂接槽提供 `pending`（只读、不清）、`handle`
+（中断上下文清除自己的源）和 `quiesce`（共享线屏蔽后关闭自己的中断使能
+并清 pending）；未挂接的顶层 bit 会被报告为 `-ENOENT` 并屏蔽 GIC，避免
+无人服务的源造成中断风暴。挂接不开放 GIC，`enable` 显式开放；任何回调
+失败或状态读失败都会关闭 GIC 并锁存 FAULT；`detach` 先 quiesce 并要求
+pending 为 0，最后一个源移除后拆处理器；`recover_close` 在共享线屏蔽下
+对每个剩余槽执行 quiesce。主机模型覆盖挂接/去重/共享分发/未归属源/
+回调失败/去挂与恢复路径，尚无板级装配或真机中断验收。

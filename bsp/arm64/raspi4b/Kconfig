@@ -95,6 +95,22 @@ config RASPI4B_UART_IRQ
 	  for explicit recovery close. No PL011 MMIO, RX queue or boot call is
 	  provided by this dispatcher itself.
 
+config RASPI4B_AUX_IRQ
+	bool "Share Raspberry Pi 4B GIC125 across AUX mini UART/SPI sources"
+	depends on BCM2835_AUX_UART && ARCH_ARM64
+	depends on BUILD_FLAT && !SMP && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	default n
+	help
+	  Own one exclusive level-high GIC125 handler for the shared BCM2835 AUX
+	  block and multiplex the mini UART (bit 0), SPI1 (bit 1) and SPI2
+	  (bit 2) top-level sources through explicit pending/handle/quiesce
+	  callbacks. The AUX block has no per-source mask or ack: a source is
+	  quiesced by disabling its own peripheral enable and clearing its
+	  condition. The GIC line stays disabled until explicit enable, an
+	  unattached top-level source or any callback failure masks GIC125 and
+	  latches FAULT for explicit recovery. No peripheral MMIO setup, clock or
+	  pin ownership is provided by the dispatcher itself.
+
 config RASPI4B_UART_RX_IRQ
 	bool "Bind PL011 UART2..5 RX IRQ rings to shared GIC153"
 	depends on RASPI4B_UART_BOARD && RASPI4B_UART_IRQ && PL011_RX

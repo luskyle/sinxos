@@ -935,3 +935,5 @@ BCM43455 Function 2板级中断诊断阶段（2026-12-24）：新增默认关闭
 真实蓝牙 HCD 资源阶段（2026-12-24）：从 Ubuntu 官方 `bluez-firmware` 1.2-7 取得 `BCM4345C0.hcd`（57622 字节、291 条命令）与包内 `copyright` 许可文本，经 `prepare_bcm_hcd_resources.py` 校验并构建真实 `--bt-cli` ARM64 镜像（`_build/raspi4b-cli-bt-cli`）。仅证明真实资源接入与构建通过；PL011 控制台占用 GPIO32/33 导致的 AUX UART `-EBUSY`、蓝牙下载/HCI/配对/GATT/重连与失败恢复仍待真机验收，`hardware_verified=false`。
 
 AUX mini UART IRQ核心阶段（2026-12-24）：`bcm2835_aux_uart`新增中断接收路径（IIR/IER、8字节FIFO预算、64字节软件环、错误/溢出分离、合并通知与计数器），主机回归和真实`--bt-cli` ARM64构建通过；尚无板级GIC 125共享分发装配与真机中断验收，`hardware_verified=false`。
+
+Pi 4B AUX IRQ分发器阶段（2026-12-24）：新增默认关闭的`RASPI4B_AUX_IRQ`，独占GIC 125并分发AUX顶层UART/SPI1/SPI2源，支持pending/handle/quiesce、未归属源报错屏蔽、失败FAULT和恢复关闭；模型、蓝牙回归、配置隔离与903步`--bt-cli` ARM64构建通过，无板级槽位装配或真机中断验收，`hardware_verified=false`。

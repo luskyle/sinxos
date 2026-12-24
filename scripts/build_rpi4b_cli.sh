@@ -1296,6 +1296,7 @@ if [[ "${BT_FW_TEST}" -eq 1 || "${BT_CLI}" -eq 1 ]]; then
                  "CONFIG_BCM2711_PINCTRL=y"
                  "CONFIG_RASPI4B_BT_RESOURCES=y"
                  "CONFIG_BCM2835_AUX_UART=y"
+                 "CONFIG_RASPI4B_AUX_IRQ=y"
                  "CONFIG_RASPI4B_BT_BUS=y"
                  "CONFIG_BCM2835_AUX_GATE=y"
                  "CONFIG_RASPI4B_BT_PLATFORM=y"

@@ -11520,3 +11520,11 @@ AUX mini UART中断接收核心（2026-12-24）：`drivers/serial/bcm2835_aux_ua
 完整蓝牙回归通过，真实`--bt-cli` ARM64镜像重建通过。尚无板级GIC 125
 共享分发装配、真实AUX中断收发或蓝牙真机验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+Pi 4B共享AUX中断分发器（2026-12-24）：新增默认关闭的`RASPI4B_AUX_IRQ`，
+在GIC 125（DT SPI93）上分发AUX顶层bit0/1/2（mini UART/SPI1/SPI2），
+父节点无独立mask/ack，来源须自行quiesce；未挂接源或回调失败会屏蔽GIC并
+锁存FAULT，`enable`显式开放，`recover_close`逐槽quiesce。模型测试、蓝牙
+全套回归、配置隔离和启用该选项的903步`--bt-cli` ARM64构建通过。尚无
+板级槽位装配、真实GIC 125中断投递或蓝牙数据交互验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。
