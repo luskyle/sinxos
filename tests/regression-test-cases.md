@@ -1259,3 +1259,5 @@ SDIO板级中断路由关闭阶段（2026-12-24）：新增host关闭→共享�
 PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ERRORS`字符设备、板级/管理器桥接、重复只读查询、错误锁存、`uart errors` shell输出和跳过ioctl反向控制；尚无termios行策略、硬件ECR清除或真实误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011 IGNBRK阶段（2026-12-24）：新增允许掩码取走错误、纯break忽略、组合错误保留、termios保存回读及板级/管理器接线测试和反向控制；尚无BRKINT信号、PARMRK、完整行规则、硬件ECR清除或真机break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCI INTx会话阶段（2026-12-24）：新增显式GIC路由与设备INTx命令位的有序启动/停止、失败逆序回滚、recover重试和2份反向控制；尚无桥级INTx映射、VL805请求或真机投递验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

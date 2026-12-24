@@ -11461,3 +11461,5 @@ SDIO板级中断路由关闭后续：新增host关闭与共享路由注销的有
 PL011接收错误上层查询后续：新增只读`PL011_UARTIOC_RX_ERRORS`桥接和`uart errors`命令，返回FE/PE/BE/OE待消费分类；查询不消费数据、不改termios。尚无行策略、硬件ECR清除或真机误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011 IGNBRK后续：字符层只接受IGNBRK并保存，错误取走要求分类完全匹配允许掩码，纯break可被忽略而组合错误保留；BRKINT信号、PARMRK转义、完整行规则、硬件ECR分类清除及真实break仍待实现验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCI INTx会话后续：新增设备命令位与调用方显式GIC路由的有序会话，启动先接GIC、停止先关设备，失败保留可恢复状态。尚无Pi 4B桥级INTx接线、VL805实际中断请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。

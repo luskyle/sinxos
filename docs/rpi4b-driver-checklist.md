@@ -917,3 +917,5 @@ SDIO板级中断路由关闭阶段（2026-12-24）：新增`sdhci_sdio_irq_close
 PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ERRORS`和可选`rx_errors`桥接，板级到字符设备只读返回FE/PE/BE/OE待消费分类；`uart errors`只在已打开会话上经真实`/dev/ttyS*`查询，不消费错误或改变termios。尚无输入行策略、硬件ECR清除或真实误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011 IGNBRK阶段（2026-12-24）：字符设备只接受`IGNBRK`并保存回读；`pl011_rx_error_take`仅取走完全匹配允许掩码的已锁存错误，读取仅在纯break被确认后继续，组合帧/校验/overrun仍上报。尚无`BRKINT`信号、PARMRK转义、完整行规则、硬件ECR清除或真机break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx命令状态机与调用方提供的单路GIC路由组合，start先attach/enable GIC再使能设备并支持失败逆序回滚，stop先恢复设备位再拆路由，recover只续清理且close要求全关闭。尚无Pi 4B桥级INTx映射、VL805实际请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
