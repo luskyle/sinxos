@@ -59,6 +59,26 @@ mutations = {
         '      session->gic_enabled = false;\n',
         '      session->gic_enabled = false;\n',
     ),
+    'intx-session-stop-tears-gic-after-device-failure': (
+        '  if (session->state.active)\n'
+        '    {\n'
+        '      ret = pcie_intx_state_restore(&session->state);\n'
+        '      if (ret != 0)\n'
+        '        {\n'
+        '          return failed(session, ret);\n'
+        '        }\n'
+        '    }\n'
+        '  ret = route_stop(session);\n',
+        '  ret = route_stop(session);\n'
+        '  if (session->state.active)\n'
+        '    {\n'
+        '      ret = pcie_intx_state_restore(&session->state);\n'
+        '      if (ret != 0)\n'
+        '        {\n'
+        '          return failed(session, ret);\n'
+        '        }\n'
+        '    }\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-pci-intx-session-') as work:
     for name, (old, new) in mutations.items():
