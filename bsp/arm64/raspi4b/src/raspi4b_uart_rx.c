@@ -819,6 +819,30 @@ int raspi4b_uart_rx_errors(struct raspi4b_uart_rx_s *rx, uint32_t *mask)
   return pl011_rx_error_pending(&rx->receiver, mask);
 }
 
+int raspi4b_uart_rx_take_errors(struct raspi4b_uart_rx_s *rx,
+                                uint32_t allowed_mask)
+{
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (!valid(rx))
+    {
+      return -ENODEV;
+    }
+  if (rx->fault || rx->irq->fault)
+    {
+      rx->fault = true;
+      rx->last_error = rx->last_error != 0 ? rx->last_error : -EUCLEAN;
+      return -EUCLEAN;
+    }
+  if (!rx->started)
+    {
+      return -EINVAL;
+    }
+  return pl011_rx_error_take(&rx->receiver, allowed_mask);
+}
+
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
 {
   if (up_interrupt_context())

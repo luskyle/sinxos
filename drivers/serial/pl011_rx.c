@@ -184,6 +184,24 @@ int pl011_rx_error_drained(const struct pl011_rx_s *rx)
   return clear;
 }
 
+int pl011_rx_error_take(struct pl011_rx_s *rx, uint32_t allowed_mask)
+{
+  if (rx == NULL || rx->base == 0)
+    {
+      return -EINVAL;
+    }
+  irqstate_t flags = enter_critical_section();
+  int ret = rx->error != 0 && rx->error_mask != 0 &&
+            (rx->error_mask & ~allowed_mask) == 0 ? 0 : -EBUSY;
+  if (ret == 0)
+    {
+      rx->error = 0;
+      rx->error_mask = 0;
+    }
+  leave_critical_section(flags);
+  return ret;
+}
+
 int pl011_rx_flush(struct pl011_rx_s *rx)
 {
   if (rx == NULL || rx->base == 0)

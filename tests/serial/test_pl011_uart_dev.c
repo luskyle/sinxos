@@ -154,6 +154,9 @@ struct model_s
   uint32_t rx_error_mask;
   int rx_errors_error;
   unsigned int rx_errors_calls;
+  uint32_t rx_take_mask;
+  int rx_take_error;
+  unsigned int rx_take_calls;
   unsigned int modem_wait_calls;
   unsigned int modem_cancel_calls;
   unsigned int modem_counters_calls;
@@ -518,6 +521,25 @@ static int model_rx_errors(void *context, uint32_t *mask)
   return 0;
 }
 
+static int model_rx_error_take(void *context, uint32_t allowed_mask)
+{
+  assert(context == &g_model);
+  g_model.rx_take_calls++;
+  g_model.rx_take_mask = allowed_mask;
+  if (g_model.rx_take_error != 0)
+    {
+      int ret = g_model.rx_take_error;
+      g_model.rx_take_error = 0;
+      return ret;
+    }
+  if ((g_model.rx_error_mask & ~allowed_mask) != 0)
+    {
+      return -EBUSY;
+    }
+  g_model.rx_error_mask = 0;
+  return 0;
+}
+
 static int model_discard(void *context)
 {
   assert(context == &g_model && g_model.configured);
@@ -584,7 +606,7 @@ static const struct pl011_uart_dev_ops_s g_ops =
   model_write_byte, model_write_wait, model_write_cancel, model_read,
   model_flush, model_set_break, model_modem_status, model_set_rts,
   model_modem_wait, model_modem_cancel, model_modem_counters,
-  model_rx_errors, model_discard, model_restore, model_recover,
+  model_rx_errors, model_rx_error_take, model_discard, model_restore, model_recover,
   model_ready, &g_model
 };
 
@@ -820,6 +842,50 @@ static void test_modem_wait(void)
   assert(pl011_uart_dev_unregister(&dev) == 0);
 }
 
+static void test_ignbrk(void)
+{
+  struct pl011_uart_dev_s dev;
+  struct inode inode = { 0 };
+  struct file file = { 0 };
+  struct pl011_uart_dev_config_s cfg = config(115200u, false);
+  struct termios termios = { 0 };
+  uint8_t byte = 0;
+
+  reset();
+  memset(&dev, 0, sizeof(dev));
+  inode.i_private = &dev;
+  file.f_inode = &inode;
+  file.f_oflags = O_RDWR;
+  assert(pl011_uart_dev_register(&dev, "/dev/ttyS2", &g_ops) == 0);
+  assert(g_registered_ops->open(&file) == 0);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
+           (unsigned long)&cfg) == 0);
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0);
+  termios.c_iflag = IGNBRK | BRKINT;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == -EINVAL);
+  termios.c_iflag = IGNBRK;
+  assert(g_registered_ops->ioctl(&file, TCSETS,
+           (unsigned long)&termios) == 0);
+  assert(g_registered_ops->ioctl(&file, TCGETS,
+           (unsigned long)&termios) == 0 &&
+         termios.c_iflag == IGNBRK);
+  g_model.read_error = -EIO;
+  g_model.rx_error_mask = PL011_RX_ERROR_BREAK;
+  g_model.ready_state = 1;
+  uint32_t take_before = g_model.rx_take_calls;
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == 1 &&
+         g_model.rx_take_calls == take_before + 1u &&
+         g_model.rx_take_mask == PL011_RX_ERROR_BREAK);
+  g_model.read_error = -EIO;
+  g_model.rx_error_mask = PL011_RX_ERROR_BREAK | PL011_RX_ERROR_FRAME;
+  assert(g_registered_ops->read(&file, (char *)&byte, 1) == -EIO);
+  assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_RESTORE, 0) == 0);
+  assert(g_registered_ops->close(&file) == 0);
+  assert(pl011_uart_dev_unregister(&dev) == 0);
+}
+
 int main(void)
 {
   struct pl011_uart_dev_s dev;
@@ -835,6 +901,7 @@ int main(void)
   int modem_request;
 
   test_modem_wait();
+  test_ignbrk();
   reset();
   memset(&dev, 0, sizeof(dev));
   inode.i_private = &dev;
@@ -983,7 +1050,7 @@ int main(void)
   assert(g_registered_ops->ioctl(&file, TCGETS,
            (unsigned long)&dev) == -EINVAL);
   struct termios badtermios = termios;
-  badtermios.c_iflag = 1u;
+  badtermios.c_iflag = IGNBRK | BRKINT;
   assert(g_registered_ops->ioctl(&file, TCSETS,
            (unsigned long)&badtermios) == -EINVAL);
   badtermios = termios;
@@ -1022,6 +1089,8 @@ int main(void)
            (unsigned long)&dev) == -EINVAL);
   assert(!dev.configured && g_model.configures == 0);
 
+  badtermios = termios;
+  badtermios.c_iflag = IGNBRK;
   cfg = config(115200u, true);
   cfg.baud_hz = 0;
   assert(g_registered_ops->ioctl(&file, PL011_UARTIOC_SET_CONFIG,
@@ -1575,6 +1644,10 @@ int main(void)
   assert(g_registered_ops->read(&file, (char *)rx, 32) == -EIO);
   for (unsigned int i = 0; i < 32; i++) assert(rx[i] == 0);
   assert(!dev.fault);
+  g_model.read_error = -EIO;
+  g_model.read_error = -EIO;
+  g_model.rx_error_mask = PL011_RX_ERROR_BREAK;
+  assert(g_registered_ops->read(&file, (char *)rx, 1) == -EIO);
   g_model.read_error = -EUCLEAN;
   memset(rx, 0xaa, 32);
   assert(g_registered_ops->read(&file, (char *)rx, 32) == -EUCLEAN);

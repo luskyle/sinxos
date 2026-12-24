@@ -73,6 +73,9 @@ static struct raspi4b_uart_rx_counters_s g_rx_modem_counters;
 static unsigned int g_rx_errors_calls;
 static int g_rx_errors_result;
 static uint32_t g_rx_errors_mask;
+static unsigned int g_rx_take_errors_calls;
+static int g_rx_take_errors_result;
+static uint32_t g_rx_take_errors_mask;
 static int g_notify_error;
 static int g_signal_error;
 static int g_tx_signal_error;
@@ -508,6 +511,15 @@ int raspi4b_uart_rx_errors(struct raspi4b_uart_rx_s *rx, uint32_t *mask)
   return 0;
 }
 
+int raspi4b_uart_rx_take_errors(struct raspi4b_uart_rx_s *rx,
+                                uint32_t allowed_mask)
+{
+  assert(rx != NULL);
+  g_rx_take_errors_calls++;
+  g_rx_take_errors_mask = allowed_mask;
+  return g_rx_take_errors_result;
+}
+
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx)
 {
   unsigned int index = slot_index(rx->receiver.arg);
@@ -654,6 +666,9 @@ static void reset(void)
   g_rx_errors_calls = 0;
   g_rx_errors_result = 0;
   g_rx_errors_mask = 0;
+  g_rx_take_errors_calls = 0;
+  g_rx_take_errors_result = 0;
+  g_rx_take_errors_mask = 0;
   g_rx_modem_wait_result = 1;
   g_rx_modem_cancel_result = 0;
   g_rx_modem_counters_result = 0;
@@ -847,6 +862,12 @@ int main(void)
   g_rx_errors_result = -ENOTSUP;
   assert(g_ops[0].rx_errors(g_ops[0].context, &rx_errors) == -ENOTSUP);
   g_rx_errors_result = 0;
+  assert(g_ops[0].rx_error_take(g_ops[0].context, 1u) == 0 &&
+         g_rx_take_errors_calls == 1u &&
+         g_rx_take_errors_mask == 1u);
+  g_rx_take_errors_result = -EBUSY;
+  assert(g_ops[0].rx_error_take(g_ops[0].context, 1u) == -EBUSY);
+  g_rx_take_errors_result = 0;
   assert(g_board_write_calls == 1 && g_rx_read_calls == 1 &&
          g_board_flush_calls == 1);
   assert(g_ops[0].ready(g_ops[0].context) == 0);

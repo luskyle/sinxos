@@ -741,15 +741,21 @@ int main(int argc, char **argv)
   assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == 0 &&
          rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
                        PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+  assert(raspi4b_uart_rx_take_errors(&g_rx[0],
+                                     PL011_RX_ERROR_BREAK) == -EBUSY);
+  assert(raspi4b_uart_rx_take_errors(&g_rx[0],
+                                     PL011_RX_ERROR_FRAME |
+                                     PL011_RX_ERROR_PARITY |
+                                     PL011_RX_ERROR_BREAK |
+                                     PL011_RX_ERROR_OVERRUN) == 0);
   assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == 0 &&
-         rx_errors == (PL011_RX_ERROR_FRAME | PL011_RX_ERROR_PARITY |
-                       PL011_RX_ERROR_BREAK | PL011_RX_ERROR_OVERRUN));
+         rx_errors == 0);
   assert(raspi4b_uart_rx_errors(&g_rx[0], NULL) == -EINVAL);
   g_interrupt = true;
   assert(raspi4b_uart_rx_errors(&g_rx[0], &rx_errors) == -EPERM);
   g_interrupt = false;
-  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 100) == -EIO);
-  assert(pl011_rx_pop(&g_rx[0].receiver, &one) == 1 && one == 'x');
+  assert(raspi4b_uart_rx_read(&g_rx[0], bytes, 1, 100) == 0);
+  assert(pl011_rx_pop(&g_rx[0].receiver, &one) == -EAGAIN);
   assert(raspi4b_uart_rx_counters(&g_rx[0], &counts) == 0 &&
          counts.rx == 1u && counts.frame == 1u && counts.parity == 1u &&
          counts.brk == 1u && counts.overrun == 1u);

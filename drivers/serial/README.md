@@ -674,3 +674,17 @@ Pi 4B `raspi4b_uart_rx_errors`要求接收器已启动且无故障，管理器�
 返回`-ENOTSUP`。模型覆盖参数、重复查询、错误锁存、管理器桥接、shell输出
 及跳过ioctl反向控制。完整串口回归通过；尚无termios `IGNBRK`/`BRKINT`
 信号/丢弃行为、硬件ECR按类清除或真实误码/break验收，`hardware_verified=false`。
+
+## PL011 IGNBRK 局部行策略（2026-12-24）
+
+字符设备现在只接受`c_iflag=IGNBRK`这一项输入标志，`BRKINT`、`PARMRK`、
+输入折叠/剥离等仍拒绝。`pl011_rx_error_take()`在关中断下只允许取走
+“错误锁存存在、分类位图非空且完全属于调用方允许集合”的一次错误；底层、
+板级和管理器有对应接口。读取遇到`-EIO`时，只有在`IGNBRK`已设置、取走
+接口确认该次错误仅为break后才继续等待下一正常字节；帧/校验/overrun组合
+错误仍返回原错误。`IGNBRK`保存并可TCGETS回读，设备FAULT或取走失败不
+伪装成功。
+
+完整串口回归覆盖纯break忽略、组合错误保留、不接受`BRKINT`、底层匹配/
+不匹配、板级取走错误及反向控制；尚无`BRKINT`信号、PARMRK转义、完整
+canonical行规则、硬件ECR按类清除或真实线缆break验收，`hardware_verified=false`。

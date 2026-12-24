@@ -101,6 +101,7 @@ struct pl011_uart_dev_ops_s
   int (*modem_counters)(void *context,
                         struct pl011_uart_dev_counters_s *counters);
   int (*rx_errors)(void *context, uint32_t *mask);
+  int (*rx_error_take)(void *context, uint32_t allowed_mask);
   int (*discard)(void *context);
   int (*restore)(void *context);
   int (*recover)(void *context);

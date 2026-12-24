@@ -1,6 +1,8 @@
 #pragma once
 
 #define CSIZE      (3u << 4)
+#define IGNBRK     (1u << 0)
+#define BRKINT     (1u << 1)
 #define CS5        (0u << 4)
 #define CS6        (1u << 4)
 #define CS7        (2u << 4)

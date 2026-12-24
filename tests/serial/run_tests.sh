@@ -54,6 +54,21 @@ mutations = {
         '      rx->tail = 0;\n'
         '      rx->error = 0;\n',
     ),
+    'rx_error_take_ignores_extra_mask': (
+        '  int ret = rx->error != 0 && rx->error_mask != 0 &&\n'
+        '            (rx->error_mask & ~allowed_mask) == 0 ? 0 : -EBUSY;\n',
+        '  (void)allowed_mask;\n'
+        '  int ret = rx->error != 0 && rx->error_mask != 0 ? 0 : -EBUSY;\n',
+    ),
+    'rx_error_take_preserves_latch': (
+        '      rx->error = 0;\n'
+        '      rx->error_mask = 0;\n'
+        '    }\n'
+        '  leave_critical_section(flags);',
+        '      rx->error_mask = 0;\n'
+        '    }\n'
+        '  leave_critical_section(flags);',
+    ),
 }
 for name, (old, new) in mutations.items():
     if source.count(old) != 1:

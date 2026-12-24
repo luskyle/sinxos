@@ -915,3 +915,5 @@ SDIO中断恢复关闭阶段（2026-12-24）：新增`sdhci_sdio_recover_close`�
 SDIO板级中断路由关闭阶段（2026-12-24）：新增`sdhci_sdio_irq_close`按可验证host关闭→板级路由注销顺序组合，关闭失败不解绑、路由失败不重放硬件关闭；Pi 4B SDIO释放路径和自检清理统一使用该入口，共享MMC IRQ的板级标记只在控制器关闭事实成立后清除。尚无真实GIC/共享IRQ清理或SDIO功能中断验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PL011接收错误上层查询阶段（2026-12-24）：新增`PL011_UARTIOC_RX_ERRORS`和可选`rx_errors`桥接，板级到字符设备只读返回FE/PE/BE/OE待消费分类；`uart errors`只在已打开会话上经真实`/dev/ttyS*`查询，不消费错误或改变termios。尚无输入行策略、硬件ECR清除或真实误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PL011 IGNBRK阶段（2026-12-24）：字符设备只接受`IGNBRK`并保存回读；`pl011_rx_error_take`仅取走完全匹配允许掩码的已锁存错误，读取仅在纯break被确认后继续，组合帧/校验/overrun仍上报。尚无`BRKINT`信号、PARMRK转义、完整行规则、硬件ECR清除或真机break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

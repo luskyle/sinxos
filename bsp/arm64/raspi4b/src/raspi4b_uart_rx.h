@@ -115,6 +115,8 @@ int raspi4b_uart_rx_counters(struct raspi4b_uart_rx_s *rx,
 /* Read the pending PL011 line-error classification without consuming it or
  * changing the software receive ring. */
 int raspi4b_uart_rx_errors(struct raspi4b_uart_rx_s *rx, uint32_t *mask);
+int raspi4b_uart_rx_take_errors(struct raspi4b_uart_rx_s *rx,
+                                uint32_t allowed_mask);
 
 /* Healthy close requires no started receiver. */
 int raspi4b_uart_rx_uninitialize(struct raspi4b_uart_rx_s *rx);

@@ -4064,3 +4064,5 @@ SDIO中断恢复关闭后续：`sdhci_sdio_recover_close`在CCCR.IENx和CARD_INT
 SDIO板级中断路由关闭后续：`sdhci_sdio_irq_close`把host关闭与共享路由注销组合，关闭失败不解绑、注销失败不重放寄存器；Pi 4B释放与自检清理共用该入口，仍需真实SDIO功能中断与GIC共享IRQ验收。
 
 PL011接收错误上层查询后续：`PL011_UARTIOC_RX_ERRORS`经板级/管理器/字符设备返回待消费错误分类，`uart errors`提供显式只读命令；不实现termios行策略、硬件ECR分类清除或真机误码注入。
+
+PL011 IGNBRK后续：只接受并保存IGNBRK，错误取走接口要求分类完全匹配允许掩码，纯break被忽略而组合错误保留；BRKINT信号、PARMRK、完整行规则和真实break仍待实现与验收。

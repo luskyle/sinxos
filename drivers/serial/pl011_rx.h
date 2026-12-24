@@ -82,3 +82,7 @@ int pl011_rx_error_pending(const struct pl011_rx_s *rx, uint32_t *mask);
  * line error remains; otherwise return -EBUSY. This is a software-state query
  * and performs no MMIO. */
 int pl011_rx_error_drained(const struct pl011_rx_s *rx);
+
+/* Consume one latched error only when every classified bit is contained in
+ * allowed_mask. Other error bits or an unknown latch remain untouched. */
+int pl011_rx_error_take(struct pl011_rx_s *rx, uint32_t allowed_mask);
