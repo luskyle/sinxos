@@ -11729,3 +11729,12 @@ owner后读身份，clock11原本已开启（clocked=0无需开启），健康�
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-session-hw-20261224-arm64`。
 尚未覆盖clock11关闭再开启路径、IRQ130投递、复位、phase-1/2作业与HEVC输出；
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B输出
+`RPIVIDIRQTEST PASS error=0 restored=1 recovery_error=0`：启动RPiVid设备/
+时钟会话，独占安装GIC IRQ130处理，屏蔽active1/active2输出并以W1C清owned
+latch及回读，再使能输出与GIC线，最后按屏蔽GIC→屏蔽输出→清latch→卸载→恢复
+设备/时钟顺序关闭。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-hw-20261224-arm64`。
+接受IRQ130生命周期与MMIO读写恢复序列；真实owned源中断交付、HEVC作业提交/
+解码输出与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

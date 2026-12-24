@@ -4146,3 +4146,5 @@ SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDRE
 RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B通过`RPIVIDTEST PASS error=0 version=0x00000202 ictrl=0x88800044 active1=0 active2=0 clock=1/1`，经准入DTB读到版本与控制寄存器且未写硬件，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-probe-hw-20261224-arm64`。复位、时钟/电源所有权、IRQ、作业调度、HEVC输出与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B通过`RPIVIDSESSIONTEST PASS error=0 clocked=0 version=0x00000202 ictrl=0x88800044 restored=1 recovery_error=0`，firmware clock-state所有权与精确恢复生效，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-session-hw-20261224-arm64`。clock关闭/开启路径、IRQ130投递、复位、作业与HEVC输出仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过`RPIVIDIRQTEST PASS error=0 restored=1 recovery_error=0`，完成独占GIC IRQ130安装、owned latch W1C清理回读与逆序恢复，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-irq-hw-20261224-arm64`。真实owned源中断交付、HEVC作业提交/解码输出与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
