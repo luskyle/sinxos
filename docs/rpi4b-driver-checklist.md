@@ -924,4 +924,6 @@ BCM43455 SDIO Function 2中断阶段（2026-12-24）：新增显式核心status�
 
 BCM43455 Function 2默认掩码与伪中断重武装阶段（2026-12-24）：默认`HOSTINTMASK`补齐上游要求的`I_CHIPACTIVE`；SDHCI新增幂等恢复API，WLAN worker只在真实IRQ唤醒且确认无Function 2 pending时重武装CARD_INT，重武装失败走故障关闭。完整MMC/无线回归与2条worker反向控制通过；真实GIC投递、硬件寄存器值、伪中断时限和长期并发仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+BCM43455 Function 2失败清理阶段（2026-12-24）：`stop`按实际armed/enabled状态关闭设备HOSTINTMASK；CCCR失败回滚后保留的partial mask可被清理，未armed时不会重写CCCR。无线回归和2条新增反向控制通过；无真机失败注入，`hardware_verified=false`。
+
 PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx命令状态机与调用方提供的单路GIC路由组合，start先attach/enable GIC再使能设备并支持失败逆序回滚，stop先恢复设备位再拆路由，recover只续清理且close要求全关闭。尚无Pi 4B桥级INTx映射、VL805实际请求或真机投递，`hardware_verified=false`，全部20类硬件目标仍未完成。

@@ -245,6 +245,14 @@ int main(void)
   reset();
   assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
                                         BCMF_SDIO_INTSTATUS) == 0);
+  assert(bcmf_sdio_interrupt_enable(&interrupt,
+                                    BCMF_SDIO_I_HMB_SW_MASK) == 0);
+  assert(bcmf_sdio_interrupt_stop(&interrupt) == 0 &&
+         !interrupt.enabled && mask == 0 && disable_calls == 0);
+
+  reset();
+  assert(bcmf_sdio_interrupt_initialize(&interrupt, &bus,
+                                        BCMF_SDIO_INTSTATUS) == 0);
   enable_error = -EIO;
   assert(bcmf_sdio_interrupt_start(&interrupt,
                                    BCMF_SDIO_I_HMB_SW_MASK) == -EIO &&

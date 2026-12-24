@@ -71,6 +71,17 @@ mutations = {
         '    {\n'
         '      interrupt->pending = status;\n',
     ),
+    'sdio-stop-leaves-partial-mask-armable': (
+        '  if (!interrupt->armed && !interrupt->enabled)\n',
+        '  if (!interrupt->armed)\n',
+    ),
+    'sdio-stop-disables-cccr-without-armed-state': (
+        '  if (interrupt->armed)\n'
+        '    {\n'
+        '      ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);\n'
+        '    }\n',
+        '  ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-bcmf-sdio-intr-') as work:
     for name, (old, new) in mutations.items():

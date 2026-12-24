@@ -120,11 +120,15 @@ int bcmf_sdio_interrupt_stop(struct bcmf_sdio_interrupt_s *interrupt)
     {
       return -EINVAL;
     }
-  if (!interrupt->armed)
+  if (!interrupt->armed && !interrupt->enabled)
     {
       return 0;
     }
-  ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);
+  ret = 0;
+  if (interrupt->armed)
+    {
+      ret = sdhci_sdio_disable_function_irq(interrupt->bus->host, 2u);
+    }
   if (ret == 0)
     {
       ret = bcmf_sdio_interrupt_disable(interrupt);
