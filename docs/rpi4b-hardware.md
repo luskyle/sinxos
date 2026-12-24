@@ -11451,3 +11451,5 @@ SDIO功能中断主机层后续：SDHCI新增CCCR功能中断使能、INTx pendi
 PL011接收行错误分类后续：`pl011_rx`按硬件字的FE/PE/BE/OE保留待消费错误分类，提供不消费查询和仅报告软件空/无错误的确认查询；一次错误读取或成功flush清除。尚未实现完整termios输入策略或验证真实误码/break、硬件按类清除，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 xHCI主中断器后续：新增主中断器IMAN.IE启停和IMAN.IP确认，确认只在IP已置位时写1并保留IE；不修改事件环寄存器或事件分发。尚无VL805 PCIe中断路由、GIC投递和真实xHC IRQ/热插拔处理，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCI INTx命令状态后续：能力枚举保留command快照，INTx状态机只管理COMMAND.INTx Disable并要求写后精确读回；保留已启用状态的无写路径和不确定写后的恢复重试。尚未配置桥窗口/INTx路由、连接GIC或验证VL805请求，`hardware_verified=false`，全部20类硬件目标仍未完成。

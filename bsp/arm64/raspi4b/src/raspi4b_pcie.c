@@ -17,6 +17,7 @@
 #include "sinxos/arch/arm64/arm64_arch.h"
 #include "sinxos/libs/fdt.h"
 #include "drivers/pci/pcie_brcmstb.h"
+#include "drivers/pci/pcie_intx_state.h"
 #include "drivers/reset/firmware_reset.h"
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
 #include "raspi4b_pcie_internal.h"
@@ -538,6 +539,7 @@ int raspi4b_pcie_bringup_owned(
     struct pcie_capability_list_s capabilities;
     struct raspi4b_pcie_cfg16_context_s cfg =
       { &pcie, PCIE_BRIDGE_BUS, PCIE_BRIDGE_DEVFN };
+    struct pcie_intx_state_s intx;
     ret = pcie_capability_enumerate(raspi4b_pcie_cfg16_read, &cfg,
                                     &capabilities);
     local.capability_error = ret < 0 ? (uint32_t)-ret : 0;
@@ -549,6 +551,10 @@ int raspi4b_pcie_bringup_owned(
         local.capability_pcie = capabilities.pci_express;
         local.capability_interrupt_line = capabilities.interrupt_line;
         local.capability_interrupt_pin = capabilities.interrupt_pin;
+        ret = pcie_intx_state_initialize(&intx, raspi4b_pcie_cfg16_read,
+                                         NULL, &cfg, &capabilities);
+        local.intx_error = ret < 0 ? (uint32_t)-ret : 0;
+        local.intx_ready = ret == 0 ? 1u : 0u;
       }
     ret = 0;
   }

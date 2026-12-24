@@ -52,6 +52,8 @@ struct raspi4b_pcie_bringup_result_s
   uint32_t capability_pcie;
   uint32_t capability_interrupt_line;
   uint32_t capability_interrupt_pin;
+  uint32_t intx_error;
+  uint32_t intx_ready;
   uint32_t msi_error;
   uint32_t msi_receiver_enabled;
   uint32_t msi_target_lo;

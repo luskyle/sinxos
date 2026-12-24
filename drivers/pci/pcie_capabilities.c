@@ -50,6 +50,7 @@ int pcie_capability_enumerate(pcie_cfg16_s read, void *context,
     { return -ENODEV; }
   result->vendor = vendor;
   result->device = device;
+  result->command = command;
   result->status = status;
   ret = read16(read, context, 0x3cu, &line_pin);
   if (ret != 0) { return ret; }
@@ -90,7 +91,7 @@ int pcie_capability_enumerate(pcie_cfg16_s read, void *context,
       if (type == PCI_CAP_ID_SLOT_ID) { result->slot_id = true; }
       offset = next;
     }
-  (void)command; /* Command is read for validation only and never changed. */
+  /* command is retained as the capability walk's configuration snapshot. */
   return 0;
 }
 

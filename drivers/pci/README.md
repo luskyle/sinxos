@@ -20,6 +20,13 @@ Slot ID，校验范围、对齐、重复和环路，并读取 INTx pin、MSI add
 以及 MSI-X table/PBA 字段。它不修改 command、BAR、MSI/MSI-X enable/mask
 或任何设备状态；BCM2711 提供只读 16 位配置访问适配器供该层使用。
 
+新增`pcie_intx_state_initialize/enable/restore`单一`COMMAND.INTx Disable`
+状态机。初始化要求同一次能力枚举报告INTA..INTD且当前command仍等于枚举
+快照，写后精确读回；设备原本已使能INTx时enable不写寄存器。恢复要求当前
+command是原值或本次目标值，第三值拒绝；一旦尝试写就保留active，写失败、
+写丢失或读回失败都可通过restore复核并重试。该层只改command第10位，不写
+MSI/MSI-X能力、地址、数据、BAR或桥路由，也不声称GIC已连接或中断可投递。
+
 新增 `pcie_brcmstb_msi_initialize/msi_mask`，按 BCM2711 修订 3.x 的
 内部 MSI 接收器寄存器合同选择目标地址、配置数据、屏蔽全部 32 路并
 清除旧 pending。初始化仅在该层成功后把接收器标记为可用，所有向量仍

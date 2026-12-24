@@ -75,6 +75,7 @@ int raspi4b_pcie_bringup_selftest(struct raspi4b_pcie_bringup_result_s *r)
   r->capability_pcie = 1;
   r->capability_interrupt_line = 7;
   r->capability_interrupt_pin = 1;
+  r->intx_ready = 1;
   return bridge_error;
 }
 int raspi4b_pcie_xhci_selftest(struct raspi4b_pcie_bringup_result_s *r)
@@ -140,6 +141,7 @@ int main(void)
           if (storage_calls)
             {
               assert(strstr(output, "PCIEBRINGUP CAP error=0 count=3 msi=1 msix=1 pcie=1 line=7 pin=1"));
+              assert(strstr(output, "PCIEBRINGUP INTX error=0 ready=1"));
               assert(!strstr(output, "USBSTORAGETEST SKIP"));
               assert(strstr(output, storage_error ? "USBSTORAGETEST FAIL" : "USBSTORAGETEST PASS"));
               assert(strstr(output, storage_error == 0 ?

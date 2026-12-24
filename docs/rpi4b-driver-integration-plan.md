@@ -4056,3 +4056,5 @@ SDIO功能中断主机层后续：SDHCI支持在活动event IRQ上显式使能/�
 PL011接收行错误分类后续：保留最近待消费硬件字的FE/PE/BE/OE分类并提供一致快照；错误被一次`pop`消费或成功`flush`后清除位图。误码仍按既有`-EIO`锁存返回，未实现termios `IGNBRK`/`BRKINT`等策略或真实ECR按类确认，需真机误码/break验收。
 
 xHCI主中断器后续：为主中断器增加显式IE切换和IP确认，确认先读pending再写1清除，保留其余控制位。它尚未连接PCIe INTx/MSI或GIC，也没有真实xHC中断/HPD处理，事件环仍由轮询推进。
+
+PCI INTx命令状态后续：能力枚举快照command，新增只管理COMMAND.INTx Disable的可恢复状态机；写入精确读回，写结果不确定时保留active供调用者复核恢复。尚未建立桥级INTx路由、GIC连接或实际VL805中断。

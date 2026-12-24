@@ -907,3 +907,5 @@ SDIO功能中断主机层阶段（2026-12-24）：`sdhci_sdio_enable_function_ir
 PL011接收行错误分类阶段（2026-12-24）：`pl011_rx`在中断读取`UARTDR`时保留FE/PE/BE/OE分类位图，新增关中断一致快照查询与软件排空状态查询；消费一次错误或成功flush才清分类。模型覆盖组合错误、非消费查询、拒绝未排空确认、正常字节继续读取和flush清除。尚无termios输入策略、硬件分类清除或真机误码/break验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 xHCI主中断器阶段（2026-12-24）：新增`xhci_interrupter_enable/disable/acknowledge`，仅管理主中断器IMAN的IE/IP，确认只在IP置位时写1并保留IE，三者不改ERST/ERDP/IMOD或事件路由。模型覆盖启用/禁用、未pending拒绝、读错误、写丢失和读回；尚无VL805 INTx/MSI、PCIe路由、GIC投递、真实xHC IRQ或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCI INTx命令状态阶段（2026-12-24）：能力枚举保存command快照，新增`pcie_intx_state_initialize/enable/restore`只切换INTx Disable并在写后精确读回；支持已启用INTx零写入、原始command恢复、写失败/丢写/读回失败后的重试及第三状态漂移拒绝。5份反向控制与PCIe回归通过；尚无桥级路由、GIC接线、实际INTx请求或真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

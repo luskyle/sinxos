@@ -1733,6 +1733,14 @@ int sinxos_shell_main(int argc, char *argv[])
       }
 
     length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP INTX error=%u ready=%u\n",
+                      info.intx_error, info.intx_ready);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+
+    length = snprintf(result, sizeof(result),
                       "PCIEBRINGUP MSI error=%u recv=%u target=0x%08x/%08x data=0x%08x status=0x%08x\n",
                       info.msi_error, info.msi_receiver_enabled,
                       info.msi_target_hi, info.msi_target_lo,

@@ -24,6 +24,7 @@ struct pcie_capability_list_s
   bool slot_id;
   uint16_t vendor;
   uint16_t device;
+  uint16_t command;
   uint16_t status;
   uint8_t interrupt_line;
   uint8_t interrupt_pin;
@@ -61,9 +62,9 @@ typedef int (*pcie_cfg16_s)(void *context, unsigned int offset,
                             uint16_t *value);
 
 /* Read-only PCI/PCIe capability-list discovery. The callback must provide
- * the first 256 bytes of configuration space. No command bit, BAR, MSI/MSI-X
- * enable bit or interrupt state is modified. Malformed, cyclic, unaligned
- * and overlong chains are rejected.
+ * the first 256 bytes of configuration space. It reads and snapshots command
+ * but never modifies command, BAR, MSI/MSI-X enable or interrupt state.
+ * Malformed, cyclic, unaligned and overlong chains are rejected.
  */
 int pcie_capability_enumerate(pcie_cfg16_s read16, void *context,
                               struct pcie_capability_list_s *result);

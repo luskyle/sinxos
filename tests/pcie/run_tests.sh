@@ -13,6 +13,74 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/drivers/pci/pcie_msi_endpoint.c" -o "${binary}"
 "${binary}"
 
+python3 - "${root}" <<'PY'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/pci/pcie_intx_state.c').read_text()
+mutations = {
+    'intx-ignores-pin': (
+        '      context == NULL || caps == NULL || caps->interrupt_pin < 1u ||\n'
+        '      caps->interrupt_pin > 4u)',
+        '      context == NULL || caps == NULL || false)',
+    ),
+    'intx-skips-command-snapshot': (
+        '  if (command != caps->command)\n    {\n      return -EBUSY;\n    }',
+        '',
+    ),
+    'intx-clear-wrong-bit': (
+        '  uint16_t target = (uint16_t)(command & ~PCIE_COMMAND_INTX_DISABLE);',
+        '  uint16_t target = command;',
+    ),
+    'intx-enable-skips-readback': (
+        '  return ret < 0 ? ret : after == value ? 0 : -EIO;',
+        '  (void)after;\n  return ret;',
+    ),
+    'intx-restore-keeps-active': (
+        '  if (ret == 0)\n    {\n      state->active = false;\n    }',
+        '  state->active = true;',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-pci-intx-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing PCI INTx mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/genet/include'), '-I', str(root),
+             '-I', str(root / 'drivers/pci'),
+             str(root / 'tests/pcie/test_intx_state.c'), str(changed),
+             str(root / 'drivers/pci/pcie_capabilities.c'),
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'PCI INTx mutation compile failed: {name}')
+        result = subprocess.run(
+            [str(binary)], stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode == 0:
+            raise SystemExit(f'PCI INTx mutation not rejected: {name}')
+print(f'PCI INTx reverse controls rejected: {len(mutations)}')
+PY
+
+gcc -std=c11 -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  "${root}/tests/pcie/test_intx_state.c" \
+  "${root}/drivers/pci/pcie_intx_state.c" \
+  "${root}/drivers/pci/pcie_capabilities.c" -o "${binary}"
+"${binary}"
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
