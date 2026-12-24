@@ -57,6 +57,13 @@ static unsigned int arp_calls;
 static bool reply;
 static bool cancel_join;
 static bool request_restart;
+static bool irq_pending;
+static bool irq_drained;
+static bool irq_can_clear;
+static int irq_ack_error;
+static int irq_pending_error;
+static unsigned int irq_pending_calls;
+static unsigned int irq_ack_calls;
 static unsigned int upper_head;
 static unsigned int upper_count;
 static uint8_t upper_ids[128];
@@ -263,6 +270,28 @@ static int board_close(void *context)
   return 0;
 }
 
+static int board_irq_pending(void *context, bool *pending)
+{
+  assert(context == &marker && in_worker && resources && !locked);
+  irq_pending_calls++;
+  *pending = irq_pending;
+  return irq_pending_error != 0 && irq_pending ? irq_pending_error : 0;
+}
+
+static int board_irq_ack(void *context)
+{
+  assert(context == &marker && in_worker && resources && !locked);
+  irq_ack_calls++;
+  if (irq_ack_error != 0)
+    {
+      return irq_ack_error;
+    }
+  assert(irq_can_clear && fifo_count == 0);
+  irq_pending = false;
+  irq_drained = true;
+  return 0;
+}
+
 int bcmf_sdpcm_set_receive(struct bcmf_sdpcm_s *s,
                            const struct bcmf_sdpcm_rx_ops_s *receive)
 {
@@ -434,6 +463,9 @@ static struct bcmf_netdev_config_s configuration(void)
   config.station.ssid_length = 3;
   config.open = board_open;
   config.close = board_close;
+  config.irq.pending = board_irq_pending;
+  config.irq.ack = board_irq_ack;
+  config.irq.context = &marker;
   config.context = &marker;
   return config;
 }
@@ -455,6 +487,10 @@ static void seed(void)
   upper_head = upper_count = fifo_head = fifo_count = 0;
   credits = 128;
   reply = cancel_join = request_restart = carrier = radio_up = joining = false;
+  irq_pending = irq_drained = false;
+  irq_can_clear = true;
+  irq_ack_error = irq_pending_error = 0;
+  irq_pending_calls = irq_ack_calls = 0;
 }
 
 static void registered(void)
@@ -614,6 +650,39 @@ static void test_generations_and_failures(void)
   assert(bcmf_netdev_unregister() == 0);
 }
 
+static void test_interrupt_service(void)
+{
+  seed();
+  up();
+  irq_pending = true;
+  run_one();
+  assert(irq_pending_calls == 2 && irq_ack_calls == 1 && irq_drained);
+  assert(stats().interrupt_polls == 2 && stats().interrupt_pending == 1 &&
+         stats().interrupt_acks == 1 && stats().fault == 0);
+  finish();
+
+  seed();
+  up();
+  irq_pending = true;
+  irq_ack_error = -EIO;
+  run_one();
+  assert(irq_ack_calls == 1 && stats().fault == -EIO &&
+         stats().state == BCMF_NETDEV_DOWN && closes == 1);
+  irq_ack_error = 0;
+  assert(bcmf_netdev_unregister() == 0);
+
+  seed();
+  up();
+  irq_pending = true;
+  irq_pending_error = -EIO;
+  run_one();
+  assert(irq_pending_calls == 2 && irq_ack_calls == 0 &&
+         stats().fault == -EIO && stats().state == BCMF_NETDEV_DOWN &&
+         closes == 1);
+  irq_pending_error = 0;
+  assert(bcmf_netdev_unregister() == 0);
+}
+
 static void test_registration(void)
 {
   struct bcmf_netdev_config_s config;
@@ -623,6 +692,12 @@ static void test_registration(void)
   config = configuration();
   config.station.ssid_length = 0;
   assert(bcmf_netdev_register(&config, &result) == -EINVAL && result == (void *)1);
+  config = configuration();
+  config.irq.ack = NULL;
+  assert(bcmf_netdev_register(&config, &result) == -EINVAL);
+  config = configuration();
+  config.irq.context = NULL;
+  assert(bcmf_netdev_register(&config, &result) == -EINVAL);
   config = configuration();
   create_error = true;
   assert(bcmf_netdev_register(&config, &result) == -ENOMEM);
@@ -659,6 +734,7 @@ int main(void)
   test_lifecycle();
   test_network_and_credits();
   test_generations_and_failures();
+  test_interrupt_service();
   test_quarantine(); /* Deliberately retains all quarantined objects. */
   puts("WLAN worker, station, RX/TX credits, generations and closure tests passed");
   return 0;

@@ -406,6 +406,8 @@ static void bcmf_worker(void *arg)
 {
   struct bcmf_netdev_s *priv = arg;
   unsigned int budget;
+  bool interrupt_pending = false;
+  bool drained = false;
   int ret = 0;
 
   priv->stats.workers++;
@@ -425,6 +427,20 @@ static void bcmf_worker(void *arg)
     {
       ret = start(priv);
     }
+  if (ret == 0 && priv->stats.state == BCMF_NETDEV_UP && priv->opened &&
+      priv->session != NULL && priv->station.connected)
+    {
+      if (priv->config.irq.pending != NULL)
+        {
+          ret = priv->config.irq.pending(priv->config.irq.context,
+                                         &interrupt_pending);
+          priv->stats.interrupt_polls++;
+          if (ret == 0 && interrupt_pending)
+            {
+              priv->stats.interrupt_pending++;
+            }
+        }
+    }
   if (ret == 0 && priv->stats.state == BCMF_NETDEV_UP)
     {
       ret = network_dispatch(priv);
@@ -439,6 +455,7 @@ static void bcmf_worker(void *arg)
           ret = bcmf_sdpcm_poll(priv->session);
           if (ret == -EAGAIN)
             {
+              drained = true;
               ret = 0;
               break;
             }
@@ -457,6 +474,14 @@ static void bcmf_worker(void *arg)
       if (ret == 0)
         {
           ret = transmit(priv);
+        }
+      if (ret == 0 && interrupt_pending && drained)
+        {
+          ret = priv->config.irq.ack(priv->config.irq.context);
+          if (ret == 0)
+            {
+              priv->stats.interrupt_acks++;
+            }
         }
       if (ret == 0 && !priv->station.connected)
         {
@@ -562,7 +587,9 @@ int bcmf_netdev_register(const struct bcmf_netdev_config_s *config,
   int ret;
 
   if (config == NULL || device == NULL || config->open == NULL ||
-      config->close == NULL || bcmf_station_validate(&config->station) < 0)
+      config->close == NULL || bcmf_station_validate(&config->station) < 0 ||
+      ((config->irq.pending == NULL) != (config->irq.ack == NULL)) ||
+      (config->irq.pending != NULL && config->irq.context == NULL))
     {
       return -EINVAL;
     }

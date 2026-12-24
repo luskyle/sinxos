@@ -153,6 +153,13 @@ pending时单独置位的设备位不会被本层ACK。ACK先以W1C写回本次�
 仍待板级接入，`hardware_verified=false`。
 固件就绪与控制查询是独立子项，不能视为无线联网支持。
 
+`bcmf_netdev_config_s.irq` 提供可选的 Function 2 pending/ACK 服务契约。
+两者必须成对、context 必须有效；pending 只由已连接的单一 WLAN worker
+调用并返回设备是否有待处理源，worker 排空 SDPCM FIFO 后才调用ACK。
+若本轮预算耗尽而没有观察到FIFO空，保留设备中断等待下一轮；没有该回调
+时沿用既有周期轮询。此层不绑定板级GIC、不构造CCCR状态，真机中断唤醒
+和板级接线仍待完成，`hardware_verified=false`。
+
 主机故障测试：
 
 ```sh

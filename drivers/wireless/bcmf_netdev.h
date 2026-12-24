@@ -10,6 +10,17 @@
 
 struct net_driver_s;
 
+struct bcmf_netdev_irq_ops_s
+{
+  /* Optional Function-2 interrupt adapter. The pending callback runs in
+   * worker context, sets *pending, and returns zero or a negative errno.
+   * The same worker drains SDPCM before calling ack for that source.
+   * context is required when either callback is set. */
+  int (*pending)(void *context, bool *pending);
+  int (*ack)(void *context);
+  void *context;
+};
+
 enum bcmf_netdev_state_e
 {
   BCMF_NETDEV_DOWN,
@@ -30,6 +41,7 @@ struct bcmf_netdev_config_s
    */
   int (*open)(void *context, struct bcmf_sdpcm_s **session, uint8_t mac[6]);
   int (*close)(void *context);
+  struct bcmf_netdev_irq_ops_s irq;
   void *context;
 };
 
@@ -45,6 +57,9 @@ struct bcmf_netdev_stats_s
   unsigned int rx_packets;
   unsigned int rx_dropped;
   unsigned int queue_errors;
+  unsigned int interrupt_polls;
+  unsigned int interrupt_pending;
+  unsigned int interrupt_acks;
   unsigned int tx_pending;
   int fault;
   int station_cleanup_error;
