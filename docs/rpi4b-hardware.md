@@ -11693,3 +11693,10 @@ ELR/ESR、推进ELR并确认`tpidrro_el0`未变后注销钩子。原SD恢复且C
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-exception-hw-20261224-arm64`。
 只覆盖BRK调试异常路径；其他异常类、嵌套异常、异常风暴与EL2/EL3交互仍未
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+V3D节点准入门禁真机核对（2026-12-24）：`--v3d-test`在Pi 4B原厂DTB下按设计
+输出`V3DTEST SKIP error=-19`（V3D节点为disabled），未读取任何寄存器/电源/
+时钟值（全零），原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。这只是负向准入
+证据：真实V3D hub/core识别需显式overlay或DTB修改及恢复方案，仍未验收；
+reset/MMU/IRQ/队列/作业执行与渲染同样未验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。
