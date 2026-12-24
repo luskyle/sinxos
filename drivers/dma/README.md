@@ -18,4 +18,5 @@ GIC、其他通道权限或共享 IRQ 分发。
 
 主机测试：`./tests/dma/run_tests.sh`。Pi 4B 真机诊断由
 `./scripts/build_rpi4b_cli.sh --dma-test` 构建，输出
-`DMATEST PASS`（1024 字节及 256 字节缓存一致性拷贝，随后复位通道）。
+`DMATEST PASS`（1024 字节及 256 字节缓存一致性拷贝，随后复位通道）；
+`--dma-irq-test` 在 Pi 4B 上输出 `DMAIRQTEST PASS`。

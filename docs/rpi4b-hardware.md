@@ -1241,10 +1241,16 @@ Phase 2 公共驱动及真机 RAM 诊断结果：
   `a0f005fb42ca1268d46f55f0d3dc29bdc088b4eb3265d541475d3dca81405f2e`，
   真机输出 `DMATEST PASS error=0 channel=0 lite=0 bytes=1024 copies=2`；
   覆盖源/目的缓存刷新与 DMA 地址转换，通道使用后复位。
-  `--dma-irq-test` 还要求独占 GIC IRQ、1024 字节中断完成、`DMA_ENABLE`
-  本通道位保存/恢复、IRQ 解绑和 15 秒 PM 看门狗保护，并输出
-  `DMAIRQTEST PASS`。该路径只验收单通道、单控制块和非共享 IRQ，不能替代
-  共享 IRQ、分散聚集、持续调度或在途停机验收。
+  `--dma-irq-test` 已通过真机 RAM 诊断，镜像 SHA-256
+  `68e47706b2e4ad0e7126285ca1f3b7091b74a95aa73b157ee2fb49753fa2483b`，
+  输出 `DMAIRQTEST PASS error=0 channel=0 lite=0 irq=112 irq_count=1
+  irq_waits=1 bytes=1024 copies=1 en=0x00007fff en_after=0x00007fff
+  restored=1 ints=0x00000000 detached=1`。它验证独占 GIC IRQ、1024 字节
+  中断完成、`DMA_ENABLE` 本通道位保存/恢复、IRQ 解绑和 15 秒 PM 看门狗
+  保护；MBR/system CRC32 保持 `2d26bb8d` / `bff4c85f`，原 SD 启动恢复。
+  该路径只验收单通道、单控制块和非共享 IRQ，不能替代共享 IRQ、分散聚集、
+  持续调度或在途停机验收。证据见
+  `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-dma-irq-20261224-arm64`。
 - PM：`./scripts/build_rpi4b_cli.sh --pm-test`，修正后镜像 SHA-256
   `64fe7b6f8bf146a16225d3731558f2724ec214141e9f44564ae18894a78f0b6c`，真机输出
   `PMTEST PASS error=0 wdt=0 timeleft=0 timeout_rb=5000 domains=23 on=4

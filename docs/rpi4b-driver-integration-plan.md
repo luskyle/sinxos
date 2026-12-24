@@ -389,15 +389,19 @@ clock31 acquire/set_rate/release，精确分频、串行释放、故障重试和
 - 状态：**基础诊断及 SD DMA 读路径已验收，阶段未完成**。新增公共 DMA、PM 看门狗/设备、固件电源域驱动及
   板级 DTB 校验；eMMC2 ADMA2+IRQ 扇区读取已切换进 `sd_read_sector()`
   并在真机与 PIO 结果比对。`--dma-test` 输出 `DMATEST PASS`；
-  新增 `--dma-irq-test` 要求独占 GIC DMA IRQ、完成等待、`DMA_ENABLE`
-  本通道位保存/恢复、IRQ 解绑及看门狗保护，真机输出待归档 `DMAIRQTEST PASS`。
+  `--dma-irq-test` 已在真机输出 `DMAIRQTEST PASS error=0 channel=0
+  lite=0 irq=112 irq_count=1 irq_waits=1 bytes=1024 copies=1
+  en=0x00007fff en_after=0x00007fff restored=1 ints=0x00000000
+  detached=1`；原 SD 启动及 CRC 恢复成功。该路径只覆盖单通道、
+  单控制块和非共享 IRQ。
   `--pm-test` 输出 `PMTEST PASS`（固件 domain 标签 `0x00030030` 读取到
   23 个域、4 个上电），`--sd-dma-test` 输出 `SDDMATEST PASS`；主机
   `tests/dma`、`tests/watchdog`、`tests/power` 和构建隔离测试通过，
   SD 启动区 CRC32 保持不变。后续 `--watchdog-reset-test` 通过标准设备
-  ioctl 的启动/喂狗/停止/重启及故意超时复位。限制：DMA 仅轮询内存拷贝
-  接口，电源域切换尚未在真机验证。通道中断调度/分散聚集、SD 写路径
-  DMA、介质故障与在途停机等验收仍未完成，不能以这些诊断结束阶段。
+  ioctl 的启动/喂狗/停止/重启及故意超时复位。限制：DMA 已有单通道完成
+  IRQ 诊断，但尚无通用通道调度、共享 IRQ、分散聚集或持续压力验收；
+  电源域切换尚未在真机验证。SD 写路径 DMA、介质故障与在途停机等验收
+  仍未完成，不能以这些诊断结束阶段。
 
 ### 阶段 3：SDIO、以太网与 USB（进行中）
 
