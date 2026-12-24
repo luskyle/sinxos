@@ -931,3 +931,5 @@ PCI INTx会话阶段（2026-12-24）：新增`pcie_intx_session_*`把设备INTx�
 BCM43455 Function 2板级中断诊断阶段（2026-12-24）：新增默认关闭的`--wifi-control-irq-test`，在真实CDC查询前启用Function 2默认HOSTINTMASK，等待GIC CARD_INT，验证CCCR/INTSTATUS/实际mask并精确ACK，最后恢复CCCR/mask、释放共享IRQ并输出停机与detach状态。配置隔离、MM C/无线回归和871步ARM64清洁构建通过；尚无真机中断投递和寄存器验收，`hardware_verified=false`。
 
 蓝牙专用CLI构建阶段（2026-12-24）：新增默认关闭的`--bt-cli`镜像，复用真实AUX UART/pinctrl/电源、HCI ACL、secure GATT/SMP、RAM bond store、reconnect、cooperative worker与`bt` shell；启动不访问硬件，只有`bt open`/`bt start`才创建队列和上电下载。配置隔离、完整蓝牙回归及默认/原firmware-test/902步专用ARM64清洁构建通过；测试HCD仅用于链接验证，真实HCD/许可证、PL011 GPIO32/33冲突处理、下载、配对/GATT/重连和失败恢复仍待真机验收，`hardware_verified=false`。
+
+真实蓝牙 HCD 资源阶段（2026-12-24）：从 Ubuntu 官方 `bluez-firmware` 1.2-7 取得 `BCM4345C0.hcd`（57622 字节、291 条命令）与包内 `copyright` 许可文本，经 `prepare_bcm_hcd_resources.py` 校验并构建真实 `--bt-cli` ARM64 镜像（`_build/raspi4b-cli-bt-cli`）。仅证明真实资源接入与构建通过；PL011 控制台占用 GPIO32/33 导致的 AUX UART `-EBUSY`、蓝牙下载/HCI/配对/GATT/重连与失败恢复仍待真机验收，`hardware_verified=false`。

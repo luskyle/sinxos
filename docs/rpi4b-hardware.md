@@ -11489,3 +11489,26 @@ BCM43455 Function 2启动失败清理后续：当CCCR使能失败而设备HOSTIN
 BCM43455 Function 2板级中断诊断后续：新增默认关闭的`--wifi-control-irq-test`镜像，在真实固件身份查询前启用Function 2默认HOSTINTMASK，查询后等待GIC CARD_INT并联合读取CCCR/INTSTATUS/实际mask，形成精确快照后ACK；结束时停止CCCR、清设备mask、释放共享IRQ并验证detach。配置隔离、MMC/无线回归及ARM64清洁构建通过；尚无真机GIC 158投递、寄存器读取或ACK验收，不能算中断支持完成，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 蓝牙专用CLI构建后续：新增默认关闭的`--bt-cli --bt-hcd FILE --bt-license FILE`独立镜像，启动只向shell注册`bt`命令，不调用runtime、worker或蓝牙硬件；`bt open`创建worker，`bt start`才上电和下载HCD。默认镜像无BT符号，原`--bt-firmware-test`镜像仍只运行其诊断；完整蓝牙回归、配置隔离及三种ARM64清洁构建通过。测试HCD只用于编译链接，真实HCD/许可证、PL011控制台占用GPIO32/33时返回EBUSY、下载、HCI/配对/GATT/重连和失败恢复仍待真机验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+真实蓝牙 HCD 资源阶段（2026-12-24）：从 Ubuntu 官方 `bluez-firmware`
+1.2-7 包取得 `BCM4345C0.hcd`（57622 字节、291 条命令，SHA-256
+`c723c903655086c9f3a1de94a291f495a0f087f1ee6d3ee7bc4c558497aae7bc`）
+与包内 `copyright` 许可文本（含 BlueZ/Broadcom/Cypress 关键声明，SHA-256
+`fdcc58b07083565687505fd9429bf47f60da96ea4e4b687c6f721c313d6b193c`），
+经 `prepare_bcm_hcd_resources.py` 校验通过，并构建了含真实固件的
+`--bt-cli` ARM64 镜像。`_build/raspi4b-cli-bt-cli/sinxos-rpi4b.img` 仅证明
+资源配置、符号隔离与构建通过；树莓派 PL011 控制台占用 GPIO32/33 时 AUX
+UART 资源返回 `-EBUSY` 的问题未解决，蓝牙下载、HCI 事务、配对、GATT、
+重连与失败恢复仍无真机验收，`hardware_verified=false`，全部 20 类硬件目标
+仍未完成。
+
+基础外设真机复验（2026-12-24）：在修正版共享 DMA 诊断前，使用已有 RAM
+诊断入口在 Pi 4B Rev 1.4 上复验并记录了 `PINCTRLTEST PASS
+mode=hardware-readonly pins=26 error=0`、`THERMALTEST PASS error=0
+temp_mC=52582 raw=0x000106de`、`RNG200TEST PASS error=0`、`GPIOTEST PASS
+mode=hardware-readonly error=0`、`FWFIRMTEST PASS`、`CLOCKTEST PASS` 与
+`CORECLOCKINFO error=0`；每次均检查诊断标记、恢复原 SD 启动，MBR/系统分区
+CRC32 前后保持 `2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-base-drivers-20261224-arm64`。
+这些结果仍是窄范围只读诊断，不代表持续 GPIO 输出、设备节点、熵质或热保护
+执行，全部 20 类硬件保持 `hardware_verified=false`。
