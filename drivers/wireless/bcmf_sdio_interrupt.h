@@ -28,10 +28,10 @@ int bcmf_sdio_interrupt_initialize(struct bcmf_sdio_interrupt_s *interrupt,
                                    struct bcmf_sdio_bus_s *bus,
                                    uint32_t status_address);
 
-/* Read CCCR.INTx and the device status, returning 1 when function 2 is
- * pending, 0 when neither reports a pending interrupt, or a negative errno.
- * `pending` retains only the observed I_RI bit; unrelated status bits are
- * never written during acknowledge. */
+/* Read CCCR.INTx and the device status, returning 1 when both report a
+ * Function-2 receive interrupt, 0 otherwise, or a negative errno. Only that
+ * jointly qualified I_RI source is retained for acknowledge; an unqualified
+ * device bit and unrelated status bits are never written. */
 int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
                              bool *function_pending);
 

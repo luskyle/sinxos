@@ -125,11 +125,16 @@ int main(void)
   pending = 1u << 1;
   status = 1u << 16;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending);
+         !function_pending && interrupt.pending == 0);
+  pending = 0;
+  status = 1u << 16;
+  assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
+         !function_pending && interrupt.pending == 0);
+  assert(bcmf_sdio_interrupt_ack(&interrupt) == -EINVAL);
   pending = 1u << 2;
   status = 1u << 15;
   assert(bcmf_sdio_interrupt_poll(&interrupt, &function_pending) == 0 &&
-         !function_pending);
+         !function_pending && interrupt.pending == 0);
 
   setup(&interrupt);
   pending_error = -EIO;

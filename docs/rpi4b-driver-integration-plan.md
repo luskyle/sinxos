@@ -4072,3 +4072,5 @@ PL011输入映射后续：接受并保存`IGNBRK`、`ISTRIP`、`ICRNL`、`INLCR`
 BCM43455 SDIO Function 2中断后续：显式提供SDIO core intstatus地址后，poll联合CCCR Function 2 pending与I_RI，ACK精确清除并读回；真实core地址解析、worker唤醒、共享IRQ并发和真机无线中断仍待接入。
 
 PCI INTx会话后续：设备INTx Disable状态机与调用方显式GIC路由组成可回滚会话，启动先接GIC再开设备、停止先关设备，失败保留recover路径；桥级接线、VL805请求和真机投递仍待实现。
+
+BCM43455 SDIO Function 2确认限定后续：中断状态只有在CCCR.INTx的Function 2 pending与设备`I_RI`同时置位时才形成ACK快照；单独设备位不会成为本层可确认状态，新增反向控制验证旧快照行为会被拒绝。真实中断路由、worker通知和板级验收仍未完成。

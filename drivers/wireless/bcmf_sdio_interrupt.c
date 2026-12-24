@@ -49,12 +49,18 @@ int bcmf_sdio_interrupt_poll(struct bcmf_sdio_interrupt_s *interrupt,
       return ret;
     }
   interrupt->reads++;
-  /* Keep the complete observed word so ACK can later clear exactly the
-   * source bits that produced this interrupt, never unrelated status. */
-  interrupt->pending = status & (1u << 16);
-  *function_pending = (pending & (1u << 2)) != 0 &&
-                      (status & (1u << 16)) != 0;
-  return *function_pending ? 1 : 0;
+  /* Snapshot only a receive source that is also reported through Function 2.
+   * An unqualified device I_RI remains owned by another consumer and must not
+   * become eligible for this layer's acknowledge. */
+  if ((pending & (1u << 2)) != 0 && (status & (1u << 16)) != 0)
+    {
+      interrupt->pending = 1u << 16;
+      *function_pending = true;
+      return 1;
+    }
+  interrupt->pending = 0;
+  *function_pending = false;
+  return 0;
 }
 
 int bcmf_sdio_interrupt_ack(struct bcmf_sdio_interrupt_s *interrupt)
