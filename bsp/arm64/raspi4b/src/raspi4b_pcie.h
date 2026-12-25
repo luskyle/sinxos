@@ -60,6 +60,10 @@ struct raspi4b_pcie_bringup_result_s
   uint32_t msi_target_hi;
   uint32_t msi_data;
   uint32_t msi_status;
+  int msi_board_error;
+  uint32_t msi_board_ready;
+  uint32_t msi_board_irq;
+  uint32_t msi_board_vector;
   uint32_t xhci_cap0;
   uint32_t xhci_hcsparams1;
   uint32_t xhci_hccparams1;

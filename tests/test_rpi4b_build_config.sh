@@ -2150,6 +2150,47 @@ if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_bringup_config}" ||
   exit 1
 fi
 
+cp "${ROOT_DIR}/bsp/arm64/raspi4b/configs/cli/defconfig" \
+  "${TMP_DIR}/pcie-msi-board.config"
+printf '\nCONFIG_PCIE_BRCMSTB=y\nCONFIG_RASPI4B_PCIE_SELFTEST=y\nCONFIG_RASPI4B_PCIE_MSI_BOARD=y\n' \
+  >>"${TMP_DIR}/pcie-msi-board.config"
+if ! "${REAL_CMAKE}" -S "${ROOT_DIR}" -B "${TMP_DIR}/pcie-msi-board" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pcie-msi-board.config" \
+     >"${TMP_DIR}/pcie-msi-board.log" 2>&1 ||
+   ! grep -Fq 'raspi4b_pcie_msi.c' \
+       "${TMP_DIR}/pcie-msi-board/bsp/raspi4b/Makefile"; then
+  printf 'PCIe MSI board diagnostic was not included in its hardware build.\n' >&2
+  cat "${TMP_DIR}/pcie-msi-board.log" >&2
+  exit 1
+fi
+sed '/^CONFIG_PCIE_BRCMSTB=y$/d' "${TMP_DIR}/pcie-msi-board.config" \
+  >"${TMP_DIR}/pcie-msi-board-invalid.config"
+if "${REAL_CMAKE}" -S "${ROOT_DIR}" \
+     -B "${TMP_DIR}/pcie-msi-board-invalid" \
+     -DSINXOS_TRUE_KERNEL_DEBUG=ON \
+     -DSINXOS_CONFIG_FILE="${TMP_DIR}/pcie-msi-board-invalid.config" \
+     >"${TMP_DIR}/pcie-msi-board-invalid.log" 2>&1 ||
+   ! grep -Fq 'PCIe MSI board adapter' \
+       "${TMP_DIR}/pcie-msi-board-invalid.log"; then
+  printf 'PCIe MSI board missing controller dependency was not rejected.\n' >&2
+  cat "${TMP_DIR}/pcie-msi-board-invalid.log" >&2
+  exit 1
+fi
+
+"${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --pcie-msi-test \
+  >"${TMP_DIR}/pcie-msi-test.log" 2>&1
+pcie_msi_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-msi/seen.config"
+if ! grep -Fxq 'CONFIG_RASPI4B_PCIE_SELFTEST=y' "${pcie_msi_config}" ||
+   ! grep -Fxq 'CONFIG_PCIE_BRCMSTB=y' "${pcie_msi_config}" ||
+   ! grep -Fxq 'CONFIG_RASPI4B_PCIE_MSI_BOARD=y' "${pcie_msi_config}" ||
+   grep -Fxq 'CONFIG_RASPI4B_PCIE_MSI_BOARD=y' "${qemu_config}" ||
+   "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --qemu --pcie-msi-test \
+     >"${TMP_DIR}/pcie-msi-test-qemu.log" 2>&1; then
+  printf 'PCIe MSI board adapter configuration was not isolated.\n' >&2
+  exit 1
+fi
+
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --xhci-test \
   >"${TMP_DIR}/xhci.log" 2>&1
 xhci_config="${TEST_ROOT}/_build/raspi4b-cli-pcie-test-bringup-xhci/seen.config"

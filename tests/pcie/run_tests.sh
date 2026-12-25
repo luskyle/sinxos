@@ -4,13 +4,39 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 binary="$(mktemp)"
 trap 'rm -f -- "${binary}"' EXIT
-gcc -std=c11 -Wall -Wextra -Werror -g \
+gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/pcie/test_brcmstb.c" \
   "${root}/drivers/pci/pcie_brcmstb.c" \
   "${root}/drivers/pci/pcie_capabilities.c" \
   "${root}/drivers/pci/pcie_msi_endpoint.c" -o "${binary}"
+"${binary}"
+
+gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -I"${root}/tests/genet/include" -I"${root}" \
+  -I"${root}/libs/libc/fdt/dtc/libfdt" \
+  -I"${root}/drivers/pci" -I"${root}/bsp/arm64/raspi4b/src" \
+  "${root}/tests/pcie/test_raspi4b_pcie_msi_board.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pcie_msi.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pcie.c" \
+  "${root}/drivers/pci/pcie_msi_session.c" \
+  "${root}/drivers/pci/pcie_brcmstb.c" \
+  "${root}/drivers/pci/pcie_capabilities.c" \
+  "${root}/drivers/pci/pcie_msi_endpoint.c" \
+  "${root}/drivers/pci/bcm2711_pcie_msi_irq.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_ro.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_wip.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_sw.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_rw.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_strerror.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_empty_tree.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_addresses.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_overlay.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_check.c" -o "${binary}"
 "${binary}"
 
 gcc -std=c11 -Wall -Wextra -Werror -g \
@@ -218,3 +244,75 @@ gcc -std=c11 -Wall -Wextra -Werror -g \
   "${root}/tests/pcie/test_capabilities.c" \
   "${root}/drivers/pci/pcie_capabilities.c" -o "${binary}"
 "${binary}"
+
+python3 - "${root}" <<'PY3'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'bsp/arm64/raspi4b/src/raspi4b_pcie_msi.c').read_text()
+mutations = {
+    'pcie-msi-board-skips-detach': (
+        '  int ret = irq_detach_exclusive((int)irq, handler, argument);\n'
+        '  if (ret == 0)\n',
+        '  int ret = 0; (void)handler; (void)argument;\n'
+        '  if (ret == 0)\n',
+    ),
+    'pcie-msi-board-skips-disable': (
+        '  up_disable_irq((int)irq);\n'
+        '  board->gic_enabled = 0;\n',
+        '  board->gic_enabled = 0;\n',
+    ),
+    'pcie-msi-board-close-allows-active': (
+        '  if (!valid(board) || board->fault || board->active)\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }\n'
+        '  ret = pcie_msi_session_close(&board->session);\n',
+        '  if (!valid(board) || board->fault)\n'
+        '    {\n'
+        '      return -EINVAL;\n'
+        '    }\n'
+        '  ret = pcie_msi_session_close(&board->session);\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-pcie-msi-board-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing PCIe MSI board mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra',
+             '-Werror', '-g', '-fsanitize=address,undefined',
+             '-fno-omit-frame-pointer', '-I', str(root / 'tests/genet/include'),
+             '-I', str(root), '-I', str(root / 'libs/libc/fdt/dtc/libfdt'),
+             '-I', str(root / 'drivers/pci'), '-I',
+             str(root / 'bsp/arm64/raspi4b/src'),
+             str(root / 'tests/pcie/test_raspi4b_pcie_msi_board.c'),
+             str(changed),
+             str(root / 'bsp/arm64/raspi4b/src/raspi4b_pcie.c'),
+             str(root / 'drivers/pci/pcie_msi_session.c'),
+             str(root / 'drivers/pci/pcie_brcmstb.c'),
+             str(root / 'drivers/pci/pcie_capabilities.c'),
+             str(root / 'drivers/pci/pcie_msi_endpoint.c'),
+             str(root / 'drivers/pci/bcm2711_pcie_msi_irq.c'),
+             str(root / 'libs/libc/fdt/dt_access.c'),
+             *[str(root / 'libs/libc/fdt/dtc/libfdt' / n) for n in (
+                 'fdt.c', 'fdt_ro.c', 'fdt_wip.c', 'fdt_sw.c',
+                 'fdt_rw.c', 'fdt_strerror.c', 'fdt_empty_tree.c',
+                 'fdt_addresses.c', 'fdt_overlay.c', 'fdt_check.c')],
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'PCIe MSI board mutation compile failed: {name}')
+        result = subprocess.run([str(binary)], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        if result.returncode == 0:
+            raise SystemExit(f'PCIe MSI board mutation not rejected: {name}')
+print(f'Pi 4B PCIe MSI board reverse controls rejected: {len(mutations)}')
+PY3

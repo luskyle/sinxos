@@ -4197,3 +4197,5 @@ Framebuffer真实DTB与release响应阶段（2026-12-25）：修正`/soc/fb -> /
 Framebuffer原始响应诊断阶段（2026-12-25）：新增逐tag mailbox快照、framebuffer配置/几何/归一化/范围阶段记录及早期release快照；启动失败日志输出原始状态和长度，不追加firmware请求。普通接口语义不变，主机回归、配置隔离和ARM64构建通过；仍需物理断电后真机确认，`hardware_verified=false`，全硬件目标仍未完成。
 
 DMA scatter-gather阶段（2026-12-25）：新增连续控制块链表接口和`--dma-test`三段80字节校验，完成范围/重叠/别名检查、源和目的缓存维护、完成中断/轮询等待以及超时或寄存器错误后的通道复位。DMA主机回归和9份反向控制通过；ARM64诊断镜像无未解析符号，板卡不可达，真机尚未执行，`hardware_verified=false`。
+
+PCIe MSI板级适配器阶段（2026-12-25）：新增`raspi4b_pcie_msi_board_*`，把BCM2711 PCIe MSI会话接入Pi 4B DTB的父GIC中断和`irq_attach_exclusive`/enable/disable/detach；构造只校验资源，显式生命周期覆盖start、stop、recover和close。新增主机组合测试、反向控制、配置隔离、`--pcie-msi-test` ARM64构建和`PCIEBRINGUP MSIBOARD`只构造/关闭诊断；真机VL805 MSI请求与GIC投递未验收。

@@ -22,6 +22,9 @@
 #include "drivers/watchdog/bcm2835_pm_wdt.h"
 #include "raspi4b_pcie_internal.h"
 #include "raspi4b_xhci_owner.h"
+#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
+#include "raspi4b_pcie_msi.h"
+#endif
 
 #include "raspi4b_mailbox.h"
 #endif
@@ -283,6 +286,16 @@ int raspi4b_pcie_resources(const void *fdt, unsigned int fdt_size,
 #define PCIE_BRIDGE_BUS           1u
 #define PCIE_BRIDGE_DEVFN         0u
 
+#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
+static int raspi4b_pcie_msi_probe_handler(void *context,
+                                          unsigned int vector)
+{
+  (void)context;
+  (void)vector;
+  return 0;
+}
+#endif
+
 static uint32_t raspi4b_pcie_io_read32(void *arg, uintptr_t address)
 {
   (void)arg;
@@ -540,6 +553,7 @@ int raspi4b_pcie_bringup_owned(
     struct raspi4b_pcie_cfg16_context_s cfg =
       { &pcie, PCIE_BRIDGE_BUS, PCIE_BRIDGE_DEVFN };
     struct pcie_intx_state_s intx;
+    unsigned int msi_offset = 0;
     ret = pcie_capability_enumerate(raspi4b_pcie_cfg16_read, &cfg,
                                     &capabilities);
     local.capability_error = ret < 0 ? (uint32_t)-ret : 0;
@@ -551,11 +565,45 @@ int raspi4b_pcie_bringup_owned(
         local.capability_pcie = capabilities.pci_express;
         local.capability_interrupt_line = capabilities.interrupt_line;
         local.capability_interrupt_pin = capabilities.interrupt_pin;
+        for (unsigned int capability = 0;
+             capability < capabilities.count; capability++)
+          {
+            if (capabilities.types[capability] == 0x05u)
+              {
+                msi_offset = capabilities.offsets[capability];
+                break;
+              }
+          }
         ret = pcie_intx_state_initialize(&intx, raspi4b_pcie_cfg16_read,
                                          NULL, &cfg, &capabilities);
         local.intx_error = ret < 0 ? (uint32_t)-ret : 0;
         local.intx_ready = ret == 0 ? 1u : 0u;
       }
+#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
+    if (ret == 0 && msi_offset != 0)
+      {
+        struct raspi4b_pcie_msi_board_s board;
+        int board_ret;
+
+        memset(&board, 0, sizeof(board));
+        board_ret = raspi4b_pcie_msi_board_initialize(
+          &board, &pcie, fdt_get(), fdt_get_size(), PCIE_BRIDGE_BUS,
+          PCIE_BRIDGE_DEVFN, msi_offset, 0, raspi4b_pcie_msi_probe_handler,
+          NULL);
+        local.msi_board_error = board_ret;
+        local.msi_board_ready = board_ret == 0 && board.ready ? 1u : 0u;
+        local.msi_board_irq = board.gic_irq;
+        local.msi_board_vector = board.session.vector;
+        if (board_ret == 0)
+          {
+            board_ret = raspi4b_pcie_msi_board_close(&board);
+            if (board_ret < 0)
+              {
+                local.msi_board_error = board_ret;
+              }
+          }
+      }
+#endif
     ret = 0;
   }
 

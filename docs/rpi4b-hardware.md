@@ -11927,3 +11927,5 @@ video回归、Pi 4B构建配置隔离和`--framebuffer-cli` ARM64构建通过；
 需通过GLOBAL_EN完整断电后复验；真实早期堆截断、`/dev/fb0`、fb shell、
 HDMI/DSI物理像素、HPD/DDC/VSYNC/page flip仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI板级适配器阶段（2026-12-25）：新增`raspi4b_pcie_msi_board_initialize/start/stop/recover/close`，从活动Pi 4B DTB读取第二路`msi`中断并绑定真实GIC attach/enable/disable/detach回调。初始化只验证资源；start/stop按MSI会话顺序处理，失败保留fault并显式recover，close拒绝活动对象。PCIe主机组合回归、3份反向控制、配置隔离和`--pcie-msi-test` ARM64构建通过；启用镜像包含5个板级MSI符号及`PCIEBRINGUP MSIBOARD`诊断，未解析符号为0。该诊断只构造并立即关闭适配器，不启动MSI、不写端点Enable；当前板卡不可达，尚无VL805 MSI请求或GIC真机投递，`hardware_verified=false`。

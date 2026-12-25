@@ -54,6 +54,7 @@ usage() {
   printf 'Use --mailbox-test to read firmware revision, temperature and UART clock on real hardware.\n'
   printf 'Use --pcie-test for a device-tree-only PCIe resource diagnostic.\n'
   printf 'Use --pcie-bringup-test for a PM-watchdog-protected PCIe bring-up probe.\n'
+  printf 'Use --pcie-msi-test to link the explicit Pi 4B PCIe MSI board adapter without enabling a device.\n'
   printf 'Use --xhci-test to probe VL805, identify connected root devices and explicitly disable their slots.\n'
   printf 'Use --xhci-hub-test to power/reset USB 2.0 hub test ports, identify children and verify cleanup.\n'
   printf 'Use --usb-storage-test with an explicit target/power grant; optional independent first/last CRC32. Numeric fields accept decimal or 0x hex. HUB=0 selects a root device.\n'
@@ -158,6 +159,7 @@ STORAGE_TEST=0
 MAILBOX_TEST=0
 PCIE_TEST=0
 PCIE_BRINGUP_TEST=0
+PCIE_MSI_TEST=0
 XHCI_TEST=0
 XHCI_HUB_TEST=0
 USB_STORAGE_TEST=0
@@ -349,6 +351,7 @@ while [[ $# -gt 0 ]]; do
     --mailbox-test) MAILBOX_TEST=1; shift ;;
     --pcie-test) PCIE_TEST=1; shift ;;
     --pcie-bringup-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; shift ;;
+    --pcie-msi-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; PCIE_MSI_TEST=1; shift ;;
     --xhci-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; shift ;;
     --xhci-hub-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; XHCI_HUB_TEST=1; shift ;;
     --usb-storage-test) PCIE_TEST=1; PCIE_BRINGUP_TEST=1; XHCI_TEST=1; USB_STORAGE_TEST=1; shift ;;
@@ -546,6 +549,10 @@ if [[ "${QEMU_ONLY}" -eq 1 && "${MAILBOX_TEST}" -eq 1 ]]; then
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${PCIE_BRINGUP_TEST}" -eq 1 ]]; then
   printf '%s\n' '--pcie-bringup-test is only supported on real hardware.' >&2
+  exit 2
+fi
+if [[ "${QEMU_ONLY}" -eq 1 && "${PCIE_MSI_TEST}" -eq 1 ]]; then
+  printf '%s\n' '--pcie-msi-test is only supported on real hardware.' >&2
   exit 2
 fi
 if [[ "${QEMU_ONLY}" -eq 1 && "${XHCI_TEST}" -eq 1 ]]; then
@@ -884,6 +891,10 @@ if [[ "${PCIE_BRINGUP_TEST}" -eq 1 ]]; then
                  "CONFIG_BCM2835_PM_WDT_GUARD=y"
                  "CONFIG_BCM2835_MAILBOX=y"
                  "CONFIG_FIRMWARE_RESET=y")
+fi
+if [[ "${PCIE_MSI_TEST}" -eq 1 ]]; then
+  BUILD_DIR="${BUILD_DIR}-msi"
+  CONFIG_LINES+=("CONFIG_RASPI4B_PCIE_MSI_BOARD=y")
 fi
 if [[ "${XHCI_TEST}" -eq 1 ]]; then
   BUILD_DIR="${BUILD_DIR}-xhci"

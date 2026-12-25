@@ -1932,6 +1932,17 @@ config RASPI4B_PCIE_BRINGUP_SELFTEST
 	  access hangs or raises SError, the hardware watchdog resets the
 	  board back to SD boot. Intended only for a dedicated diagnostic.
 
+config RASPI4B_PCIE_MSI_BOARD
+	bool "Bind a Pi 4B PCIe MSI endpoint session to its GIC route"
+	depends on PCIE_BRCMSTB && RASPI4B_PCIE_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP
+	depends on BUILD_FLAT && ARCH_DCACHE && !SMP
+	default n
+	help
+	  Add the board adapter that validates the runtime Pi 4B DTB PCIe
+	  MSI resource and connects one explicit MSI endpoint session to the
+	  platform IRQ attach/enable operations. Construction performs no MMIO
+	  or IRQ operation. It does not register or enable a default device.
+
 config RASPI4B_XHCI_SELFTEST
 	bool "Probe the VL805 xHCI controller"
 	depends on RASPI4B_PCIE_BRINGUP_SELFTEST && !RASPI4B_QEMU_UNVERIFIED_HEAP

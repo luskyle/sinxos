@@ -1828,6 +1828,17 @@ int sinxos_shell_main(int argc, char *argv[])
         raspi4b_shell_write(&console, result, (size_t)length);
       }
 
+#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
+    length = snprintf(result, sizeof(result),
+                      "PCIEBRINGUP MSIBOARD error=%d ready=%u irq=%u vector=%u\n",
+                      info.msi_board_error, info.msi_board_ready,
+                      info.msi_board_irq, info.msi_board_vector);
+    if (length > 0 && (size_t)length < sizeof(result))
+      {
+        raspi4b_shell_write(&console, result, (size_t)length);
+      }
+#endif
+
     length = snprintf(result, sizeof(result),
                       "PCIEBRINGUP WIN lo=0x%08x hi=0x%08x bl=0x%08x bh=0x%08x lh=0x%08x pte=0x%llx bus=0x%08x mem=0x%08x\n",
                       info.outbound_lo, info.outbound_hi,
