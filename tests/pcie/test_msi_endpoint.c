@@ -116,13 +116,68 @@ static void check_normal(void)
          words[0x88u / 4u] == 0x0000abcd);
 }
 
+static void check_64bit(void)
+{
+  struct pcie_msi_endpoint_s endpoint;
+
+  memset(&endpoint, 0, sizeof(endpoint));
+  reset();
+  words[0x80u / 4u] |= 0x00800000u;
+  words[0x88u / 4u] = 0x11223344u;
+  words[0x8cu / 4u] = 0x0000beefu;
+  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == 0);
+  assert(endpoint.address64);
+  assert(pcie_msi_endpoint_start(&endpoint, 0xfffffffcU, 0x6540u) == 0);
+  assert(endpoint.owned && endpoint.enabled && !endpoint.fault);
+  assert((words[0x80u / 4u] & 0x00010000u) == 0x00010000u);
+  assert((words[0x80u / 4u] & 0x00800000u) == 0x00800000u);
+  assert(words[0x84u / 4u] == 0xfffffffcU);
+  assert(words[0x88u / 4u] == 0);
+  assert(words[0x8cu / 4u] == 0x00006540u);
+  assert(pcie_msi_endpoint_stop(&endpoint) == 0);
+  assert(pcie_msi_endpoint_close(&endpoint) == 0);
+  assert(words[0x80u / 4u] == 0x00800005u);
+  assert(words[0x84u / 4u] == 0x12345678u);
+  assert(words[0x88u / 4u] == 0x11223344u);
+  assert(words[0x8cu / 4u] == 0x0000beefu);
+
+  memset(&endpoint, 0, sizeof(endpoint));
+  reset();
+  words[0x80u / 4u] |= 0x00800000u;
+  words[0x88u / 4u] = 0x11223344u;
+  words[0x8cu / 4u] = 0x0000abcd;
+  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == 0);
+  fail_write = 4;
+  assert(pcie_msi_endpoint_start(&endpoint, 0xfffffffcU, 0x6540u) == -EIO);
+  assert(!endpoint.owned && !endpoint.enabled && !endpoint.fault);
+  assert(words[0x80u / 4u] == 0x00800005u);
+  assert(words[0x84u / 4u] == 0x12345678u);
+  assert(words[0x88u / 4u] == 0x11223344u);
+  assert(words[0x8cu / 4u] == 0x0000abcd);
+
+  memset(&endpoint, 0, sizeof(endpoint));
+  reset();
+  words[0x80u / 4u] |= 0x00800000u;
+  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == 0);
+  lie_write = true;
+  assert(pcie_msi_endpoint_start(&endpoint, 0xfffffffcU, 0x6540u) == -EIO);
+  assert(!endpoint.owned && !endpoint.enabled && !endpoint.fault);
+
+  memset(&endpoint, 0, sizeof(endpoint));
+  reset();
+  words[0x80u / 4u] |= 0x00800000u;
+  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == 0);
+  lie_write = true;
+  fail_read = 15;
+  assert(pcie_msi_endpoint_start(&endpoint, 0xfffffffcU, 0x6540u) == -EUCLEAN);
+  assert(endpoint.fault && !endpoint.owned && !endpoint.enabled);
+}
+
 static void check_rejections(void)
 {
   struct pcie_msi_endpoint_s endpoint;
 
-  reset();
-  words[0x80u / 4u] |= 0x00800000u;
-  assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == -ENOTSUP);
+  memset(&endpoint, 0, sizeof(endpoint));
   reset();
   words[0x80u / 4u] |= 0x01000000u;
   assert(pcie_msi_endpoint_initialize(&endpoint, 0x80u, &io) == -ENOTSUP);
@@ -182,6 +237,7 @@ static void check_failures(void)
 int main(void)
 {
   check_normal();
+  check_64bit();
   check_rejections();
   check_failures();
   puts("PCI MSI endpoint configuration tests passed.");

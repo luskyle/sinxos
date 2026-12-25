@@ -23,6 +23,7 @@
 #define PCI_MSI_ENABLE_WORD       (1u << 16)
 #define PCI_MSI_MME_WORD_MASK     0x000e0000u
 #define PCI_MSI_MAX_OFFSET        0xf4u
+#define PCI_MSI_64BIT_MAX_OFFSET  0xf0u
 
 static bool valid(const struct pcie_msi_endpoint_s *endpoint)
 {
@@ -82,20 +83,46 @@ static int write_halfword(struct pcie_msi_endpoint_s *endpoint,
   return ret > 0 ? -EIO : ret;
 }
 
-static int snapshot(struct pcie_msi_endpoint_s *endpoint, uint32_t words[3])
+static unsigned int layout_words(const struct pcie_msi_endpoint_s *endpoint)
+{
+  return endpoint->address64 ? 4u : 3u;
+}
+
+static int snapshot_tail(struct pcie_msi_endpoint_s *endpoint,
+                         uint32_t words[4])
+{
+  unsigned int count = layout_words(endpoint);
+
+  for (unsigned int i = 1; i < count; i++)
+    {
+      int ret = read_word(endpoint, endpoint->offset + i * 4u, &words[i]);
+      if (ret != 0)
+        {
+          return ret;
+        }
+    }
+
+  return 0;
+}
+
+static int snapshot(struct pcie_msi_endpoint_s *endpoint, uint32_t words[4])
 {
   int ret;
 
   ret = read_word(endpoint, endpoint->offset, &words[0]);
-  if (ret == 0)
+  if (ret != 0)
     {
-      ret = read_word(endpoint, endpoint->offset + 4u, &words[1]);
+      return ret;
     }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset + 8u, &words[2]);
-    }
-  return ret;
+
+  return snapshot_tail(endpoint, words);
+}
+
+static bool same_words(const struct pcie_msi_endpoint_s *endpoint,
+                       const uint32_t left[4], const uint32_t right[4])
+{
+  return memcmp(left, right,
+                layout_words(endpoint) * sizeof(uint32_t)) == 0;
 }
 
 static int command_ready(struct pcie_msi_endpoint_s *endpoint)
@@ -117,7 +144,7 @@ static uint32_t original_without_enable(uint32_t word)
   return word & ~PCI_MSI_ENABLE_WORD;
 }
 
-static uint32_t configured_control(const uint32_t original[3],
+static uint32_t configured_control(const uint32_t original[4],
                                    bool enabled)
 {
   uint32_t word = original[0] & ~(PCI_MSI_ENABLE_WORD |
@@ -128,7 +155,9 @@ static uint32_t configured_control(const uint32_t original[3],
 static int restore_disabled(struct pcie_msi_endpoint_s *endpoint)
 {
   uint32_t first = original_without_enable(endpoint->original[0]);
-  uint32_t observed;
+  uint32_t expected[4];
+  uint32_t observed[4];
+  unsigned int count = layout_words(endpoint);
   int ret;
 
   /* Disable first, before touching address or data. A failed write may
@@ -138,42 +167,24 @@ static int restore_disabled(struct pcie_msi_endpoint_s *endpoint)
   ret = write_word(endpoint, endpoint->offset, first);
   if (ret == 0)
     {
-      ret = read_word(endpoint, endpoint->offset, &observed);
-      if (ret == 0 && (observed & PCI_MSI_ENABLE_WORD) != 0)
+      ret = read_word(endpoint, endpoint->offset, &observed[0]);
+      if (ret == 0 && (observed[0] & PCI_MSI_ENABLE_WORD) != 0)
         {
           ret = -EIO;
         }
     }
-  if (ret == 0)
+  for (unsigned int i = 1; ret == 0 && i < count; i++)
     {
-      ret = write_word(endpoint, endpoint->offset + 4u,
-                       endpoint->original[1]);
+      ret = write_word(endpoint, endpoint->offset + i * 4u,
+                       endpoint->original[i]);
     }
+
+  memcpy(expected, endpoint->original, sizeof(expected));
+  expected[0] = first;
   if (ret == 0)
     {
-      ret = write_word(endpoint, endpoint->offset + 8u,
-                       endpoint->original[2]);
-    }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset, &observed);
-      if (ret == 0 && observed != first)
-        {
-          ret = -EIO;
-        }
-    }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset + 4u, &observed);
-      if (ret == 0 && observed != endpoint->original[1])
-        {
-          ret = -EIO;
-        }
-    }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset + 8u, &observed);
-      if (ret == 0 && observed != endpoint->original[2])
+      ret = snapshot(endpoint, observed);
+      if (ret == 0 && !same_words(endpoint, observed, expected))
         {
           ret = -EIO;
         }
@@ -187,6 +198,7 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
 {
   struct pcie_msi_endpoint_s candidate;
   uint32_t control;
+  unsigned int next;
   int ret;
 
   if (endpoint == NULL || io == NULL || io->read32 == NULL ||
@@ -202,7 +214,7 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
   candidate.io = *io;
   candidate.offset = offset;
   candidate.identity = &candidate;
-  ret = snapshot(&candidate, candidate.original);
+  ret = read_word(&candidate, offset, &candidate.original[0]);
   if (ret != 0)
     {
       return ret;
@@ -211,15 +223,14 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
     {
       return -EINVAL;
     }
-  unsigned int next = (candidate.original[0] >> 8) & 0xffu;
+  next = (candidate.original[0] >> 8) & 0xffu;
   if (next != 0 &&
       (next < 0x40u || next > 0xfcu || (next & 3u) != 0))
     {
       return -EILSEQ;
     }
   control = candidate.original[0] >> 16;
-  if ((control & (PCI_MSI_64BIT_CONTROL |
-                  PCI_MSI_PER_VECTOR_MASK)) != 0)
+  if ((control & PCI_MSI_PER_VECTOR_MASK) != 0)
     {
       return -ENOTSUP;
     }
@@ -230,6 +241,16 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
   if ((candidate.original[0] & PCI_MSI_CONTROL_RESERVED) != 0)
     {
       return -ENOTSUP;
+    }
+  candidate.address64 = (control & PCI_MSI_64BIT_CONTROL) != 0;
+  if (candidate.address64 && offset > PCI_MSI_64BIT_MAX_OFFSET)
+    {
+      return -EINVAL;
+    }
+  ret = snapshot_tail(&candidate, candidate.original);
+  if (ret != 0)
+    {
+      return ret;
     }
 
   candidate.identity = NULL;
@@ -242,8 +263,9 @@ int pcie_msi_endpoint_initialize(struct pcie_msi_endpoint_s *endpoint,
 int pcie_msi_endpoint_start(struct pcie_msi_endpoint_s *endpoint,
                             uint32_t address, uint16_t data)
 {
-  uint32_t current[3];
+  uint32_t current[4];
   uint32_t data_word;
+  unsigned int data_index;
   int cleanup;
   int ret;
 
@@ -264,29 +286,40 @@ int pcie_msi_endpoint_start(struct pcie_msi_endpoint_s *endpoint,
     {
       return ret;
     }
-  if (memcmp(current, endpoint->original, sizeof(current)) != 0)
+  if (!same_words(endpoint, current, endpoint->original))
     {
       return -EUCLEAN;
     }
 
+  memcpy(endpoint->active, endpoint->original, sizeof(endpoint->active));
   endpoint->active[0] = configured_control(endpoint->original, false);
   endpoint->active[1] = address;
-  data_word = endpoint->original[2];
-  endpoint->active[2] = (data_word & 0xffff0000u) | data;
+  data_index = endpoint->address64 ? 3u : 2u;
+  if (endpoint->address64)
+    {
+      endpoint->active[2] = 0;
+    }
+  data_word = endpoint->active[data_index];
+  endpoint->active[data_index] = (data_word & 0xffff0000u) | data;
 
   ret = write_word(endpoint, endpoint->offset, endpoint->active[0]);
   if (ret == 0)
     {
       ret = write_word(endpoint, endpoint->offset + 4u, address);
     }
+  if (ret == 0 && endpoint->address64)
+    {
+      ret = write_word(endpoint, endpoint->offset + 8u, 0);
+    }
   if (ret == 0)
     {
-      ret = write_halfword(endpoint, endpoint->offset + 8u, data);
+      ret = write_halfword(endpoint, endpoint->offset + data_index * 4u,
+                           data);
     }
   if (ret == 0)
     {
       ret = snapshot(endpoint, current);
-      if (ret == 0 && memcmp(current, endpoint->active, sizeof(current)) != 0)
+      if (ret == 0 && !same_words(endpoint, current, endpoint->active))
         {
           ret = -EIO;
         }
@@ -298,24 +331,8 @@ int pcie_msi_endpoint_start(struct pcie_msi_endpoint_s *endpoint,
     }
   if (ret == 0)
     {
-      ret = read_word(endpoint, endpoint->offset, &current[0]);
-      if (ret == 0 && current[0] != endpoint->active[0])
-        {
-          ret = -EIO;
-        }
-    }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset + 4u, &current[1]);
-      if (ret == 0 && current[1] != endpoint->active[1])
-        {
-          ret = -EIO;
-        }
-    }
-  if (ret == 0)
-    {
-      ret = read_word(endpoint, endpoint->offset + 8u, &current[2]);
-      if (ret == 0 && current[2] != endpoint->active[2])
+      ret = snapshot(endpoint, current);
+      if (ret == 0 && !same_words(endpoint, current, endpoint->active))
         {
           ret = -EIO;
         }
