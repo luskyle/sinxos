@@ -11870,8 +11870,8 @@ RAM镜像首次启动在`up_allocate_heap`中打印
 继续启动（无framebuffer），release结果不确定才PANIC；成功截断堆仍需完整范围、
 对齐和RAM校验。完整`tests/video/run_tests.sh`、Pi 4B构建配置隔离测试和
 `--framebuffer-cli` ARM64专用镜像构建通过，镜像SHA-256为
-`592b328b126d8beb945d9524f25f58d14c56edf5a3f4407e5515787743d8c959`
-（`sinxos-init`）和
+`641a5986826fedc6ef61994e0d99d259c83b45d5681f0551b686ab72fa27df66`
+（最终重建`sinxos-init`）和
 `3fa72f888f222014127d03552389bd85b477e22695721711c3aa99fabc444a20`
 （`sinxos-rpi4b.img`）。上述首次失败日志已归档到
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-early-fail-20261225-arm64`。
