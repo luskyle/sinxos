@@ -975,3 +975,5 @@ RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B通过`R
 RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B通过（clocked=0、restored=1、identity version=0x202），firmware clock11所有权与恢复生效，原SD/CRC恢复；clock关闭/开启路径、IRQ130、复位与HEVC输出仍未验收，`hardware_verified=false`。
 
 RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过（独占GIC IRQ130、W1C清latch回读、屏蔽/恢复顺序、restored=1），原SD/CRC恢复；真实owned源中断交付与HEVC解码输出仍未验收，`hardware_verified=false`。
+
+RPiVid命令/phase-1自检真机验收（2026-12-25）：`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS ... plan=1 ... reset=1 recovery_error=0`，确认identity复制与16KB栈溢出两处修复，原SD/CRC恢复；真实HEVC解码输出与作业执行仍未验收，`hardware_verified=false`。

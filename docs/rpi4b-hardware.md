@@ -11782,3 +11782,14 @@ AUX中断配置隔离与门禁兼容（2026-12-24）：`tests/test_rpi4b_build_c
 `RASPI4B_AUX_IRQ`缺少`BCM2835_AUX_UART`/`ARCH_ARM64`/`BUILD_FLAT`或开启`SMP`时
 必须被拒绝的用例；同时让构建脚本仅在真实ELF存在时运行栈帧门禁，避免伪工具链
 配置测试误报。PR配置文件隔离测试与真实默认ARM64构建均通过。
+
+RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后
+`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 commands=27
+bytes=216 padded=256 sealed=1 rejected=1/1/1 plan=1 prob=1 packet=1 sps=1
+pps=1 slice=1 job=1 phase2=1 buffers=1 runner=1 native=1 reset=1
+recovery_error=0`：命令封印与拒绝、phase1 plan、概率表、位流包、SPS/PPS/slice
+解析、IDR job、phase2、缓冲、runner、原生HEVC基址绑定与命令复位全部通过，
+未提交真实RPiVid作业。原SD恢复且CRC32保持`2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。
+真实HEVC解码输出、面向硬件缓冲/IRQ的作业执行与渲染仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

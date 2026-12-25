@@ -4156,3 +4156,5 @@ RPiVid栈帧溢出修复后续（2026-12-24）：新增`tests/test_arm64_stack_f
 AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`完成DTB校验、独占GIC 125、直接`AUX_IRQ`读取与`board_ops`，初始化不触硬件；新增夹具测试，蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配和真机中断验收，`hardware_verified=false`。
 
 AUX UART共享中断槽位适配（2026-12-24）：新增`raspi4b_aux_uart_irq.c/.h`和只读`bcm2835_aux_uart_rx_pending`，将已配置UART挂为共享AUX分发器bit0（pending/handle/quiesce），attach拒绝RX已启用者；主机测试、完整蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配或真机AUX中断验收，`hardware_verified=false`。
+
+RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 ... plan=1 ... runner=1 native=1 reset=1 recovery_error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。真实HEVC解码输出、作业执行与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
