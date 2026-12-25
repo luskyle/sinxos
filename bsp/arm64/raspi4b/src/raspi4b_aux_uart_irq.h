@@ -22,6 +22,11 @@ struct raspi4b_aux_uart_irq_s
   struct raspi4b_aux_irq_s *dispatcher;
   bool attached;
   bool ready;
+  bool started;
+  bool fault;
+  unsigned int starts;
+  unsigned int stops;
+  int last_error;
 };
 
 /* Attach the UART as slot 0. The UART must already be configured with its
@@ -31,6 +36,23 @@ int raspi4b_aux_uart_irq_attach(struct raspi4b_aux_uart_irq_s *session,
                                 struct bcm2835_aux_uart_s *uart,
                                 struct raspi4b_aux_irq_s *dispatcher);
 
+/* Enable the shared AUX dispatcher and the UART RX interrupt together. The
+ * UART RX path must already be prepared. A failure rolls back both masks in
+ * reverse order; an uncertain dispatcher state is retained as FAULT.
+ */
+int raspi4b_aux_uart_irq_start(struct raspi4b_aux_uart_irq_s *session);
+
+/* Remove the UART slot after quiescing it. Fails and retains state if the
+ * dispatcher reports a pending source or a callback failure. */
+int raspi4b_aux_uart_irq_stop(struct raspi4b_aux_uart_irq_s *session);
+
 /* Remove the UART slot after quiescing it. Fails and retains state if the
  * dispatcher reports a pending source or a callback failure. */
 int raspi4b_aux_uart_irq_detach(struct raspi4b_aux_uart_irq_s *session);
+
+/* Owner-only recovery after repairing the cause. Quiesces the UART slot,
+ * detaches it from the shared dispatcher and clears the session without
+ * replaying an interrupt or re-enabling a failed line.
+ */
+int raspi4b_aux_uart_irq_recover_close(
+  struct raspi4b_aux_uart_irq_s *session);

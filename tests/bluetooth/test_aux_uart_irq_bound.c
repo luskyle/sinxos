@@ -158,6 +158,23 @@ int main(void)
   assert(raspi4b_aux_uart_irq_attach(&session, &uart, &owner) == -EBUSY);
   assert(bcm2835_aux_uart_rx_disable(&uart) == 0);
 
+  /* Start arms the shared dispatcher before UART RX and stop masks UART
+   * before releasing the shared line. */
+  reset(); init_both(&uart, &session);
+  assert(raspi4b_aux_uart_irq_start(&session) == -ENODEV);
+  assert(raspi4b_aux_uart_irq_attach(&session, &uart, &owner) == 0);
+  assert(raspi4b_aux_uart_irq_start(&session) == 0);
+  assert(session.started && session.starts == 1 && gic.enabled &&
+         uart.rx_enabled && aux.regs[IER / 4] == 1);
+  assert(raspi4b_aux_uart_irq_start(&session) == -EBUSY);
+  assert(raspi4b_aux_uart_irq_stop(&session) == 0);
+  assert(!session.started && session.stops == 1 && !gic.enabled &&
+         !uart.rx_enabled && aux.regs[IER / 4] == 0);
+  assert(raspi4b_aux_uart_irq_stop(&session) == -EINVAL);
+
+  assert(raspi4b_aux_uart_irq_detach(&session) == 0);
+  assert(!owner.attached && !gic.attached && session.identity == NULL);
+
   /* Attach succeeds and installs the UART slot with working callbacks. */
   reset(); init_both(&uart, &session);
   assert(raspi4b_aux_uart_irq_attach(&session, &uart, &owner) == 0);

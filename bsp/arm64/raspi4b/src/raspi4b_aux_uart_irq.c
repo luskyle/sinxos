@@ -46,6 +46,13 @@ static int uart_quiesce(void *argument)
   return bcm2835_aux_uart_rx_disable(session->uart);
 }
 
+static int fail_session(struct raspi4b_aux_uart_irq_s *session, int error)
+{
+  session->fault = true;
+  session->last_error = error;
+  return error;
+}
+
 int raspi4b_aux_uart_irq_attach(struct raspi4b_aux_uart_irq_s *session,
                                 struct bcm2835_aux_uart_s *uart,
                                 struct raspi4b_aux_irq_s *dispatcher)
@@ -94,6 +101,114 @@ int raspi4b_aux_uart_irq_detach(struct raspi4b_aux_uart_irq_s *session)
   ret = raspi4b_aux_irq_detach(session->dispatcher, RASPI4B_AUX_IRQ_UART);
   if (ret < 0)
     {
+      return ret;
+    }
+  memset(session, 0, sizeof(*session));
+  return 0;
+}
+
+int raspi4b_aux_uart_irq_start(struct raspi4b_aux_uart_irq_s *session)
+{
+  int ret;
+
+  if (!valid(session) || session->uart == NULL ||
+      session->dispatcher == NULL)
+    {
+      return -ENODEV;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (session->started)
+    {
+      return -EBUSY;
+    }
+  ret = raspi4b_aux_irq_enable(session->dispatcher);
+  if (ret == 0)
+    {
+      ret = bcm2835_aux_uart_rx_enable(session->uart);
+    }
+  if (ret < 0)
+    {
+      int cleanup = raspi4b_aux_irq_disable(session->dispatcher);
+      if (cleanup < 0)
+        {
+          return fail_session(session, -EUCLEAN);
+        }
+      session->last_error = ret;
+      return ret;
+    }
+  session->started = true;
+  session->starts++;
+  return 0;
+}
+
+int raspi4b_aux_uart_irq_stop(struct raspi4b_aux_uart_irq_s *session)
+{
+  int ret;
+
+  if (!valid(session) || session->uart == NULL ||
+      session->dispatcher == NULL)
+    {
+      return -ENODEV;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->started)
+    {
+      return -EINVAL;
+    }
+  ret = bcm2835_aux_uart_rx_disable(session->uart);
+  if (ret < 0)
+    {
+      session->fault = true;
+      session->last_error = ret;
+      return ret;
+    }
+  ret = raspi4b_aux_irq_disable(session->dispatcher);
+  if (ret < 0)
+    {
+      session->fault = true;
+      session->last_error = ret;
+      return ret;
+    }
+  session->started = false;
+  session->stops++;
+  return 0;
+}
+
+int raspi4b_aux_uart_irq_recover_close(
+  struct raspi4b_aux_uart_irq_s *session)
+{
+  int ret;
+
+  if (!valid(session) || session->uart == NULL ||
+      session->dispatcher == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = bcm2835_aux_uart_rx_disable(session->uart);
+  if (ret < 0)
+    {
+      session->fault = true;
+      session->last_error = ret;
+      return ret;
+    }
+  ret = raspi4b_aux_irq_disable(session->dispatcher);
+  if (ret < 0)
+    {
+      session->fault = true;
+      session->last_error = ret;
+      return ret;
+    }
+  ret = raspi4b_aux_uart_irq_detach(session);
+  if (ret < 0)
+    {
+      session->fault = true;
+      session->last_error = ret;
       return ret;
     }
   memset(session, 0, sizeof(*session));
