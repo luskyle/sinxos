@@ -25,6 +25,30 @@ struct raspi4b_framebuffer_early_record_s
   struct bcm2835_framebuffer_info_s info;
 };
 
+struct raspi4b_framebuffer_early_probe_s
+{
+  struct bcm2835_framebuffer_info_s info;
+  uintptr_t heap_start;
+  uintptr_t heap_end;
+  uintptr_t ram_start;
+  uintptr_t ram_end;
+  uintptr_t physical;
+};
+
+/* Read-only-side diagnostic variant: request the exact same firmware
+ * framebuffer, publish the returned metadata without requiring the allocation
+ * to fit the candidate heap, and release it again. It never changes the heap
+ * and is intended only for a pre-heap bounded diagnostic image.
+ */
+int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
+                                    uintptr_t mailbox_buffer,
+                                    uintptr_t heap_start,
+                                    uintptr_t heap_end,
+                                    uintptr_t ram_start,
+                                    uintptr_t ram_end,
+                                    struct raspi4b_framebuffer_early_probe_s
+                                      *result);
+
 /* Called once after the scheduler's idle TCB and semaphore facility exist but
  * before up_allocate_heap publishes the heap. It validates the mailbox/fb
  * path, atomically configures a 640x480 RGB32 firmware framebuffer, verifies

@@ -66,6 +66,27 @@ static void raspi4b_heap_message(const char *text)
 }
 
 #  ifdef CONFIG_RASPI4B_FRAMEBUFFER_EARLY
+static void raspi4b_heap_hex(uintptr_t value)
+{
+  static const char digits[] = "0123456789abcdef";
+  bool started = false;
+  int shift;
+
+  raspi4b_heap_message("0x");
+  for (shift = (int)(sizeof(value) * 8u) - 4;
+       shift >= 0;
+       shift -= 4)
+    {
+      unsigned int digit = (unsigned int)(value >> shift) & 15u;
+      if (digit != 0 || started || shift == 0)
+        {
+          char text[2] = {digits[digit], '\0'};
+          raspi4b_heap_message(text);
+          started = true;
+        }
+    }
+}
+
 static void raspi4b_heap_error(int error)
 {
   char digits[12];
@@ -247,10 +268,37 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
 
       if (fbret < 0)
         {
+          struct raspi4b_framebuffer_early_probe_s probe;
+
           raspi4b_heap_message(
             "heap: early framebuffer reservation failed: ");
           raspi4b_heap_error(fbret);
-          raspi4b_heap_message("; continuing without framebuffer\r\n");
+          raspi4b_heap_message("; continuing without framebuffer");
+
+          if (raspi4b_framebuffer_early_probe(
+                fdt_get(), fdt_get_size(), bcm2835_mailbox_buffer_address(),
+                start, end, CONFIG_RAM_START, CONFIG_RAM_END, &probe) == 0)
+            {
+              raspi4b_heap_message(
+                " probe_phys=");
+              raspi4b_heap_hex(probe.physical);
+              raspi4b_heap_message(" probe_size=");
+              raspi4b_heap_hex(probe.info.size_bytes);
+              raspi4b_heap_message(" heap=");
+              raspi4b_heap_hex(probe.heap_start);
+              raspi4b_heap_message("..");
+              raspi4b_heap_hex(probe.heap_end);
+              raspi4b_heap_message(" ram=");
+              raspi4b_heap_hex(probe.ram_start);
+              raspi4b_heap_message("..");
+              raspi4b_heap_hex(probe.ram_end);
+            }
+          else
+            {
+              raspi4b_heap_message(" probe=failed");
+            }
+
+          raspi4b_heap_message("\r\n");
         }
       else
         {

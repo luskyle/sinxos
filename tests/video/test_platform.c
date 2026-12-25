@@ -680,6 +680,68 @@ static void early_failures(void)
   assert(configure_calls == 0 && release_calls == 0);
 }
 
+static void early_probe(void)
+{
+  struct raspi4b_framebuffer_early_probe_s result;
+  int node;
+
+  memset(&result, 0xaa, sizeof(result));
+  assert(raspi4b_framebuffer_early_probe(NULL, active_size, MAILBOX_BUFFER,
+                                         HEAP_START, EARLY_HEAP_END,
+                                         RAM_START, RAM_END, &result) ==
+         -EINVAL);
+
+  open_fixture();
+  configured_bus = FB_BUS;
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == 0);
+  assert(configure_calls == 1 && release_calls == 1);
+  assert(result.physical == FB_PHYSICAL &&
+         result.info.bus_address == FB_BUS &&
+         result.info.size_bytes == EARLY_FB_BYTES &&
+         result.heap_start == HEAP_START &&
+         result.heap_end == EARLY_HEAP_END &&
+         result.ram_start == RAM_START && result.ram_end == RAM_END);
+  assert(configure_fail == 0);
+
+  open_fixture();
+  configured_bus = RASPI4B_FRAMEBUFFER_DMA_BASE + EARLY_HEAP_END;
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == 0);
+  assert(configure_calls == 1 && release_calls == 1 &&
+         result.physical == EARLY_HEAP_END);
+
+  open_fixture();
+  configure_fail = true;
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == -EIO);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  configure_fail = true;
+  release_fail = true;
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == -EUCLEAN);
+  assert(configure_calls == 1 && release_calls == 1);
+
+  open_fixture();
+  node = fdt_path_offset(active, "/soc/fb");
+  assert(fdt_setprop_string(active, node, "status", "disabled") == 0);
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == -ENODEV);
+  assert(configure_calls == 0 && release_calls == 0);
+}
+
 static void early_adopt(void)
 {
   struct raspi4b_framebuffer_early_record_s record, copy;
@@ -891,6 +953,7 @@ int main(int argc, char **argv)
   composed_bus();
   open_fixture();
   early_failures();
+  early_probe();
   early_adopt();
   puts("Framebuffer platform passed: fixed reservation, pre-heap cutoff, identity mapping, adopt-only bus and cache clean.");
   return 0;
