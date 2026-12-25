@@ -442,8 +442,28 @@ source = Path(sys.argv[1]).read_text()
 out = Path(sys.argv[2])
 mutations = {
     "pred-picture-omit-slice-id": (
+        "  struct bcm2711_rpivid_command_entry_s entries[32];\n"
+        "  uint32_t message = 0u;\n"
+        "  int ret;\n"
+        "\n"
+        "  if (message_count > BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES ||\n"
+        "      (message_count != 0u && messages == NULL))\n"
+        "    {\n"
+        "      return -EINVAL;\n"
+        "    }\n"
+        "  ret = bcm2711_rpivid_command_append(\n"
         "    command, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
         "    message_count | (slice_index << 8));",
+        "  struct bcm2711_rpivid_command_entry_s entries[32];\n"
+        "  uint32_t message = 0u;\n"
+        "  int ret;\n"
+        "\n"
+        "  if (message_count > BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES ||\n"
+        "      (message_count != 0u && messages == NULL))\n"
+        "    {\n"
+        "      return -EINVAL;\n"
+        "    }\n"
+        "  ret = bcm2711_rpivid_command_append(\n"
         "    command, BCM2711_RPIVID_CMD_REG_SLICECMDS,\n"
         "    message_count);",
     ),

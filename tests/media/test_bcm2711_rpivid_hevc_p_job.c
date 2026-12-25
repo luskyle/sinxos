@@ -341,15 +341,20 @@ int main(int argc, char **argv)
   assert(bcm2711_rpivid_hevc_dpb_prepare(&dpb, &sps, &pps, &idr,
                                          &dpb_plan) == 0 &&
          bcm2711_rpivid_hevc_dpb_commit(&dpb, &dpb_plan) == 0);
+  memset(&plan, 0xa5, sizeof(plan));
   memset(&command, 0, sizeof(command));
   assert(bcm2711_rpivid_command_initialize(&command, &g_command_ops, &context,
                                            commands, UINT64_C(0x100000),
                                            64u * 8u) == 0);
+  struct bcm2711_rpivid_hevc_dpb_plan_s dpb_before = dpb_plan;
+  struct bcm2711_rpivid_hevc_p_plan_s plan_before = plan;
   assert(bcm2711_rpivid_bitstream_bounce_reset(&bounce) == 0 &&
          bcm2711_rpivid_hevc_p_job_append(
            &command, &bounce, &dpb, &sps, &pps, &p, p_nal->data, 0,
            &dpb_plan, &plan) == -ENOSPC && command.count == 0 &&
-         bounce.used == 0 && dpb.generation == 1);
+         bounce.used == 0 && dpb.generation == 1 &&
+         memcmp(&dpb_plan, &dpb_before, sizeof(dpb_plan)) == 0 &&
+         memcmp(&plan, &plan_before, sizeof(plan)) == 0);
   assert(bcm2711_rpivid_command_close(&command) == 0);
 
   no_weight = pps;

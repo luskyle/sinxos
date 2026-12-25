@@ -31,12 +31,22 @@ limit = int(sys.argv[1])
 name = None
 pending = None
 bad = False
+frames = {}
+calls = {}
+current = None
 for line in sys.stdin:
     m = re.match(r"^[0-9a-f]+ <(.+)>:", line)
     if m:
         name = m.group(1)
+        current = name
+        frames.setdefault(name, 0)
+        calls.setdefault(name, set())
         pending = None
         continue
+    if current is not None:
+        m = re.search(r"\bbl\s+[0-9a-f]+\s+<([^>]+)>", line)
+        if m:
+            calls[current].add(m.group(1))
     m = re.search(r"mov\s+x\d+,\s+#0x([0-9a-f]+)", line)
     if m:
         pending = int(m.group(1), 16)
@@ -56,7 +66,34 @@ for line in sys.stdin:
         print("stack frame too large: %s: %d bytes (limit %d)" %
               (name, frame, limit), file=sys.stderr)
         bad = True
+    if current is not None:
+        frames[current] = max(frames.get(current, 0), frame)
+limit_path = int(sys.argv[2])
+memo = {}
+def longest_path(function, visiting):
+    if function in memo:
+        return memo[function]
+    frame = frames.get(function, 0)
+    best = (frame, [function])
+    if function not in visiting:
+        for callee in calls.get(function, ()):
+            if callee not in frames:
+                continue
+            depth, path = longest_path(callee, visiting | {function})
+            if frame + depth > best[0]:
+                best = (frame + depth, [function] + path)
+    memo[function] = best
+    return best
+for root in ("sinxos_shell_main", "main"):
+    if root not in frames:
+        continue
+    depth, path = longest_path(root, frozenset())
+    if depth > limit_path:
+        print("stack call path too deep: %s: %d bytes (limit %d): %s" %
+              (root, depth, limit_path, " -> ".join(path)),
+              file=sys.stderr)
+        bad = True
 sys.exit(1 if bad else 0)
-' "${MAX_BYTES}"
+' "${MAX_BYTES}" "${STACK_PATH_MAX_BYTES:-7680}"
 printf 'ARM64 stack-frame limit verified (%d bytes max): %s\n' \
   "${MAX_BYTES}" "${BUILD_DIR}"

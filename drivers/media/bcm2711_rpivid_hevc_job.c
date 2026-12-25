@@ -68,54 +68,52 @@ static int rpivid_idr_command_check(
 #define RPIVID_SCALING_RECORDS 1016u
 #define RPIVID_SCALING_BYTES   (RPIVID_SCALING_RECORDS * 4u)
 
-static void rpivid_scaling_diagonal_to_raster(const uint8_t *source,
-                                              uint8_t *raster,
-                                              uint32_t side)
+static uint8_t rpivid_scaling_diagonal_value(const uint8_t *source,
+                                             uint32_t side,
+                                             uint32_t y, uint32_t x)
 {
-  uint32_t index = 0;
-  for (uint32_t sum = 0; sum < side * 2u - 1u; sum++)
+  uint32_t diagonal = y + x;
+  uint32_t first = diagonal >= side ? diagonal - side + 1u : 0u;
+  uint32_t before;
+
+  if (diagonal < side)
     {
-      uint32_t first = sum >= side ? sum - side + 1u : 0u;
-      uint32_t last = sum < side ? sum : side - 1u;
-      for (uint32_t x = first; x <= last; x++, index++)
-        {
-          uint32_t y = sum - x;
-          raster[y * side + x] = source[index];
-        }
+      before = diagonal * (diagonal + 1u) / 2u;
     }
+  else
+    {
+      uint32_t remaining = side * 2u - 1u - diagonal;
+
+      before = side * side - remaining * (remaining + 1u) / 2u;
+    }
+  return source[before + x - first];
 }
 
-static void rpivid_scaling_expand(uint32_t size, const uint8_t *source,
-                                  uint8_t dc, uint8_t *output)
+static uint8_t rpivid_scaling_expanded_value(uint32_t size,
+                                             const uint8_t *source,
+                                             uint8_t dc, uint32_t offset)
 {
-  uint8_t raster[64];
   uint32_t side = size == 0u ? 4u : 8u;
   uint32_t expanded = size == 0u ? 4u : 1u << (size + 2u);
   uint32_t shift = size == 0u ? 0u : size - 1u;
+  uint32_t x;
+  uint32_t y;
 
-  rpivid_scaling_diagonal_to_raster(source, raster, side);
-  for (uint32_t y = 0; y < expanded; y++)
+  if (size > 1u && offset == 0u)
     {
-      for (uint32_t x = 0; x < expanded; x++)
-        {
-          output[y * expanded + x] =
-            raster[(y >> shift) * side + (x >> shift)];
-        }
+      return dc;
     }
-  if (size > 1u)
-    {
-      output[0] = dc;
-    }
+  y = offset / expanded;
+  x = offset % expanded;
+  return rpivid_scaling_diagonal_value(source, side, y >> shift, x >> shift);
 }
 
 static int rpivid_scaling_append(
   struct bcm2711_rpivid_command_s *command,
   const struct bcm2711_rpivid_hevc_scaling_list_s *list)
 {
-  struct bcm2711_rpivid_command_entry_s entries[32];
-  uint8_t output[1024];
   uint32_t output_bytes = 0;
-  uint32_t count = 0;
+
   int ret;
 
   for (uint32_t size = 0; size < 4u; size++)
@@ -132,31 +130,25 @@ static int rpivid_scaling_append(
           uint8_t dc = size == 2u ? list->dc16[matrix] :
                        size == 3u ? list->dc32[matrix] : 0u;
 
-          rpivid_scaling_expand(size, source, dc, output);
           for (uint32_t offset = 0; offset < bytes; offset += 4u)
             {
-              entries[count++] = (struct bcm2711_rpivid_command_entry_s)
-                { BCM2711_RPIVID_CMD_SCALING_FIRST +
-                    output_bytes + offset,
-                  (uint32_t)output[offset] |
-                  ((uint32_t)output[offset + 1u] << 8) |
-                  ((uint32_t)output[offset + 2u] << 16) |
-                  ((uint32_t)output[offset + 3u] << 24) };
-              if (count == 32u)
-                {
-                  ret = bcm2711_rpivid_command_append_batch(command,
-                                                            entries, count);
-                  if (ret < 0) return ret;
-                  count = 0;
-                }
+              uint32_t value =
+                (uint32_t)rpivid_scaling_expanded_value(size, source, dc,
+                                                         offset) |
+                ((uint32_t)rpivid_scaling_expanded_value(size, source, dc,
+                                                         offset + 1u) << 8) |
+                ((uint32_t)rpivid_scaling_expanded_value(size, source, dc,
+                                                         offset + 2u) << 16) |
+                ((uint32_t)rpivid_scaling_expanded_value(size, source, dc,
+                                                         offset + 3u) << 24);
+
+              ret = bcm2711_rpivid_command_append(
+                command, BCM2711_RPIVID_CMD_SCALING_FIRST +
+                           output_bytes + offset, value);
+              if (ret < 0) return ret;
             }
           output_bytes += bytes;
         }
-    }
-  if (count != 0u)
-    {
-      ret = bcm2711_rpivid_command_append_batch(command, entries, count);
-      if (ret < 0) return ret;
     }
   return output_bytes == RPIVID_SCALING_BYTES ? 0 : -EUCLEAN;
 }
@@ -546,34 +538,39 @@ static int rpivid_pred_geometry_header_append(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_idr_plan_s *frame,
-  uint32_t slice_index, uint32_t message_count, const uint16_t *messages,
-  struct bcm2711_rpivid_command_entry_s *entries, uint32_t capacity)
+  uint32_t slice_index, uint32_t message_count, const uint16_t *messages)
 {
-  unsigned int index = 0;
   int ret;
 
   if (message_count > BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES ||
-      capacity < message_count + 4u ||
       (message_count != 0 && messages == NULL))
     {
       return -EINVAL;
     }
-  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-    { BCM2711_RPIVID_CMD_REG_SLICECMDS,
-      message_count | (slice_index << 8) };
+  ret = bcm2711_rpivid_command_append(
+    command, BCM2711_RPIVID_CMD_REG_SLICECMDS,
+    message_count | (slice_index << 8));
   for (uint32_t message = 0; message < message_count; message++)
     {
-      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-        { BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 4u * message,
-          messages[message] };
+      if (ret == 0)
+        {
+          ret = bcm2711_rpivid_command_append(
+            command, BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 4u * message,
+            messages[message]);
+        }
     }
-  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-    { BCM2711_RPIVID_CMD_REG_SPS0, frame->sps0 };
-  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-    { BCM2711_RPIVID_CMD_REG_SPS1, frame->sps1 };
-  entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-    { BCM2711_RPIVID_CMD_REG_PPS, frame->pps };
-  ret = bcm2711_rpivid_command_append_batch(command, entries, index);
+  if (ret == 0)
+    ret = bcm2711_rpivid_command_append(command,
+                                        BCM2711_RPIVID_CMD_REG_SPS0,
+                                        frame->sps0);
+  if (ret == 0)
+    ret = bcm2711_rpivid_command_append(command,
+                                        BCM2711_RPIVID_CMD_REG_SPS1,
+                                        frame->sps1);
+  if (ret == 0)
+    ret = bcm2711_rpivid_command_append(command,
+                                        BCM2711_RPIVID_CMD_REG_PPS,
+                                        frame->pps);
   if (ret == 0 && slice_index == 0u && sps->scaling_list_enabled)
     {
       ret = rpivid_scaling_append(command, &pps->scaling_list);
@@ -644,9 +641,9 @@ static int rpivid_pred_append_tiles(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_idr_plan_s *frame, uint32_t slice_base,
-  uint32_t tiles, uint32_t message_count, const uint16_t *messages,
-  struct bcm2711_rpivid_command_entry_s *entries, uint32_t capacity)
+  uint32_t tiles, uint32_t message_count, const uint16_t *messages)
 {
+  struct bcm2711_rpivid_command_entry_s entries[16];
   uint32_t columns = (uint32_t)pps->num_tile_columns_minus1 + 1u;
   uint32_t tile_x = 0;
   uint32_t tile_y = 0;
@@ -657,12 +654,8 @@ static int rpivid_pred_append_tiles(
   unsigned int index;
   int ret;
 
-  if (capacity < 8u)
-    {
-      return -EINVAL;
-    }
   ret = rpivid_pred_geometry_header_append(
-    command, sps, pps, frame, 0u, message_count, messages, entries, capacity);
+    command, sps, pps, frame, 0u, message_count, messages);
   if (ret < 0)
     {
       return ret;
@@ -742,19 +735,15 @@ static int rpivid_pred_append_wpp(
   const struct bcm2711_rpivid_hevc_sps_s *sps,
   const struct bcm2711_rpivid_hevc_pps_s *pps,
   const struct bcm2711_rpivid_hevc_idr_plan_s *frame, uint32_t slice_base,
-  uint32_t width_value, uint32_t message_count, const uint16_t *messages,
-  struct bcm2711_rpivid_command_entry_s *entries, uint32_t capacity)
+  uint32_t width_value, uint32_t message_count, const uint16_t *messages)
 {
+  struct bcm2711_rpivid_command_entry_s entries[16];
   uint32_t end_x = frame->ctb_width - 1u;
   unsigned int index;
   int ret;
 
-  if (capacity < 12u)
-    {
-      return -EINVAL;
-    }
   ret = rpivid_pred_geometry_header_append(
-    command, sps, pps, frame, 0u, message_count, messages, entries, capacity);
+    command, sps, pps, frame, 0u, message_count, messages);
   if (ret < 0)
     {
       return ret;
@@ -3834,8 +3823,6 @@ static int rpivid_pred_job_append(
   struct bcm2711_rpivid_hevc_idr_plan_s frame;
   struct bcm2711_rpivid_bitstream_request_s bitstream;
   struct bcm2711_rpivid_hevc_prob_request_s probability;
-  struct bcm2711_rpivid_command_entry_s entries[
-    BCM2711_RPIVID_HEVC_SLICE_MAX_MESSAGES + 16u];
   uint32_t ctb_size;
   uint32_t slice_qp;
   uint32_t needed;
@@ -3848,7 +3835,6 @@ static int rpivid_pred_job_append(
   uint32_t original_padded;
   size_t original_used;
   size_t nal_size;
-  unsigned int index = 0;
   int ret;
 
   if (command == NULL || dpb == NULL || sps == NULL || pps == NULL ||
@@ -3997,35 +3983,25 @@ static int rpivid_pred_job_append(
     {
       ret = rpivid_pred_append_tiles(
         command, sps, pps, &frame, slice_base, tiles, local.message_count,
-        local.messages, entries,
-        (uint32_t)(sizeof(entries) / sizeof(entries[0])));
+        local.messages);
     }
   else if (pps->entropy_coding_sync_enabled)
     {
       ret = rpivid_pred_append_wpp(
         command, sps, pps, &frame, slice_base, width_value,
-        local.message_count, local.messages, entries,
-        (uint32_t)(sizeof(entries) / sizeof(entries[0])));
+        local.message_count, local.messages);
     }
   else
     {
-      uint32_t split = 1u + local.message_count + 3u;
+      struct bcm2711_rpivid_command_entry_s entries[9];
+      unsigned int index = 0;
 
-      index = 0;
-      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-        { BCM2711_RPIVID_CMD_REG_SLICECMDS, local.message_count };
-      for (uint32_t message = 0; message < local.message_count; message++)
+      ret = rpivid_pred_geometry_header_append(
+        command, sps, pps, &frame, 0u, local.message_count, local.messages);
+      if (ret < 0)
         {
-          entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-            { BCM2711_RPIVID_CMD_SLICE_MSG_FIRST + 4u * message,
-              local.messages[message] };
+          goto rollback;
         }
-      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-        { BCM2711_RPIVID_CMD_REG_SPS0, frame.sps0 };
-      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-        { BCM2711_RPIVID_CMD_REG_SPS1, frame.sps1 };
-      entries[index++] = (struct bcm2711_rpivid_command_entry_s)
-        { BCM2711_RPIVID_CMD_REG_PPS, frame.pps };
       entries[index++] = (struct bcm2711_rpivid_command_entry_s)
         { BCM2711_RPIVID_CMD_REG_SLICESTART, 0u };
       entries[index++] = (struct bcm2711_rpivid_command_entry_s)
@@ -4044,16 +4020,7 @@ static int rpivid_pred_job_append(
         { BCM2711_RPIVID_CMD_REG_CONTROL, 0u };
       entries[index++] = (struct bcm2711_rpivid_command_entry_s)
         { BCM2711_RPIVID_CMD_REG_STATUS, frame.final_status };
-      ret = bcm2711_rpivid_command_append_batch(command, entries, split);
-      if (ret == 0 && sps->scaling_list_enabled)
-        {
-          ret = rpivid_scaling_append(command, &pps->scaling_list);
-        }
-      if (ret == 0)
-        {
-          ret = bcm2711_rpivid_command_append_batch(command, entries + split,
-                                                    index - split);
-        }
+      ret = bcm2711_rpivid_command_append_batch(command, entries, index);
     }
   if (ret < 0)
     {
