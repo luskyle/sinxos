@@ -979,3 +979,5 @@ RPiVid clock11 显式关闭再开启真机验收（2026-12-25）：`--rpivid-ses
 RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过（独占GIC IRQ130、W1C清latch回读、屏蔽/恢复顺序、restored=1），原SD/CRC恢复；真实owned源中断交付与HEVC解码输出仍未验收，`hardware_verified=false`。
 
 RPiVid命令/phase-1自检真机验收（2026-12-25）：`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS ... plan=1 ... reset=1 recovery_error=0`，确认identity复制与16KB栈溢出两处修复，原SD/CRC恢复；真实HEVC解码输出与作业执行仍未验收，`hardware_verified=false`。
+
+Framebuffer真实DTB与release响应阶段（2026-12-25）：修正`/soc/fb -> /soc/firmware -> mailbox`两级绑定校验，并仅对精确零长度release响应放宽成功位；完整video/mailbox回归、配置隔离与`--framebuffer-cli` ARM64构建通过。真机configure已运行但修复镜像尚未物理断电后复验，`hardware_verified=false`，全硬件目标仍未完成。

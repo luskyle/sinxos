@@ -39,10 +39,13 @@ void putreg32(uint32_t value,unsigned long address)
 {
   uint32_t *b=(uint32_t *)bcm2835_mailbox_buffer_address();
   assert(address==BASE+0x20&&value==BUS+8&&flushed&&!submitted);submitted++;
-  if(mode==6||mode==10||mode==11)
+  if(mode==6||mode==10||mode==11||mode==13)
     {
       assert(b[0]==24&&b[1]==0&&b[2]==0x48001&&b[3]==0&&b[4]==0&&b[5]==0);
-      b[1]=OK;b[4]=mode==10?OK|4:OK;if(mode==11)b[5]=1;return;
+      b[1]=OK;
+      b[4]=mode==10?OK|4:mode==13?0:OK;
+      if(mode==11)b[5]=1;
+      return;
     }
   assert(b[0]==124&&b[1]==0&&b[2]==0x48003&&b[3]==8&&b[4]==8&&
          b[5]==1920&&b[6]==1080&&b[7]==0x48004&&b[8]==8&&b[9]==8&&
@@ -115,7 +118,7 @@ int main(int argc,char **argv)
   if(mode==4){t[1].value=t[0].value;assert(bcm2835_mailbox_properties(BASE,BUS,t,6)==-EINVAL);return 0;}
   if(mode==5){uint32_t x[3][20];struct bcm2835_mailbox_tag_s q[3];for(int i=0;i<3;i++){for(int j=0;j<20;j++)x[i][j]=0;q[i]=(struct bcm2835_mailbox_tag_s){i+1,x[i],20,0};}assert(bcm2835_mailbox_properties(BASE,BUS,q,3)==-E2BIG);return 0;}
   if(mode==8)unlock_result=-EIO;
-  if(mode==6||mode==10||mode==11){struct bcm2835_mailbox_tag_s z={0x48001,NULL,0,99};int r=bcm2835_mailbox_properties(BASE,BUS,&z,1);assert(r==(mode==10||mode==11?-EIO:0));if(r==0)assert(z.response_words==0);return 0;}
+  if(mode==6||mode==10||mode==11||mode==13){struct bcm2835_mailbox_tag_s z={0x48001,NULL,0,99};int r=bcm2835_mailbox_properties(BASE,BUS,&z,1);assert(r==(mode==10||mode==11?-EIO:0));if(r==0)assert(z.response_words==0);return 0;}
   int ret=bcm2835_mailbox_properties(BASE,BUS,t,6);
   if(mode==0){
     assert(ret==0&&flushed==1&&invalidated==1&&received==1);

@@ -380,3 +380,13 @@ VideoCore alias和`0xc0000000 + physical` DMA alias，并统一发布为Pi 4外�
 构建配置隔离测试通过。真机首次`--framebuffer-cli`在早期保留处PANIC，
 修复后镜像尚未上板，framebuffer设备/物理显示验收仍为
 `hardware_verified=false`。
+
+Firmware DTB拓扑与零长度release响应修正（2026-12-25）：真实Pi 4 DTB中
+`/soc/fb`的`firmware` phandle指向`/soc/firmware`，后者用`mboxes`绑定
+mailbox；资源校验现显式核对两级链路，并拒绝直连mailbox、错误mboxes和
+禁用firmware节点。第二次真机配置成功后，零长度`0x00048001` release
+在部分固件上返回响应大小为0且不带通常的成功位，mailbox事务现仅对该
+精确形态接受，同时保持tag、请求/响应长度、消息大小、终止符与事务有效性
+检查。完整video回归、mailbox回归、构建配置隔离和`--framebuffer-cli`
+镜像构建通过；真机configure已运行但release不确定路径停在PANIC，需物理
+断电后复验，`hardware_verified=false`。

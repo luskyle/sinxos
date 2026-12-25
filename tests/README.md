@@ -4785,3 +4785,10 @@ Framebuffer早期预留失败诊断与地址归一化（2026-12-25）：
 `test_rpi4b_hardware_ram_unit.py`验证命令顺序与恢复屏障。完整video回归、
 构建配置隔离和`--framebuffer-cli` ARM64镜像构建通过；真机首次运行PANIC
 记录已归档，修复后的真机命令序列尚未执行，`hardware_verified=false`。
+
+Framebuffer真实DTB拓扑与release响应回归（2026-12-25）：`fixture.dts`改为
+真实Pi 4的`fb -> firmware -> mbox`两级链路，`test_platform.c`新增直连
+mailbox、错误mboxes与禁用firmware三类拒绝；mailbox反向控制新增零长度
+release响应不带成功位但仍有效的形态，并保留非零/异常响应拒绝。完整video、
+mailbox与构建配置隔离测试通过；真机配置已执行但清理不确定，修复镜像
+需物理断电后复验，尚不能标记全硬件完成。

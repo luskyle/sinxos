@@ -230,7 +230,9 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
                   if (g_mailbox_buffer[word] != tags[i].tag ||
                       g_mailbox_buffer[word + 1] !=
                         tags[i].value_words * sizeof(uint32_t) ||
-                      (g_mailbox_buffer[word + 2] & MBOX_RESPONSE_OK) == 0 ||
+                      ((g_mailbox_buffer[word + 2] & MBOX_RESPONSE_OK) == 0 &&
+                       !(count == 1 && tags[0].value_words == 0 &&
+                         response_bytes == 0)) ||
                       response_bytes > tags[i].value_words * sizeof(uint32_t) ||
                       (response_bytes & (sizeof(uint32_t) - 1u)) != 0)
                     {

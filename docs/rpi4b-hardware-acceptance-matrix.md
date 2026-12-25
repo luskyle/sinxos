@@ -56,3 +56,5 @@
 
 只有全部证据与验收范围匹配后，才在清单中改变某项状态。自动化测试和
 ARM64 构建记录继续单独保存，不替代上述真机证据。
+
+Framebuffer早期预留阶段（2026-12-25）：RAM加载的`--framebuffer-cli`首次因真实DTB链路误判返回`-19`，随后修正为`fb -> firmware -> mbox`并进入configure；固件零长度release不带成功位导致第二次PANIC。代码、主机回归和镜像已修正，第三次因板卡未恢复未加载。此项仍为未验收，需一次GLOBAL_EN物理断电后执行，`hardware_verified=false`。

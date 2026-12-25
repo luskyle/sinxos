@@ -42,9 +42,17 @@
       phandle = <0x10>;
     };
 
+    rpifirmware: firmware {
+      compatible = "raspberrypi,bcm2835-firmware", "simple-mfd";
+      mboxes = <&ramfb>;
+      dma-ranges;
+      status = "okay";
+      phandle = <0x11>;
+    };
+
     fb {
       compatible = "brcm,bcm2708-fb";
-      firmware = <&ramfb>;
+      firmware = <&rpifirmware>;
       status = "okay";
     };
   };

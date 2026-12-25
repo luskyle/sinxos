@@ -222,7 +222,16 @@ int bcm2835_framebuffer_release(uintptr_t mailbox_base,
      .response_words = 0};
   int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
                                         &tag, 1);
-  return ret == 0 && tag.response_words != 0 ? -EIO : ret;
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  /* Some firmware accepts the zero-length release with a response size of
+   * zero even though it omits the usual success bit. The transaction has
+   * already checked the tag, lengths, message size and terminator.
+   */
+  return tag.response_words == 0 ? 0 : -EIO;
 }
 
 int bcm2835_framebuffer_blank(uintptr_t mailbox_base,

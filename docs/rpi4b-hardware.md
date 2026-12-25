@@ -11878,3 +11878,27 @@ RAM镜像首次启动在`up_allocate_heap`中打印
 当前板卡仍因旧镜像PANIC需要物理断电，修复镜像尚未上板；真实早期堆截断、
 `/dev/fb0` VFS、fb shell、HDMI/DSI物理像素、HPD/DDC/VSync/page flip仍未
 验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Pi 4B framebuffer真实DTB绑定与release响应修正（2026-12-25）：修正后的
+`--framebuffer-cli`镜像经U-Boot XMODEM-1K加载到RAM（SD启动文件未写）：
+首轮真实DTB校验返回`-19`并进入无framebuffer shell。核对板卡加载的
+`bcm2711-rpi-4-b.dtb`确认`/soc/fb`的`firmware` phandle指向
+`/soc/firmware`，后者才通过`mboxes`指向mailbox；旧校验错误要求前一级
+直接指向mailbox。修正为两级拓扑校验并新增“直连mailbox、错误mboxes、
+firmware禁用”反向控制。修复后再次上板，configure成功但随后
+`heap: early framebuffer release is uncertain`并PANIC；对照Raspberry Pi
+Linux `bcm2708_fb`实现和property协议，确认部分固件会将零长度的
+`0x00048001` release响应大小写成0且不带通常的0x80000000成功位。现只对
+“单tag、零请求/零响应长度”精确放宽这一成功位，仍要求tag回显、长度、
+完整消息大小、终止符和事务状态全部正确，其他错误保持拒绝。完整
+`tests/video/run_tests.sh`、mailbox回归、`tests/test_rpi4b_build_config.sh`
+与`--framebuffer-cli` ARM64构建通过；修复镜像SHA-256为
+`6d2848527422c2afe8ad63908a6b377a9d7df03134cffb50a07df4209374ccf5`
+（`sinxos-init`）和
+`957accfe9e6c4fc8a0688cd734f1a067edb85f18a74ad1c8aa65bb111c977036`
+（`sinxos-rpi4b.img`）。两轮日志归档到
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-dtb-release-20261225-arm64`。
+第三轮因旧安全PANIC停留在无shell状态，未加载修复镜像，不能宣称已真机
+验收；下次开始前需对GLOBAL_EN做一次完整物理断电。真实早期堆截断、
+`/dev/fb0`、fb shell命令、HDMI/DSI像素、HPD/DDC/VSYNC/page flip仍为
+`hardware_verified=false`，全部20类硬件目标仍未完成。

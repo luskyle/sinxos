@@ -19,7 +19,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   -I"${root}/tests/genet/include" -I"${root}" \
   "${root}/tests/mailbox/test_properties.c" \
   "${root}/drivers/mailbox/bcm2835_mailbox.c" -o "${properties_binary}"
-for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12; do
+for mode in 0 1 2 3 4 5 6 7 8 9 10 11 12 13; do
   "${properties_binary}" "${mode}"
 done
 if [[ ${SINXOS_DTINFO_LIBFDT_DIR+x} ]]; then

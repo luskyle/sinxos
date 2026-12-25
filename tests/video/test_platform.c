@@ -325,6 +325,21 @@ static void resources_rejections(void)
 
   open_fixture();
   node = fdt_path_offset(active, "/soc/fb");
+  assert(fdt_setprop_u32(active, node, "firmware", 0x10) == 0);
+  assert(resources_result() == -ENODEV);
+
+  open_fixture();
+  node = fdt_path_offset(active, "/soc/firmware");
+  assert(fdt_setprop_u32(active, node, "mboxes", 0x99) == 0);
+  assert(resources_result() == -ENODEV);
+
+  open_fixture();
+  node = fdt_path_offset(active, "/soc/firmware");
+  assert(fdt_setprop_string(active, node, "status", "disabled") == 0);
+  assert(resources_result() == -ENODEV);
+
+  open_fixture();
+  node = fdt_path_offset(active, "/soc/fb");
   assert(fdt_setprop_u32(active, node, "reg", 0) == 0);
   assert(resources_result() == -ENOTSUP);
 

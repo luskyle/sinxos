@@ -44,17 +44,34 @@ static int boolean_property(const void *fdt, int node, const char *name,
 static int validate_firmware_path(const void *fdt, int mailbox)
 {
   static const char compatible[] = "brcm,bcm2708-fb";
+  static const char firmware_compatible[] = "raspberrypi,bcm2835-firmware";
   int fb;
+  int firmware;
   int soc;
   int ret;
 
   soc = dtb_path_offset(fdt, "/soc");
   fb = dtb_path_offset(fdt, "/soc/fb");
+  firmware = dtb_next_compatible(fdt, -1, firmware_compatible);
   if (soc < 0 || fb < 0 || dtb_parent(fdt, fb) != soc ||
       dtb_node_available_recursive(fdt, fb) != 1 ||
       dtb_next_compatible(fdt, -1, compatible) != fb ||
       dtb_next_compatible(fdt, fb, compatible) != DTB_ERR_NOTFOUND ||
-      dtb_property_node(fdt, fb, "firmware") != mailbox)
+      firmware < 0 || dtb_parent(fdt, firmware) != soc ||
+      dtb_node_available_recursive(fdt, firmware) != 1 ||
+      dtb_next_compatible(fdt, firmware, firmware_compatible) !=
+        DTB_ERR_NOTFOUND ||
+      dtb_property_node(fdt, fb, "firmware") != firmware)
+    {
+      return -ENODEV;
+    }
+
+  /* The Pi 4 firmware node uses mboxes to select the mailbox. The fb node's
+   * firmware phandle identifies this firmware node, rather than the mailbox
+   * directly. Keep the whole chain explicit so an unrelated node cannot
+   * satisfy either link.
+   */
+  if (dtb_property_node(fdt, firmware, "mboxes") != mailbox)
     {
       return -ENODEV;
     }
@@ -81,7 +98,7 @@ static int validate_firmware_path(const void *fdt, int mailbox)
     }
 
   ret = dtb_property_node(fdt, fb, "firmware");
-  return ret == mailbox ? 0 : -EINVAL;
+  return ret == firmware ? 0 : -EINVAL;
 }
 
 static int add_region(
