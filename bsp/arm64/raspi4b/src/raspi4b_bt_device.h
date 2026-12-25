@@ -7,6 +7,9 @@
 
 #include "raspi4b_bt_bus.h"
 #include "raspi4b_bt_platform.h"
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+#include "raspi4b_bt_aux_irq.h"
+#endif
 
 struct raspi4b_bt_device_config_s
 {
@@ -19,6 +22,7 @@ struct raspi4b_bt_device_config_s
   struct bcm2711_pin_config_s original_console[RASPI4B_BT_CONSOLE_PINS];
   struct bcm2711_pin_config_s original_bt[RASPI4B_BT_PINS];
   struct raspi4b_bt_provider_config_s provider;
+  struct raspi4b_bt_receive_s receive;
 };
 
 struct raspi4b_bt_device_s
@@ -27,6 +31,11 @@ struct raspi4b_bt_device_s
   struct raspi4b_bt_provider_s provider;
   struct raspi4b_bt_platform_s platform;
   struct raspi4b_bt_bus_s bus;
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+  struct raspi4b_aux_irq_s aux_irq;
+  struct raspi4b_aux_uart_irq_s aux_uart_irq;
+  struct raspi4b_bt_aux_irq_s bt_aux_irq;
+#endif
   bool ready;
   bool fault;
 };

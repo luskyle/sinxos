@@ -12,6 +12,9 @@
 #include "sinxos/libs/fdt.h"
 #include "sinxos/string.h"
 #include "raspi4b_bt_device.h"
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+#include "raspi4b_aux_irq_board.h"
+#endif
 #include "raspi4b_clock.h"
 #include "raspi4b_mailbox.h"
 #include "raspi4b_pinctrl.h"
@@ -49,6 +52,17 @@ static int finish_initialize(struct raspi4b_bt_device_s *device,
       device->fault = true;
       return ret;
     }
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+  if (device->aux_irq.identity != NULL)
+    {
+      int cleanup = raspi4b_aux_irq_close(&device->aux_irq);
+      if (cleanup < 0)
+        {
+          device->fault = true;
+          return -EUCLEAN;
+        }
+    }
+#endif
   memset(device, 0, sizeof(*device));
   g_bt_device_claimed = false;
   return ret;
@@ -281,6 +295,25 @@ int raspi4b_bt_device_initialize_board(
       return fail_before_bus(device, ret);
     }
 
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+  ret = raspi4b_aux_irq_initialize_board(&device->aux_irq);
+  if (ret == 0)
+    {
+      ret = raspi4b_bt_aux_irq_initialize(
+        &device->bt_aux_irq, &device->aux_irq, &device->aux_uart_irq,
+        direct_now_us, NULL);
+    }
+  if (ret == 0)
+    {
+      ret = raspi4b_bt_aux_irq_receive(&device->bt_aux_irq,
+                                       &config.receive);
+    }
+  if (ret < 0)
+    {
+      return fail_before_bus(device, ret);
+    }
+#endif
+
   struct raspi4b_bt_bus_config_s bus =
   {
     .fdt = config.fdt,
@@ -289,7 +322,10 @@ int raspi4b_bt_device_initialize_board(
     .mmio_size = config.mmio_size,
     .io = config.io,
     .pinctrl = config.pinctrl,
-    .platform = device->platform
+    .platform = device->platform,
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+    .receive = config.receive
+#endif
   };
   memcpy(bus.original_console, config.original_console,
          sizeof(bus.original_console));
@@ -373,6 +409,17 @@ int raspi4b_bt_device_close(struct raspi4b_bt_device_s *device)
       device->fault = true;
       return ret;
     }
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+  if (device->aux_irq.identity != NULL)
+    {
+      ret = raspi4b_aux_irq_close(&device->aux_irq);
+      if (ret < 0)
+        {
+          device->fault = true;
+          return ret;
+        }
+    }
+#endif
   memset(device, 0, sizeof(*device));
   g_bt_device_claimed = false;
   return 0;
@@ -398,6 +445,17 @@ int raspi4b_bt_device_recover_close(struct raspi4b_bt_device_s *device)
       device->fault = true;
       return ret;
     }
+#ifdef CONFIG_RASPI4B_AUX_IRQ
+  if (device->aux_irq.identity != NULL)
+    {
+      ret = raspi4b_aux_irq_recover_close(&device->aux_irq);
+      if (ret < 0)
+        {
+          device->fault = true;
+          return ret;
+        }
+    }
+#endif
   memset(device, 0, sizeof(*device));
   g_bt_device_claimed = false;
   return 0;

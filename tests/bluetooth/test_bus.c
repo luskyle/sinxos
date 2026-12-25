@@ -402,6 +402,46 @@ static void initialized(struct fixture_s *f)
   assert(m->pin_writes == 6); /* Console pins stayed untouched. */
 }
 
+static struct raspi4b_bt_bus_s *g_receive_bus;
+static unsigned int g_receive_calls;
+static int g_receive_fail_stop;
+
+static int model_receive_initialize(void *context,
+                                    struct bcm2835_aux_uart_s *uart)
+{
+  struct raspi4b_bt_bus_s *bus = context;
+  assert(bus == g_receive_bus && uart == &bus->core);
+  g_receive_calls |= 1u;
+  return 0;
+}
+
+static int model_receive_start(void *context)
+{
+  struct raspi4b_bt_bus_s *bus = context;
+  assert(bus == g_receive_bus && bus->receive.initialize != NULL);
+  g_receive_calls |= 2u;
+  return 0;
+}
+
+static int model_receive_read(void *context, uint8_t *bytes, size_t count,
+                              unsigned int timeout_us)
+{
+  struct raspi4b_bt_bus_s *bus = context;
+  assert(bus == g_receive_bus && bytes != NULL && count != 0 &&
+         timeout_us != 0);
+  memset(bytes, 0x3c, count);
+  g_receive_calls |= 4u;
+  return 0;
+}
+
+static int model_receive_stop(void *context)
+{
+  struct raspi4b_bt_bus_s *bus = context;
+  assert(bus == g_receive_bus && (g_receive_calls & 3u) == 3u);
+  g_receive_calls |= 8u;
+  return g_receive_fail_stop ? -EIO : 0;
+}
+
 static void closed(struct fixture_s *f)
 {
   struct model_s *m = &f->model;
@@ -430,6 +470,42 @@ static void normal(void)
   closed(&f);
   assert(f.model.acquire_calls == 1 && f.model.power_on_calls == 1 &&
          f.model.power_off_calls == 1 && f.model.release_calls == 1);
+}
+
+static void optional_receive(void)
+{
+  struct fixture_s f;
+  uint8_t rx[2];
+
+  setup(&f);
+  g_receive_bus = &f.bus;
+  g_receive_calls = 0;
+  g_receive_fail_stop = 0;
+  f.config.receive = (struct raspi4b_bt_receive_s)
+    {model_receive_initialize, model_receive_start, model_receive_read,
+     model_receive_stop, &f.bus};
+  initialized(&f);
+  assert(g_receive_calls == 3u);
+  assert(!raspi4b_bt_bus_read(&f.bus, rx, sizeof(rx), 100));
+  assert(rx[0] == 0x3c && rx[1] == 0x3c &&
+         (g_receive_calls & 4u) != 0);
+  assert(!raspi4b_bt_bus_close(&f.bus));
+  assert(g_receive_calls == 15u);
+  closed(&f);
+
+  setup(&f);
+  g_receive_bus = &f.bus;
+  g_receive_calls = 0;
+  g_receive_fail_stop = 1;
+  f.config.receive = (struct raspi4b_bt_receive_s)
+    {model_receive_initialize, model_receive_start, model_receive_read,
+     model_receive_stop, &f.bus};
+  initialized(&f);
+  assert(raspi4b_bt_bus_close(&f.bus) == -EUCLEAN && f.bus.fault &&
+         f.bus.receive.stop != NULL);
+  g_receive_fail_stop = 0;
+  assert(!raspi4b_bt_bus_recover_close(&f.bus));
+  closed(&f);
 }
 
 static void constraints(void)
@@ -652,6 +728,7 @@ int main(int argc, char **argv)
   assert(argc == 2);
   load_fixture(argv[1]);
   normal();
+  optional_receive();
   constraints();
   invalid_config();
   runtime_faults();

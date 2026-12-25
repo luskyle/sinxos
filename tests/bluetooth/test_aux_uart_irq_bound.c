@@ -55,6 +55,7 @@ irqstate_t up_irq_save(void) { return 0; }
 void up_irq_restore(irqstate_t f) { (void)f; }
 void up_enable_irq(int irq) { (void)irq; }
 void up_disable_irq(int irq) { (void)irq; }
+void up_udelay(unsigned int microseconds) { (void)microseconds; }
 
 static int gic_attach(void *ctx, xcpt_t h, void *a)
 {
@@ -107,6 +108,13 @@ static struct bcm2835_aux_uart_ops_s uops =
   { mread, mwrite, mbarrier, mnow, mrelax, &aux };
 
 static int notify(void *arg) { (void)arg; return 0; }
+
+static uint64_t now_us(void *context)
+{
+  static uint64_t now;
+  (void)context;
+  return now++;
+}
 
 static void reset(void)
 {
@@ -174,6 +182,25 @@ int main(void)
 
   assert(raspi4b_aux_uart_irq_detach(&session) == 0);
   assert(!owner.attached && !gic.attached && session.identity == NULL);
+
+  /* The IRQ ring and its read helper preserve byte order and clear the
+   * caller buffer on an empty timeout. */
+  reset(); init_both(&uart, &session);
+  assert(raspi4b_aux_uart_irq_attach(&session, &uart, &owner) == 0);
+  assert(raspi4b_aux_uart_irq_start(&session) == 0);
+  aux.iir = 0xc4;
+  aux.lsr = 0x61;
+  aux.rx[0] = 0x5a;
+  aux.rx_count = 1;
+  aux.rx_pos = 0;
+  assert(owner.handlers[0].handle(owner.handlers[0].argument) == 0);
+  unsigned char byte = 0;
+  assert(raspi4b_aux_uart_irq_read(&session, &byte, 1, 100, now_us, NULL) == 0);
+  assert(byte == 0x5a);
+  memset(&byte, 0xaa, 1);
+  assert(raspi4b_aux_uart_irq_read(&session, &byte, 1, 100, now_us, NULL) ==
+         -ETIMEDOUT);
+  assert(byte == 0);
 
   /* Attach succeeds and installs the UART slot with working callbacks. */
   reset(); init_both(&uart, &session);

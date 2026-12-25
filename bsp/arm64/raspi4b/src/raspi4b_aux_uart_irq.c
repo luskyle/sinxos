@@ -5,7 +5,9 @@
 
 #include "sinxos/errno.h"
 #include "sinxos/string.h"
+#include "sinxos/arch/arch.h"
 
+#include "sinxos/arch/irq.h"
 #include "raspi4b_aux_uart_irq.h"
 
 static bool valid(struct raspi4b_aux_uart_irq_s *session)
@@ -212,5 +214,51 @@ int raspi4b_aux_uart_irq_recover_close(
       return ret;
     }
   memset(session, 0, sizeof(*session));
+  return 0;
+}
+
+int raspi4b_aux_uart_irq_read(struct raspi4b_aux_uart_irq_s *session,
+                              uint8_t *bytes, size_t count,
+                              unsigned int timeout_us,
+                              uint64_t (*now_us)(void *context),
+                              void *now_context)
+{
+  uint64_t start;
+  unsigned int polls = 0;
+  size_t got = 0;
+
+  if (!valid(session) || session->uart == NULL || bytes == NULL ||
+      count == 0 || timeout_us == 0 || timeout_us > 1000000u ||
+      now_us == NULL)
+    {
+      return -EINVAL;
+    }
+  if (!session->started || session->fault)
+    {
+      return session->fault ? -EUCLEAN : -ENODEV;
+    }
+  start = now_us(now_context);
+  while (got < count)
+    {
+      int ret = bcm2835_aux_uart_rx_pop(session->uart, &bytes[got]);
+
+      if (ret == 1)
+        {
+          got++;
+          continue;
+        }
+      if (ret != -EAGAIN)
+        {
+          memset(bytes, 0, count);
+          return ret;
+        }
+      if (now_us(now_context) - start >= timeout_us ||
+          ++polls > timeout_us * 2u + 1024u)
+        {
+          memset(bytes, 0, count);
+          return -ETIMEDOUT;
+        }
+      up_udelay(1);
+    }
   return 0;
 }

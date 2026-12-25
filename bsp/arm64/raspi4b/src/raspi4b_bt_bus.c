@@ -122,6 +122,17 @@ static int close_resources(struct raspi4b_bt_bus_s *bus, bool recover)
 {
   int ret;
   bus->ready = false;
+  if (bus->receive.stop != NULL)
+    {
+      ret = bus->receive.stop(bus->receive.context);
+      if (ret < 0)
+        {
+          bus->cleanup_error = ret;
+          bus->fault = true;
+          return ret;
+        }
+      bus->receive.stop = NULL;
+    }
   if (bus->core.identity != NULL)
     {
       if (bus->core.fault)
@@ -292,6 +303,16 @@ int raspi4b_bt_bus_read(struct raspi4b_bt_bus_s *bus,
     {
       return ret;
     }
+  if (bus->receive.read != NULL)
+    {
+      ret = bus->receive.read(bus->receive.context, bytes, count,
+                              timeout_us);
+      if (ret < 0)
+        {
+          memset(bytes, 0, count);
+        }
+      return ret;
+    }
   ret = bcm2835_aux_uart_read(&bus->core, bytes, count, timeout_us);
   if (bus->core.fault)
     {
@@ -325,6 +346,15 @@ int raspi4b_bt_bus_initialize(struct raspi4b_bt_bus_s *bus,
       config->io.read == NULL || config->io.write == NULL ||
       config->io.barrier == NULL || config->io.now_us == NULL ||
       config->io.relax == NULL)
+    {
+      return -EINVAL;
+    }
+  if ((config->receive.initialize == NULL) !=
+      (config->receive.start == NULL) ||
+      (config->receive.initialize == NULL) !=
+      (config->receive.read == NULL) ||
+      (config->receive.initialize == NULL) !=
+      (config->receive.stop == NULL))
     {
       return -EINVAL;
     }
@@ -396,8 +426,20 @@ int raspi4b_bt_bus_initialize(struct raspi4b_bt_bus_s *bus,
     }
   if (ret == 0)
     {
+      bus->receive = config->receive;
+      if (bus->receive.initialize != NULL)
+        {
+          ret = bus->receive.initialize(bus->receive.context, &bus->core);
+        }
+    }
+  if (ret == 0)
+    {
       bus->power_attempted = true;
       ret = normal(bus->platform.power_on(bus->platform.context));
+    }
+  if (ret == 0 && bus->receive.start != NULL)
+    {
+      ret = bus->receive.start(bus->receive.context);
     }
   if (ret == 0)
     {

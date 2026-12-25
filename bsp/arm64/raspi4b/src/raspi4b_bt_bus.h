@@ -50,6 +50,16 @@ struct raspi4b_bt_platform_s
   void *context;
 };
 
+struct raspi4b_bt_receive_s
+{
+  int (*initialize)(void *context, struct bcm2835_aux_uart_s *uart);
+  int (*start)(void *context);
+  int (*read)(void *context, uint8_t *bytes, size_t count,
+              unsigned int timeout_us);
+  int (*stop)(void *context);
+  void *context;
+};
+
 struct raspi4b_bt_bus_config_s
 {
   const void *fdt; /* Immutable through initialize; not retained. */
@@ -63,6 +73,11 @@ struct raspi4b_bt_bus_config_s
   /* Exact original state for BT GPIO30..33 indexed by pin - 30. */
   struct bcm2711_pin_config_s original_bt[RASPI4B_BT_PINS];
   struct raspi4b_bt_platform_s platform;
+  /* Optional receive backend. When all callbacks are NULL, bt_bus_read uses
+   * the original polled AUX UART path. A configured backend owns RX setup,
+   * IRQ start and teardown in the documented bus lifecycle.
+   */
+  struct raspi4b_bt_receive_s receive;
 };
 
 struct raspi4b_bt_bus_s
@@ -73,6 +88,7 @@ struct raspi4b_bt_bus_s
   struct raspi4b_bt_resources_s resources;
   struct raspi4b_bt_io_s io;
   struct raspi4b_bt_platform_s platform;
+  struct raspi4b_bt_receive_s receive;
   uint32_t aux_clock_hz;
   int error;
   int cleanup_error;
@@ -81,6 +97,7 @@ struct raspi4b_bt_bus_s
   bool ready;
   bool fault;
 };
+
 
 /* Resident zero-initialized bus. The BSP owner serializes all calls. Order:
  * pure DTB/mapping/original pin checks -> platform acquire (radio off and AUX

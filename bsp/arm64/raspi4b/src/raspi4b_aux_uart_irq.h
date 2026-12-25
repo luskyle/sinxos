@@ -56,3 +56,12 @@ int raspi4b_aux_uart_irq_detach(struct raspi4b_aux_uart_irq_s *session);
  */
 int raspi4b_aux_uart_irq_recover_close(
   struct raspi4b_aux_uart_irq_s *session);
+
+/* Optional byte-consumer view used by board owners that want to replace a
+ * polling UART read with the prepared RX ring. It does not touch hardware and
+ * returns the same timeout/error shape as the polling AUX UART read. */
+int raspi4b_aux_uart_irq_read(struct raspi4b_aux_uart_irq_s *session,
+                              uint8_t *bytes, size_t count,
+                              unsigned int timeout_us,
+                              uint64_t (*now_us)(void *context),
+                              void *now_context);

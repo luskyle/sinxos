@@ -19,8 +19,12 @@
 
 struct raspi4b_aux_irq_gic_ops_s
 {
-  int (*attach)(void *context, xcpt_t handler, void *argument);
-  int (*detach)(void *context, xcpt_t handler, void *argument);
+  int (*attach)(void *context,
+                int (*handler)(int irq, void *context, void *argument),
+                void *argument);
+  int (*detach)(void *context,
+                int (*handler)(int irq, void *context, void *argument),
+                void *argument);
   void (*enable)(void *context);
   void (*disable)(void *context);
   void *context;
