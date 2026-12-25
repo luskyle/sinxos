@@ -981,3 +981,5 @@ RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过（
 RPiVid命令/phase-1自检真机验收（2026-12-25）：`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS ... plan=1 ... reset=1 recovery_error=0`，确认identity复制与16KB栈溢出两处修复，原SD/CRC恢复；真实HEVC解码输出与作业执行仍未验收，`hardware_verified=false`。
 
 Framebuffer真实DTB与release响应阶段（2026-12-25）：修正`/soc/fb -> /soc/firmware -> mailbox`两级绑定校验，并仅对精确零长度release响应放宽成功位；完整video/mailbox回归、配置隔离与`--framebuffer-cli` ARM64构建通过。真机configure已运行但修复镜像尚未物理断电后复验，`hardware_verified=false`，全硬件目标仍未完成。
+
+Framebuffer原始响应诊断阶段（2026-12-25）：保持普通configure/release验证规则不变，新增逐tag原始响应、framebuffer各阶段和早期release快照；早期失败日志直接输出`diag_*`，不追加mailbox事务。完整video、mailbox、平台快照与配置隔离回归以及ARM64构建通过；板卡仍需GLOBAL_EN完整断电后加载诊断镜像，`hardware_verified=false`，全硬件目标仍未完成。

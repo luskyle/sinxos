@@ -6,9 +6,11 @@
 
 #pragma once
 
+#include "sinxos/stdbool.h"
 #include "sinxos/stdint.h"
 
 #define BCM2835_MAILBOX_BUFFER_SIZE 256u
+#define BCM2835_MAILBOX_TAG_CAPACITY 10u
 #define BCM2835_MAILBOX_MAX_VALUE_WORDS \
   ((BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t)) - 6u)
 
@@ -18,6 +20,32 @@ struct bcm2835_mailbox_tag_s
   uint32_t *value; /* Input/output; NULL allowed only when value_words=0. */
   unsigned int value_words; /* Buffer capacity and request payload words. */
   unsigned int response_words; /* Published only after complete validation. */
+};
+
+struct bcm2835_mailbox_tag_diagnostic_s
+{
+  uint32_t tag;
+  uint32_t request_bytes;
+  uint32_t response_status;
+  uint32_t response_bytes;
+};
+
+/* Diagnostic snapshot of one property transaction. It is filled only when
+ * the caller explicitly requests it, including for a response that fails
+ * validation. The response status and response bytes come from the raw tag
+ * header; response bytes exclude the success bit. No firmware request is
+ * issued and no data is retained after the call returns.
+ */
+struct bcm2835_mailbox_diagnostic_s
+{
+  bool response_received;
+  int last_error;
+  unsigned int tag_count;
+  uint32_t message_size;
+  uint32_t response_status;
+  uint32_t terminator;
+  struct bcm2835_mailbox_tag_diagnostic_s tags[
+    BCM2835_MAILBOX_TAG_CAPACITY];
 };
 
 /* The caller must exclusively own the controller and verify that the
@@ -52,6 +80,10 @@ int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,
 int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
                                struct bcm2835_mailbox_tag_s *tags,
                                unsigned int count);
+int bcm2835_mailbox_properties_detailed(
+  uintptr_t base, uint32_t bus_address,
+  struct bcm2835_mailbox_tag_s *tags, unsigned int count,
+  struct bcm2835_mailbox_diagnostic_s *diagnostic);
 int bcm2835_mailbox_firmware_revision(uintptr_t base, uint32_t bus_address,
                                       uint32_t *revision);
 int bcm2835_mailbox_temperature(uintptr_t base, uint32_t bus_address,

@@ -11902,3 +11902,26 @@ Linux `bcm2708_fb`实现和property协议，确认部分固件会将零长度的
 验收；下次开始前需对GLOBAL_EN做一次完整物理断电。真实早期堆截断、
 `/dev/fb0`、fb shell命令、HDMI/DSI像素、HPD/DDC/VSYNC/page flip仍为
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Pi 4B framebuffer原始响应诊断阶段（2026-12-25）：上一提交的镜像再次经
+U-Boot XMODEM-1K加载，仍输出`heap: dynamic DTB reservations are not allocated`
+和`heap: early framebuffer release is uncertain`。本轮不再放宽协议，也不在
+失败后追加新的mailbox事务。`bcm2835_mailbox_properties_detailed()`现保存
+原始外层状态、消息大小、终止符和每个tag的tag/请求长度/响应状态/响应长度；
+`bcm2835_framebuffer_configure_detailed()`分别保存configure和几何查询事务，
+以及firmware返回的原始地址、大小、候选几何/pitch/偏移和最后失败阶段；
+`raspi4b_framebuffer_early_*`保存最后一次早期预留或探针的release原始响应。
+普通configure/release接口的验证规则和返回语义保持不变。下一次启动在原文
+错误之后输出`diag_*`字段，且不再发送额外mailbox请求。mailbox成功/异常响应
+与超时、framebuffer配置/几何失败、release正常和异常、平台快照回归、完整
+video回归、Pi 4B构建配置隔离和`--framebuffer-cli` ARM64构建通过；镜像未
+解析符号为0，SHA-256为
+`5ef7774e2b23d5e2ecd9bb9f464c1f921a7b8bd3f73ba4ea11f80e5a2204d36c`
+（`sinxos-init`）和
+`ac1ace928e36ce9af7f42032b3f5fea4850bea64eedf7a7fb4b676ac2a0d800e`
+（`sinxos-rpi4b.img`）。本轮板卡停在旧安全PANIC且串口无shell，未加载
+诊断镜像；原始失败日志和主机验证结果归档到
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-release-diagnostic-20261225-arm64`。
+需通过GLOBAL_EN完整断电后复验；真实早期堆截断、`/dev/fb0`、fb shell、
+HDMI/DSI物理像素、HPD/DDC/VSYNC/page flip仍未验收，
+`hardware_verified=false`，全部20类硬件目标仍未完成。

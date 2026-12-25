@@ -58,3 +58,5 @@
 ARM64 构建记录继续单独保存，不替代上述真机证据。
 
 Framebuffer早期预留阶段（2026-12-25）：RAM加载的`--framebuffer-cli`首次因真实DTB链路误判返回`-19`，随后修正为`fb -> firmware -> mbox`并进入configure；固件零长度release不带成功位导致第二次PANIC。代码、主机回归和镜像已修正，第三次因板卡未恢复未加载。此项仍为未验收，需一次GLOBAL_EN物理断电后执行，`hardware_verified=false`。
+
+Framebuffer原始响应诊断阶段（2026-12-25）：板卡对上一提交镜像仍在早期release处PANIC；新镜像在失败现场输出configure、几何查询和release的原始tag状态、长度、消息大小、终止符及firmware返回地址/大小，不追加mailbox请求。需一次GLOBAL_EN完整物理断电后复验；真实早期堆截断、`/dev/fb0`及物理显示仍未验收，`hardware_verified=false`。

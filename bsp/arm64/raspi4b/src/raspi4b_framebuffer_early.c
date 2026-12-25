@@ -5,16 +5,36 @@
 
 #include "sinxos/arch/irq.h"
 #include "sinxos/errno.h"
+#include "sinxos/string.h"
 
 #include "raspi4b_framebuffer_early.h"
 #include "raspi4b_framebuffer_resources.h"
 
 static struct raspi4b_framebuffer_early_record_s g_record;
+static struct raspi4b_framebuffer_early_diagnostic_s g_diagnostic;
 static bool g_active;
 static bool g_claimed;
 
 static int release_after_failure(uintptr_t mailbox_base,
-                                 uint32_t mailbox_bus_address, int error);
+                                 uint32_t mailbox_bus_address, int error,
+                                 struct bcm2835_framebuffer_info_s *info,
+                                 bool have_allocation, uintptr_t physical);
+static int release_detailed(uintptr_t mailbox_base,
+                            uint32_t mailbox_bus_address,
+                            int stage_error,
+                            struct bcm2835_framebuffer_info_s *info,
+                            bool have_allocation, uintptr_t physical);
+
+void raspi4b_framebuffer_early_diagnostic_get(
+  struct raspi4b_framebuffer_early_diagnostic_s *diagnostic)
+{
+  if (diagnostic == NULL)
+    {
+      return;
+    }
+
+  *diagnostic = g_diagnostic;
+}
 
 int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
                                     uintptr_t mailbox_buffer,
@@ -28,7 +48,7 @@ int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
   struct bcm2835_framebuffer_config_s config;
   uintptr_t mailbox_base = 0;
   uint32_t mailbox_bus_address = 0;
-  struct bcm2835_framebuffer_info_s info;
+  struct bcm2835_framebuffer_info_s info = {0};
   uint64_t physical;
   irqstate_t flags;
   int ret;
@@ -38,6 +58,7 @@ int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
     {
       return -EINVAL;
     }
+  memset(&g_diagnostic, 0, sizeof(g_diagnostic));
 
   ret = raspi4b_framebuffer_path_resources(fdt, fdt_size, mailbox_buffer,
                                            &mailbox_base,
@@ -60,12 +81,16 @@ int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
   };
 
   flags = up_irq_save();
-  ret = bcm2835_framebuffer_configure(mailbox_base, mailbox_bus_address,
-                                       &config, &info);
+  struct bcm2835_framebuffer_diagnostic_s diagnostic;
+
+  ret = bcm2835_framebuffer_configure_detailed(
+    mailbox_base, mailbox_bus_address, &config, &info, &diagnostic);
   up_irq_restore(flags);
+  g_diagnostic.framebuffer = diagnostic;
   if (ret < 0)
     {
-      return release_after_failure(mailbox_base, mailbox_bus_address, ret);
+      return release_after_failure(mailbox_base, mailbox_bus_address, ret,
+                                   &info, false, 0);
     }
 
   physical = (uint64_t)info.bus_address - RASPI4B_FRAMEBUFFER_DMA_BASE;
@@ -86,16 +111,38 @@ int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
     .aligned = (physical & (config.alignment - 1u)) == 0
   };
 
-  ret = bcm2835_framebuffer_release(mailbox_base, mailbox_bus_address);
-  return ret < 0 ? -EUCLEAN : 0;
+  ret = release_detailed(mailbox_base, mailbox_bus_address, 0, &info, true,
+                          (uintptr_t)physical);
+  return ret;
+}
+
+static int release_detailed(uintptr_t mailbox_base,
+                            uint32_t mailbox_bus_address, int stage_error,
+                            struct bcm2835_framebuffer_info_s *info,
+                            bool have_allocation, uintptr_t physical)
+{
+  int cleanup = bcm2835_framebuffer_release_detailed(
+    mailbox_base, mailbox_bus_address, &g_diagnostic.release);
+
+  g_diagnostic.have_allocation = have_allocation;
+  if (info != NULL)
+    {
+      g_diagnostic.info = *info;
+    }
+  g_diagnostic.physical = physical;
+  g_diagnostic.release.last_error = cleanup;
+  g_diagnostic.cleanup_error = cleanup;
+  g_diagnostic.stage_error = stage_error;
+  return cleanup < 0 ? -EUCLEAN : stage_error;
 }
 
 static int release_after_failure(uintptr_t mailbox_base,
-                                 uint32_t mailbox_bus_address, int error)
+                                 uint32_t mailbox_bus_address, int error,
+                                 struct bcm2835_framebuffer_info_s *info,
+                                 bool have_allocation, uintptr_t physical)
 {
-  int cleanup = bcm2835_framebuffer_release(mailbox_base,
-                                             mailbox_bus_address);
-  return cleanup < 0 ? -EUCLEAN : error;
+  return release_detailed(mailbox_base, mailbox_bus_address, error, info,
+                          have_allocation, physical);
 }
 
 int raspi4b_framebuffer_early_reserve(const void *fdt, unsigned int fdt_size,
@@ -128,6 +175,7 @@ int raspi4b_framebuffer_early_reserve(const void *fdt, unsigned int fdt_size,
     {
       return -EPERM;
     }
+  memset(&g_diagnostic, 0, sizeof(g_diagnostic));
 
   result = (struct raspi4b_framebuffer_early_record_s){0};
   ret = raspi4b_framebuffer_path_resources(fdt, fdt_size, mailbox_buffer,
@@ -151,18 +199,23 @@ int raspi4b_framebuffer_early_reserve(const void *fdt, unsigned int fdt_size,
   };
 
   flags = up_irq_save();
-  ret = bcm2835_framebuffer_configure(mailbox_base, mailbox_bus_address,
-                                       &config, &result.info);
+  struct bcm2835_framebuffer_diagnostic_s diagnostic;
+
+  ret = bcm2835_framebuffer_configure_detailed(
+    mailbox_base, mailbox_bus_address, &config, &result.info, &diagnostic);
   up_irq_restore(flags);
+  g_diagnostic.framebuffer = diagnostic;
   if (ret < 0)
     {
-      return release_after_failure(mailbox_base, mailbox_bus_address, ret);
+      return release_after_failure(mailbox_base, mailbox_bus_address, ret,
+                                   &result.info, false, 0);
     }
 
   if (result.info.bus_address < RASPI4B_FRAMEBUFFER_DMA_BASE)
     {
       return release_after_failure(mailbox_base, mailbox_bus_address,
-                                   -ERANGE);
+                                   -ERANGE, &result.info, true,
+                                   (uintptr_t)result.info.bus_address);
     }
   physical = (uint64_t)result.info.bus_address -
              RASPI4B_FRAMEBUFFER_DMA_BASE;
@@ -173,7 +226,8 @@ int raspi4b_framebuffer_early_reserve(const void *fdt, unsigned int fdt_size,
       (physical & (config.alignment - 1u)) != 0)
     {
       return release_after_failure(mailbox_base, mailbox_bus_address,
-                                   -ERANGE);
+                                   -ERANGE, &result.info, true,
+                                   (uintptr_t)physical);
     }
 
   result.mailbox_base = mailbox_base;

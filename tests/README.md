@@ -4792,3 +4792,5 @@ mailbox、错误mboxes与禁用firmware三类拒绝；mailbox反向控制新增�
 release响应不带成功位但仍有效的形态，并保留非零/异常响应拒绝。完整video、
 mailbox与构建配置隔离测试通过；真机配置已执行但清理不确定，修复镜像
 需物理断电后复验，尚不能标记全硬件完成。
+
+Framebuffer原始响应诊断回归（2026-12-25）：`test_properties.c`验证详细接口在成功、外层失败、tag长度错误和超时下保留原始字段；`test_framebuffer.c`验证配置/几何失败与release详细快照；`test_platform.c`验证早期预留失败快照和清理结果。完整video、mailbox与构建配置隔离测试通过；该诊断只增加主机证据，不替代GLOBAL_EN物理断电后的真机验收。

@@ -38,6 +38,23 @@ struct raspi4b_framebuffer_early_probe_s
   bool aligned;
 };
 
+struct raspi4b_framebuffer_early_diagnostic_s
+{
+  int stage_error;
+  int cleanup_error;
+  bool have_allocation;
+  uintptr_t physical;
+  struct bcm2835_framebuffer_info_s info;
+  struct bcm2835_framebuffer_diagnostic_s framebuffer;
+  struct bcm2835_mailbox_diagnostic_s release;
+};
+
+/* Return the most recent early allocation failure and its raw mailbox
+ * observations. Reading the record performs no mailbox or allocator access.
+ */
+void raspi4b_framebuffer_early_diagnostic_get(
+  struct raspi4b_framebuffer_early_diagnostic_s *diagnostic);
+
 /* Read-only-side diagnostic variant: request the exact same firmware
  * framebuffer, publish the returned metadata without requiring the allocation
  * to fit the candidate heap, and release it again. It never changes the heap

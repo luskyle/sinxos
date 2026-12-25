@@ -390,3 +390,5 @@ mailbox；资源校验现显式核对两级链路，并拒绝直连mailbox、错
 检查。完整video回归、mailbox回归、构建配置隔离和`--framebuffer-cli`
 镜像构建通过；真机configure已运行但release不确定路径停在PANIC，需物理
 断电后复验，`hardware_verified=false`。
+
+Firmware早期响应诊断阶段（2026-12-25）：`bcm2835_mailbox_properties_detailed()`记录每个tag的原始请求/响应长度、响应状态、外层状态、消息大小和终止符；`bcm2835_framebuffer_configure_detailed()`记录configure与几何查询及raw allocation、归一化和校验结果；早期预留和探针另存release快照。只读getter供`up_allocate_heap()`在失败现场输出`diag_*`，普通API的接受条件和返回语义不变，不增加mailbox事务。mailbox、framebuffer、平台、完整video、配置隔离与ARM64构建通过；板卡需GLOBAL_EN完整断电后上板，真实framebuffer仍未验收，`hardware_verified=false`。

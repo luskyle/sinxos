@@ -113,6 +113,117 @@ static void raspi4b_heap_error(int error)
 
   raspi4b_heap_message(end);
 }
+
+static void raspi4b_heap_diagnostic(void)
+{
+  struct raspi4b_framebuffer_early_diagnostic_s diagnostic;
+  unsigned int count;
+
+  raspi4b_framebuffer_early_diagnostic_get(&diagnostic);
+  raspi4b_heap_message(" diag_stage=");
+  raspi4b_heap_error(diagnostic.stage_error);
+  raspi4b_heap_message(" diag_cleanup=");
+  raspi4b_heap_error(diagnostic.cleanup_error);
+  raspi4b_heap_message(" diag_have_allocation=");
+  raspi4b_heap_message(diagnostic.have_allocation ? "1" : "0");
+  raspi4b_heap_message(" diag_physical=");
+  raspi4b_heap_hex(diagnostic.physical);
+  raspi4b_heap_message(" diag_config_error=");
+  raspi4b_heap_error(diagnostic.framebuffer.configure_error);
+  raspi4b_heap_message(" diag_allocation_error=");
+  raspi4b_heap_error(diagnostic.framebuffer.allocation_error);
+  raspi4b_heap_message(" diag_geometry_error=");
+  raspi4b_heap_error(diagnostic.framebuffer.geometry_error);
+  raspi4b_heap_message(" diag_normalize_error=");
+  raspi4b_heap_error(diagnostic.framebuffer.normalize_error);
+  raspi4b_heap_message(" diag_validate_error=");
+  raspi4b_heap_error(diagnostic.framebuffer.validate_error);
+  raspi4b_heap_message(" diag_config_status=");
+  raspi4b_heap_hex(diagnostic.framebuffer.configure.response_status);
+  raspi4b_heap_message(" diag_config_size=");
+  raspi4b_heap_hex(diagnostic.framebuffer.configure.message_size);
+  raspi4b_heap_message(" diag_config_terminator=");
+  raspi4b_heap_hex(diagnostic.framebuffer.configure.terminator);
+
+  count = diagnostic.framebuffer.configure.tag_count;
+  if (count > BCM2835_MAILBOX_TAG_CAPACITY)
+    {
+      count = BCM2835_MAILBOX_TAG_CAPACITY;
+    }
+  for (unsigned int i = 0; i < count; i++)
+    {
+      raspi4b_heap_message(" diag_config_tag");
+      raspi4b_heap_error((int)i);
+      raspi4b_heap_message("=");
+      raspi4b_heap_hex(diagnostic.framebuffer.configure.tags[i].tag);
+      raspi4b_heap_message(":");
+      raspi4b_heap_hex(
+        diagnostic.framebuffer.configure.tags[i].response_status);
+      raspi4b_heap_message(":");
+      raspi4b_heap_hex(
+        diagnostic.framebuffer.configure.tags[i].response_bytes);
+    }
+
+  raspi4b_heap_message(" diag_geometry_status=");
+  raspi4b_heap_hex(diagnostic.framebuffer.geometry.response_status);
+  raspi4b_heap_message(" diag_geometry_size=");
+  raspi4b_heap_hex(diagnostic.framebuffer.geometry.message_size);
+  raspi4b_heap_message(" diag_geometry_terminator=");
+  raspi4b_heap_hex(diagnostic.framebuffer.geometry.terminator);
+  count = diagnostic.framebuffer.geometry.tag_count;
+  if (count > BCM2835_MAILBOX_TAG_CAPACITY)
+    {
+      count = BCM2835_MAILBOX_TAG_CAPACITY;
+    }
+  for (unsigned int i = 0; i < count; i++)
+    {
+      raspi4b_heap_message(" diag_geometry_tag");
+      raspi4b_heap_error((int)i);
+      raspi4b_heap_message("=");
+      raspi4b_heap_hex(diagnostic.framebuffer.geometry.tags[i].tag);
+      raspi4b_heap_message(":");
+      raspi4b_heap_hex(
+        diagnostic.framebuffer.geometry.tags[i].response_status);
+      raspi4b_heap_message(":");
+      raspi4b_heap_hex(
+        diagnostic.framebuffer.geometry.tags[i].response_bytes);
+    }
+
+  raspi4b_heap_message(" diag_raw_address=");
+  raspi4b_heap_hex(diagnostic.framebuffer.raw_allocate_address);
+  raspi4b_heap_message(" diag_raw_size=");
+  raspi4b_heap_hex(diagnostic.framebuffer.raw_allocation_size);
+  raspi4b_heap_message(" diag_candidate_bus=");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.bus_address);
+  raspi4b_heap_message(" diag_candidate_size=");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.size_bytes);
+  raspi4b_heap_message(" diag_candidate_pitch=");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.pitch_bytes);
+  raspi4b_heap_message(" diag_candidate_dimensions=");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.physical_width);
+  raspi4b_heap_message("x");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.physical_height);
+  raspi4b_heap_message("/");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.virtual_width);
+  raspi4b_heap_message("x");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.virtual_height);
+  raspi4b_heap_message(" diag_candidate_offset=");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.virtual_offset_x);
+  raspi4b_heap_message(",");
+  raspi4b_heap_hex(diagnostic.framebuffer.info.virtual_offset_y);
+  raspi4b_heap_message(" diag_release_status=");
+  raspi4b_heap_hex(diagnostic.release.response_status);
+  raspi4b_heap_message(" diag_release_size=");
+  raspi4b_heap_hex(diagnostic.release.message_size);
+  raspi4b_heap_message(" diag_release_terminator=");
+  raspi4b_heap_hex(diagnostic.release.terminator);
+  raspi4b_heap_message(" diag_release_tag=");
+  raspi4b_heap_hex(diagnostic.release.tags[0].tag);
+  raspi4b_heap_message(":");
+  raspi4b_heap_hex(diagnostic.release.tags[0].response_status);
+  raspi4b_heap_message(":");
+  raspi4b_heap_hex(diagnostic.release.tags[0].response_bytes);
+}
 #  endif
 #endif
 
@@ -263,6 +374,8 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
         {
           raspi4b_heap_message(
             "heap: early framebuffer release is uncertain\r\n");
+          raspi4b_heap_diagnostic();
+          raspi4b_heap_message("\r\n");
           PANIC();
         }
 
@@ -274,6 +387,7 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
             "heap: early framebuffer reservation failed: ");
           raspi4b_heap_error(fbret);
           raspi4b_heap_message("; continuing without framebuffer");
+          raspi4b_heap_diagnostic();
 
           if (raspi4b_framebuffer_early_probe(
                 fdt_get(), fdt_get_size(), bcm2835_mailbox_buffer_address(),

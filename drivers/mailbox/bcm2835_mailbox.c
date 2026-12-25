@@ -36,7 +36,7 @@
 #define MBOX_GET_FIRMWARE     0x00000001u
 #define MBOX_GET_TEMPERATURE  0x00030006u
 #define MBOX_GET_CLOCK_RATE   0x00030002u
-#define MBOX_TAG_CAPACITY      10u
+#define MBOX_TAG_CAPACITY      BCM2835_MAILBOX_TAG_CAPACITY
 
 static mutex_t g_mailbox_lock = NXMUTEX_INITIALIZER;
 static uint32_t g_mailbox_buffer[BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t)]
@@ -60,9 +60,21 @@ static bool mbox_overlaps(const void *a, size_t asize,
          (uintptr_t)b < (uintptr_t)a + asize;
 }
 
-int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
-                               struct bcm2835_mailbox_tag_s *tags,
-                               unsigned int count)
+static int mailbox_diagnostic_result(
+  struct bcm2835_mailbox_diagnostic_s *diagnostic, int result)
+{
+  if (diagnostic != NULL)
+    {
+      diagnostic->last_error = result;
+    }
+
+  return result;
+}
+
+int bcm2835_mailbox_properties_detailed(
+  uintptr_t base, uint32_t bus_address,
+  struct bcm2835_mailbox_tag_s *tags, unsigned int count,
+  struct bcm2835_mailbox_diagnostic_s *diagnostic)
 {
   uintptr_t buffer = (uintptr_t)g_mailbox_buffer;
   size_t line_size;
@@ -74,13 +86,18 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
   int ret;
   int unlock_ret;
 
+  if (diagnostic != NULL)
+    {
+      memset(diagnostic, 0, sizeof(*diagnostic));
+    }
+
   if (base == 0 || (base & 3u) != 0 ||
       base > UINTPTR_MAX - MBOX_WRITE_STATUS || tags == NULL || !count ||
       count > MBOX_TAG_CAPACITY || mbox_wraps(tags, count * sizeof(*tags)) ||
       bus_address == 0 || (bus_address & 15u) != 0 ||
       bus_address > UINT32_MAX - (BCM2835_MAILBOX_BUFFER_SIZE - 1u))
     {
-      return -EINVAL;
+      return mailbox_diagnostic_result(diagnostic, -EINVAL);
     }
 
   for (unsigned int i = 0; i < count; i++)
@@ -90,13 +107,13 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
           (tags[i].value_words && (tags[i].value == NULL ||
             mbox_wraps(tags[i].value, tags[i].value_words * sizeof(uint32_t)))))
         {
-          return -EINVAL;
+          return mailbox_diagnostic_result(diagnostic, -EINVAL);
         }
       for (unsigned int j = 0; j < i; j++)
         {
           if (tags[i].tag == tags[j].tag)
             {
-              return -EINVAL;
+              return mailbox_diagnostic_result(diagnostic, -EINVAL);
             }
           if (tags[i].value_words && tags[j].value_words &&
               mbox_overlaps(tags[i].value,
@@ -104,7 +121,7 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
                             tags[j].value,
                             tags[j].value_words * sizeof(uint32_t)))
             {
-              return -EINVAL;
+              return mailbox_diagnostic_result(diagnostic, -EINVAL);
             }
         }
       if (tags[i].value_words &&
@@ -112,12 +129,12 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
                         tags[i].value_words * sizeof(uint32_t),
                         tags, count * sizeof(*tags)))
         {
-          return -EINVAL;
+          return mailbox_diagnostic_result(diagnostic, -EINVAL);
         }
       total_words += 3u + tags[i].value_words;
       if (total_words > BCM2835_MAILBOX_BUFFER_SIZE / sizeof(uint32_t))
         {
-          return -E2BIG;
+          return mailbox_diagnostic_result(diagnostic, -E2BIG);
         }
     }
 
@@ -126,13 +143,13 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
       (line_size & (line_size - 1u)) != 0 ||
       (buffer & (line_size - 1u)) != 0)
     {
-      return -ENOTSUP;
+      return mailbox_diagnostic_result(diagnostic, -ENOTSUP);
     }
 
   ret = nxmutex_lock(&g_mailbox_lock);
   if (ret < 0)
     {
-      return ret;
+      return mailbox_diagnostic_result(diagnostic, ret);
     }
 
   if (g_mailbox_quarantined)
@@ -217,6 +234,27 @@ int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
             }
 
           up_invalidate_dcache(buffer, buffer + sizeof(g_mailbox_buffer));
+          if (diagnostic != NULL)
+            {
+              diagnostic->response_received = true;
+              diagnostic->tag_count = count;
+              diagnostic->message_size = g_mailbox_buffer[0];
+              diagnostic->response_status = g_mailbox_buffer[1];
+              diagnostic->terminator =
+                g_mailbox_buffer[total_words - 1u];
+              for (unsigned int i = 0; i < count; i++)
+                {
+                  unsigned int header = offsets[i] - 3u;
+
+                  diagnostic->tags[i].tag = g_mailbox_buffer[header];
+                  diagnostic->tags[i].request_bytes =
+                    g_mailbox_buffer[header + 1u];
+                  diagnostic->tags[i].response_status =
+                    g_mailbox_buffer[header + 2u];
+                  diagnostic->tags[i].response_bytes =
+                    g_mailbox_buffer[header + 2u] & ~MBOX_RESPONSE_OK;
+                }
+            }
           if (g_mailbox_buffer[0] ==
                 total_words * sizeof(uint32_t) &&
               g_mailbox_buffer[1] == MBOX_RESPONSE_OK &&
@@ -291,7 +329,15 @@ out:
         }
     }
 
-  return ret;
+  return mailbox_diagnostic_result(diagnostic, ret);
+}
+
+int bcm2835_mailbox_properties(uintptr_t base, uint32_t bus_address,
+                               struct bcm2835_mailbox_tag_s *tags,
+                               unsigned int count)
+{
+  return bcm2835_mailbox_properties_detailed(base, bus_address, tags, count,
+                                              NULL);
 }
 
 int bcm2835_mailbox_property(uintptr_t base, uint32_t bus_address,

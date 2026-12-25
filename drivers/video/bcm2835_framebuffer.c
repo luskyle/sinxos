@@ -127,13 +127,32 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
                                   const struct bcm2835_framebuffer_config_s *config,
                                   struct bcm2835_framebuffer_info_s *info)
 {
+  return bcm2835_framebuffer_configure_detailed(mailbox_base,
+                                                 mailbox_bus_address,
+                                                 config, info, NULL);
+}
+
+int bcm2835_framebuffer_configure_detailed(
+  uintptr_t mailbox_base, uint32_t mailbox_bus_address,
+  const struct bcm2835_framebuffer_config_s *config,
+  struct bcm2835_framebuffer_info_s *info,
+  struct bcm2835_framebuffer_diagnostic_s *diagnostic)
+{
   if (info == NULL || (const void *)config == (const void *)info)
     {
       return -EINVAL;
     }
+  if (diagnostic != NULL)
+    {
+      memset(diagnostic, 0, sizeof(*diagnostic));
+    }
   int ret = bcm2835_framebuffer_validate(config);
   if (ret < 0)
     {
+      if (diagnostic != NULL)
+        {
+          diagnostic->configure_error = ret;
+        }
       return ret;
     }
   uint32_t physical[2] =
@@ -153,11 +172,23 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {SET_ALPHA_MODE, &alpha, 1, 0},
     {ALLOCATE_BUFFER, allocation, 2, 0}
   };
-  ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
-                                    tags, 6);
+  ret = bcm2835_mailbox_properties_detailed(
+    mailbox_base, mailbox_bus_address, tags, 6,
+    diagnostic != NULL ? &diagnostic->configure : NULL);
+  if (diagnostic != NULL)
+    {
+      diagnostic->configure_error = ret;
+      diagnostic->configure_response_received =
+        diagnostic->configure.response_received;
+    }
   if (ret < 0)
     {
       return ret;
+    }
+  if (diagnostic != NULL)
+    {
+      diagnostic->raw_allocate_address = allocation[0];
+      diagnostic->raw_allocation_size = allocation[1];
     }
   if (tags[0].response_words != 2 || tags[1].response_words != 2 ||
       tags[2].response_words != 1 || tags[3].response_words != 1 ||
@@ -169,6 +200,10 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
       depth != BCM2835_FRAMEBUFFER_DEPTH || order != config->pixel_order ||
       alpha != config->alpha_mode)
     {
+      if (diagnostic != NULL)
+        {
+          diagnostic->allocation_error = -EIO;
+        }
       return -EIO;
     }
   uint32_t pitch = 0;
@@ -178,14 +213,25 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     {GET_PITCH, &pitch, 1, 0},
     {GET_VIRT_OFFSET, offset, 2, 0}
   };
-  ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
-                                    geometry, 2);
+  ret = bcm2835_mailbox_properties_detailed(
+    mailbox_base, mailbox_bus_address, geometry, 2,
+    diagnostic != NULL ? &diagnostic->geometry : NULL);
+  if (diagnostic != NULL)
+    {
+      diagnostic->geometry_error = ret;
+      diagnostic->geometry_response_received =
+        diagnostic->geometry.response_received;
+    }
   if (ret < 0)
     {
       return ret;
     }
   if (geometry[0].response_words != 1 || geometry[1].response_words != 2)
     {
+      if (diagnostic != NULL)
+        {
+          diagnostic->geometry_error = -EIO;
+        }
       return -EIO;
     }
 
@@ -193,6 +239,10 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
 
   if (normalize_dma_address(allocation[0], &bus_address) < 0)
     {
+      if (diagnostic != NULL)
+        {
+          diagnostic->normalize_error = -EIO;
+        }
       return -EIO;
     }
 
@@ -206,8 +256,16 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
     .virtual_offset_x = offset[0], .virtual_offset_y = offset[1],
     .alignment = config->alignment
   };
+  if (diagnostic != NULL)
+    {
+      diagnostic->info = result;
+    }
   if (bcm2835_framebuffer_validate_info(config, &result) < 0)
     {
+      if (diagnostic != NULL)
+        {
+          diagnostic->validate_error = -EIO;
+        }
       return -EIO;
     }
   *info = result;
@@ -217,11 +275,20 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
 int bcm2835_framebuffer_release(uintptr_t mailbox_base,
                                 uint32_t mailbox_bus_address)
 {
+  return bcm2835_framebuffer_release_detailed(mailbox_base,
+                                               mailbox_bus_address,
+                                               NULL);
+}
+
+int bcm2835_framebuffer_release_detailed(
+  uintptr_t mailbox_base, uint32_t mailbox_bus_address,
+  struct bcm2835_mailbox_diagnostic_s *diagnostic)
+{
   struct bcm2835_mailbox_tag_s tag =
     {.tag = RELEASE_BUFFER, .value = NULL, .value_words = 0,
      .response_words = 0};
-  int ret = bcm2835_mailbox_properties(mailbox_base, mailbox_bus_address,
-                                        &tag, 1);
+  int ret = bcm2835_mailbox_properties_detailed(
+    mailbox_base, mailbox_bus_address, &tag, 1, diagnostic);
   if (ret < 0)
     {
       return ret;

@@ -8,6 +8,7 @@
 #include "sinxos/stdbool.h"
 #include "sinxos/stddef.h"
 #include "sinxos/stdint.h"
+#include "drivers/mailbox/bcm2835_mailbox.h"
 
 #define BCM2835_FRAMEBUFFER_DEPTH 32u
 #define BCM2835_FRAMEBUFFER_MAX_DIMENSION 16384u
@@ -90,12 +91,47 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
                                   uint32_t mailbox_bus_address,
                                   const struct bcm2835_framebuffer_config_s *config,
                                   struct bcm2835_framebuffer_info_s *info);
+
+struct bcm2835_framebuffer_diagnostic_s
+{
+  int configure_error;
+  int allocation_error;
+  int geometry_error;
+  int normalize_error;
+  int validate_error;
+  bool configure_response_received;
+  bool geometry_response_received;
+  struct bcm2835_mailbox_diagnostic_s configure;
+  struct bcm2835_mailbox_diagnostic_s geometry;
+  uint32_t raw_allocate_address;
+  uint32_t raw_allocation_size;
+  struct bcm2835_framebuffer_info_s info; /* Candidate, even if rejected. */
+};
+
+/* Same takeover request as bcm2835_framebuffer_configure, with read-only
+ * observation at each stage. It returns the same result and publishes *info
+ * under the same rules. The diagnostic records the raw configure and geometry
+ * responses, candidate allocation metadata and the last failing stage without
+ * issuing any extra mailbox request. */
+int bcm2835_framebuffer_configure_detailed(
+  uintptr_t mailbox_base, uint32_t mailbox_bus_address,
+  const struct bcm2835_framebuffer_config_s *config,
+  struct bcm2835_framebuffer_info_s *info,
+  struct bcm2835_framebuffer_diagnostic_s *diagnostic);
+
 /* Explicitly release/disable the firmware framebuffer. Never called
  * automatically and never restores a previous image/buffer. Returns EIO if
  * the zero-length tag does not report an exact successful response.
  */
 int bcm2835_framebuffer_release(uintptr_t mailbox_base,
                                 uint32_t mailbox_bus_address);
+
+/* Diagnostic adapter: submit the same zero-length Release tag while returning
+ * the raw mailbox response snapshot. The normal caller-facing release path is
+ * unchanged. */
+int bcm2835_framebuffer_release_detailed(
+  uintptr_t mailbox_base, uint32_t mailbox_bus_address,
+  struct bcm2835_mailbox_diagnostic_s *diagnostic);
 
 /* Explicitly set the firmware display blank state. The request is accepted
  * only when the response contains exactly the requested 0/1 bit. The mailbox

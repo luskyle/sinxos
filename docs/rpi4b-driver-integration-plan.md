@@ -4193,3 +4193,5 @@ framebuffer预留阶段PANIC，失败日志已归档；原因为内部代码把f
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
 Framebuffer真实DTB与release响应阶段（2026-12-25）：修正`/soc/fb -> /soc/firmware -> mailbox`两级绑定校验并新增三类反向控制；零长度`0x00048001` release只接受消息/长度/终止符均有效的精确零响应。真机配置已运行，release不确定日志已归档；需对GLOBAL_EN完整断电后复验新镜像。`hardware_verified=false`，全硬件目标仍未完成。
+
+Framebuffer原始响应诊断阶段（2026-12-25）：新增逐tag mailbox快照、framebuffer配置/几何/归一化/范围阶段记录及早期release快照；启动失败日志输出原始状态和长度，不追加firmware请求。普通接口语义不变，主机回归、配置隔离和ARM64构建通过；仍需物理断电后真机确认，`hardware_verified=false`，全硬件目标仍未完成。

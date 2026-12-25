@@ -642,6 +642,7 @@ static int early_reserve_result(uintptr_t *capped)
 static void early_failures(void)
 {
   uintptr_t capped = 0x5a5a5a5a;
+  struct raspi4b_framebuffer_early_diagnostic_s diagnostic;
   int node;
 
   assert(raspi4b_framebuffer_early_reserve(NULL, active_size, MAILBOX_BUFFER,
@@ -681,12 +682,27 @@ static void early_failures(void)
   configure_fail = true;
   assert(early_reserve_result(&capped) == -EIO);
   assert(configure_calls == 1 && release_calls == 1);
+  raspi4b_framebuffer_early_diagnostic_get(&diagnostic);
+  assert(diagnostic.framebuffer.configure_error == -EIO);
+  assert(diagnostic.framebuffer.configure_response_received);
+  assert(diagnostic.framebuffer.configure.response_received);
+  assert(diagnostic.framebuffer.configure.response_status == 0);
+  assert(diagnostic.framebuffer.configure.tag_count == 6);
+  assert(diagnostic.framebuffer.configure.tags[0].tag == 0x48003);
+  assert(diagnostic.release.response_received);
+  assert(diagnostic.release.response_status == OK);
+  assert(diagnostic.release.tags[0].response_status == OK);
+  assert(diagnostic.release.tags[0].response_bytes == 0);
+  assert(diagnostic.stage_error == -EIO && diagnostic.cleanup_error == 0);
 
   open_fixture();
   configure_fail = true;
   release_fail = true;
   assert(early_reserve_result(&capped) == -EUCLEAN);
   assert(configure_calls == 1 && release_calls == 1);
+  raspi4b_framebuffer_early_diagnostic_get(&diagnostic);
+  assert(diagnostic.stage_error == -EIO &&
+         diagnostic.cleanup_error == -EIO);
 
   open_fixture();
   node = fdt_path_offset(active, "/soc/fb");

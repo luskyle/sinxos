@@ -99,7 +99,11 @@ int main(int argc,char **argv)
   c.maximum_bytes=1535999;assert(bcm2835_framebuffer_configure(BASE,BUS,&c,&info)==-ERANGE);c=config();
   assert(submits==0&&!memcmp(&info,&original,sizeof(info)));
   if(mode==9)return 0;
-  int ret=bcm2835_framebuffer_configure(BASE,BUS,&c,&info);
+  struct bcm2835_framebuffer_diagnostic_s diagnostic;
+  memset(&diagnostic,0xaa,sizeof(diagnostic));
+  int ret=(mode==1||mode==2||mode==11||mode==12||mode==13)
+    ? bcm2835_framebuffer_configure_detailed(BASE,BUS,&c,&info,&diagnostic)
+    : bcm2835_framebuffer_configure(BASE,BUS,&c,&info);
   if(mode==16||mode==17)
     {
       assert(ret==0);
@@ -117,8 +121,40 @@ int main(int argc,char **argv)
              info.alpha_mode==BCM2835_FRAMEBUFFER_ALPHA_IGNORED&&
              info.virtual_offset_x==0&&info.virtual_offset_y==0&&info.alignment==4096);
       if(mode==10)assert(!bcm2835_framebuffer_release(BASE,BUS)&&submits==3);
-      if(mode==11)assert(bcm2835_framebuffer_release(BASE,BUS)==-EIO&&submits==3);
+      if(mode==11)
+        {
+          struct bcm2835_mailbox_diagnostic_s release;
+          memset(&release,0xaa,sizeof(release));
+          assert(bcm2835_framebuffer_release_detailed(BASE,BUS,&release)==
+                 -EIO&&submits==3);
+          assert(release.response_received&&release.response_status==OK&&
+                 release.tag_count==1&&release.tags[0].tag==0x48001&&
+                 release.tags[0].response_bytes==4);
+          assert(diagnostic.configure.response_status==OK&&
+                 diagnostic.geometry.response_status==OK&&
+                 diagnostic.raw_allocate_address==0xc1000000u&&
+                 diagnostic.raw_allocation_size==1536000u&&
+                 diagnostic.info.pitch_bytes==3200);
+        }
       return 0;
+    }
+  if(mode==1||mode==2||mode==12||mode==13)
+    {
+      assert(diagnostic.configure.response_received);
+      if(mode==1)
+        assert(diagnostic.configure.response_status==0&&
+               diagnostic.configure_error==-EIO);
+      else if(mode==2)
+        assert(diagnostic.configure.tags[1].response_bytes==8&&
+               diagnostic.configure_error==-EIO);
+      else if(mode==12)
+        assert(diagnostic.geometry.response_status==0&&
+               diagnostic.configure_error==0&&
+               diagnostic.geometry_error==-EIO);
+      else
+        assert(diagnostic.geometry.tags[0].response_bytes==4&&
+               diagnostic.geometry.tags[0].response_status==4&&
+               diagnostic.geometry_error==-EIO);
     }
   if(mode==14)
     {
