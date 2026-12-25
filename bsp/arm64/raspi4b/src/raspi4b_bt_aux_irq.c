@@ -217,6 +217,11 @@ int raspi4b_bt_aux_irq_close(struct raspi4b_bt_aux_irq_s *bridge)
       bridge->last_error = -EINVAL;
       return -EINVAL;
     }
+  if (bridge->uart_irq->identity == NULL)
+    {
+      memset(bridge, 0, sizeof(*bridge));
+      return 0;
+    }
   if (bridge->uart_irq->identity != NULL)
     {
       ret = raspi4b_aux_uart_irq_recover_close(bridge->uart_irq);
@@ -245,6 +250,11 @@ int raspi4b_bt_aux_irq_recover_close(
       bridge->fault = true;
       bridge->last_error = -EINVAL;
       return -EINVAL;
+    }
+  if (bridge->uart_irq->identity == NULL)
+    {
+      memset(bridge, 0, sizeof(*bridge));
+      return 0;
     }
   if (bridge->uart_irq->identity != NULL)
     {

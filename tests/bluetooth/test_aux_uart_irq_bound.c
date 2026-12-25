@@ -186,6 +186,20 @@ int main(void)
   assert(raspi4b_bt_aux_irq_recover_close(&bridge) == 0 &&
          bridge.identity == NULL);
 
+  /* A successful stop already clears the UART IRQ session; a later recover
+   * must complete rather than returning ENODEV from the cleared session. */
+  reset(); init_both(&uart, &session);
+  memset(&bridge, 0, sizeof(bridge));
+  memset(&receive, 0, sizeof(receive));
+  assert(raspi4b_bt_aux_irq_initialize(
+           &bridge, &owner, &session, now_us, NULL) == 0);
+  assert(raspi4b_bt_aux_irq_receive(&bridge, &receive) == 0);
+  assert(receive.initialize(receive.context, &uart) == 0);
+  assert(receive.start(receive.context) == 0);
+  assert(receive.stop(receive.context) == 0);
+  assert(raspi4b_bt_aux_irq_recover_close(&bridge) == 0 &&
+         bridge.identity == NULL);
+
   /* A running UART with RX interrupts enabled is rejected. */
   reset(); init_both(&uart, &session);
   assert(bcm2835_aux_uart_rx_enable(&uart) == 0);
