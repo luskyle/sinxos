@@ -2524,6 +2524,9 @@ mutations = {
         "  session->started = true;",
     ),
     "skip-post-read-clock": (
+        "      ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "    }\n"
         "  if (ret == 0)\n"
         "    {\n"
         "      ret = rpivid_device_read_clock(session, &enabled);\n"
@@ -2531,12 +2534,73 @@ mutations = {
         "        {\n"
         "          ret = -EUCLEAN;\n"
         "        }\n"
-        "    }",
-        "",
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return rpivid_device_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->started = true;",
+        "      ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return rpivid_device_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  session->started = true;",
     ),
     "omit-clock-restore": (
         "      ret = session->ops->clock_restore(session->context);",
         "      ret = 0;",
+    ),
+    "skip-cycle-disable": (
+        "      ret = rpivid_device_set_clock(session, false);",
+        "      ret = 0;",
+    ),
+    "skip-cycle-enable": (
+        "      ret = rpivid_device_set_clock(session, true);",
+        "      ret = 0;",
+    ),
+    "skip-cycle-identity": (
+        "      ret = rpivid_device_set_clock(session, true);\n"
+        "    }\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = session->ops->read_identity(session->context,\n"
+        "                                        &session->hardware);\n"
+        "    }\n"
+        "  if (ret == 0)",
+        "      ret = rpivid_device_set_clock(session, true);\n"
+        "    }\n"
+        "  if (ret == 0)\n"
+        "    {\n"
+        "      ret = 0;\n"
+        "    }\n"
+        "  if (ret == 0)",
+    ),
+    "skip-cycle-final-check": (
+        "      ret = rpivid_device_read_clock(session, &enabled);\n"
+        "      if (ret == 0 && !enabled)\n"
+        "        {\n"
+        "          ret = -EUCLEAN;\n"
+        "        }\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return rpivid_device_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  return 0;",
+        "      ret = 0;\n"
+        "    }\n"
+        "  if (ret < 0)\n"
+        "    {\n"
+        "      return rpivid_device_fault(session, ret);\n"
+        "    }\n"
+        "\n"
+        "  return 0;",
     ),
 }
 for name, (old, new) in mutations.items():
@@ -2544,7 +2608,8 @@ for name, (old, new) in mutations.items():
     (out / f"rpivid-device-{name}.c").write_text(source.replace(old, new, 1))
 PY
 for mutation in skip-clock-enable skip-restore-drift drop-owner-on-set-failure \
-  skip-post-read-clock omit-clock-restore; do
+  skip-post-read-clock omit-clock-restore skip-cycle-disable \
+  skip-cycle-enable skip-cycle-identity skip-cycle-final-check; do
   "${cc}" "${common[@]}" "${root}/tests/media/test_bcm2711_rpivid_device.c" \
     "${tmp}/rpivid-device-${mutation}.c" -o "${tmp}/rpivid-device-${mutation}"
   if ! expect_assert_failure "${tmp}/rpivid-device-${mutation}" \

@@ -3717,10 +3717,11 @@ ELF/raw SHA-256 为
 
 BCM2711 RPiVid HEVC clock 显式事务（2026-12-22）：
 `tests/media/test_bcm2711_rpivid_device.c`以 ASan/UBSan 覆盖初始化快照、原开启/
-关闭启动、初始化后漂移、acquire/set/identity/后读失败、restore 漂移、故障保留、
-recover 不重放和中断上下文。五份 device 源码突变均被拒绝。真实 BSP
+关闭启动、初始化后漂移、acquire/set/identity/后读失败、显式关闭再开启和周期
+后漂移、restore 漂移、故障保留、recover 不重放和中断上下文。device 源码突变
+均被拒绝。真实 BSP
 `RASPI4B_RPIVID_DEVICE` 将状态机绑定 firmware clock11 state session 和原生只读
-身份；`--rpivid-session-test` 输出 `RPIVIDSESSIONTEST`。完整配置隔离、默认真机/
+身份；`--rpivid-session-test` 执行真实 clock11 关闭/开启周期并输出 `RPIVIDSESSIONTEST`。完整配置隔离、默认真机/
 QEMU 与 ARM64 evidence 构建通过；evidence 编入 856 个唯一源文件，ELF/raw
 SHA-256 为
 `77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` 与
@@ -3728,7 +3729,8 @@ SHA-256 为
 三个 ELF 均无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDSESSIONTEST`。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`。
-尚无真机 clock11 切换、RPiVid IRQ 或 HEVC 解码，`hardware_verified=false`。
+已有真机 clock11 关闭/开启周期与恢复验收，但仍无 RPiVid IRQ 或 HEVC 解码，
+`hardware_verified=false`。
 
 BCM2711 RPiVid 独占 IRQ130 回归（2026-12-22）：
 `tests/media/test_bcm2711_rpivid_irq.c`以 ASan/UBSan 覆盖只读初始化、独占

@@ -9665,18 +9665,20 @@ active1=... active2=... clock=.../...`。主机 ASan/UBSan 覆盖读写窗口、
 `--rpivid-session-test`。初始化只读 clock11 状态；start claim 通用 firmware
 clock-state owner，若原状态关闭则按需开启，再读身份并复核仍开启；任何失败
 保留所有权并锁存 FAULT。健康 restore 复核当前状态后恢复精确原状态，
-recover_close 不重放开启请求。整个事务仍无 RPiVid MMIO 写路径。
+recover_close 不重放开启请求。会话持有后显式关闭并重新开启 clock11，重读
+只读身份并检测周期中的漂移。整个事务仍无 RPiVid MMIO 写路径。
 
 主机模型覆盖原开启/关闭两种路径、初始化后漂移、acquire/set/identity/后读
-失败、restore 漂移、FAULT 恢复和中断上下文拒绝；累计 5 份 device 反向控制，
-RPiVid 总计 10 份。完整配置隔离、默认真机/QEMU 和专用 ARM64 evidence 构建
+失败、显式关闭再开启、周期后漂移、restore 漂移、FAULT 恢复和中断上下文
+拒绝；累计 9 份 device 反向控制。完整配置隔离、默认真机/QEMU 和专用 ARM64 evidence 构建
 通过；evidence 编入 856 个唯一源文件，ELF/raw SHA-256 为
 `77bcd274312cc0d25ea371144c4bd9ed38c64595ecbd5ff1a23f4f873d2161fd` 与
 `bdce541229927e99c8175e56b5c6f3eae7e57f410d240636731c7e44df8ad8cc`；
 三个 ELF 无未解析符号，默认/QEMU 无 RPiVid 符号或 `RPIVIDSESSIONTEST`。
 证据归档于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clock-20261222-arm64`。
-尚无真机 clock11 切换、IRQ/缓冲或 HEVC 解码验收，`hardware_verified=false`。
+后续真机已验收 clock11 显式关闭/开启与恢复；IRQ/缓冲或 HEVC 解码仍未验收，
+`hardware_verified=false`。
 
 2026-12-22 BCM2711 RPiVid 独占 IRQ130（主机与 ARM64 构建验证，真机尚未验收）：
 新增默认关闭的 `BCM2711_RPIVID_IRQ`、`RASPI4B_RPIVID_IRQ` 和
@@ -11729,8 +11731,20 @@ owner后读身份，clock11原本已开启（clocked=0无需开启），健康�
 状态；未写RPiVid MMIO、复位、IRQ或作业。原SD恢复且CRC32保持
 `2d26bb8d`/`bff4c85f`。证据位于
 `/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-session-hw-20261224-arm64`。
-尚未覆盖clock11关闭再开启路径、IRQ130投递、复位、phase-1/2作业与HEVC输出；
+当时尚未覆盖clock11关闭再开启路径、IRQ130投递、复位、phase-1/2作业与
+HEVC输出；后续显式clock11 cycle已真机验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid clock11 显式关闭再开启真机验收（2026-12-25）：在已有会话事务中增加
+受所有权、漂移和 FAULT 保护的 cycle 步骤，“--rpivid-session-test”在 Pi 4B
+RAM 通过 `RPIVIDSESSIONTEST PASS error=0 clocked=0 cycled=1 version=0x00000202
+ictrl=0x88800044 restored=1 recovery_error=0`。测试先取得 firmware clock11
+所有权，实际关闭并重新开启时钟，重读 RPiVid 身份，最后精确恢复原状态；
+未写 RPiVid 寄存器、未请求 IRQ、未提交 DMA/HEVC 作业。原 SD 启动恢复且
+MBR/system CRC32 保持 `2d26bb8d`/`bff4c85f`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clockcycle-hw-20261225-arm64`。
+真实 RPiVid IRQ/缓冲、HEVC 输出和渲染仍未验收，`hardware_verified=false`，
+全部 20 类硬件目标仍未完成。
 
 RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B输出
 `RPIVIDIRQTEST PASS error=0 restored=1 recovery_error=0`：启动RPiVid设备/

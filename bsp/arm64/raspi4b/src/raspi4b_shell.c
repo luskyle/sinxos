@@ -3288,10 +3288,12 @@ int sinxos_shell_main(int argc, char *argv[])
                          test_ret == -ENODEV ? "SKIP" : "FAIL";
     int length = snprintf(line, sizeof(line),
                           "RPIVIDSESSIONTEST %s error=%d clocked=%u "
+                          "cycled=%u "
                           "version=0x%08x ictrl=0x%08x restored=%u "
                           "recovery_error=%d\n",
                           status, test_ret,
                           (unsigned int)result.clocked_on,
+                          (unsigned int)result.clock_cycled,
                           result.identity.version, result.identity.ictrl,
                           (unsigned int)result.restored,
                           result.recovery_error);

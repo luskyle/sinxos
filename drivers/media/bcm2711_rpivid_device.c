@@ -31,6 +31,28 @@ static int rpivid_device_read_clock(
   return ret > 0 ? -EIO : ret;
 }
 
+static int rpivid_device_set_clock(
+  struct bcm2711_rpivid_device_s *session, bool enabled)
+{
+  bool observed = !enabled;
+  int ret;
+
+  ret = session->ops->clock_set(session->context, enabled);
+  if (ret == 0)
+    {
+      ret = rpivid_device_read_clock(session, &observed);
+    }
+  if (ret == 0 && observed != enabled)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      session->clock_current_enabled = enabled;
+    }
+  return ret;
+}
+
 int bcm2711_rpivid_device_initialize(
   struct bcm2711_rpivid_device_s *session,
   const struct bcm2711_rpivid_device_ops_s *ops, void *context)
@@ -133,6 +155,64 @@ int bcm2711_rpivid_device_start(struct bcm2711_rpivid_device_s *session)
     }
 
   session->started = true;
+  return 0;
+}
+
+int bcm2711_rpivid_device_cycle_clock(
+  struct bcm2711_rpivid_device_s *session)
+{
+  bool enabled = true;
+  int ret;
+
+  if (!rpivid_device_valid(session))
+    {
+      return -ENODEV;
+    }
+  if (up_interrupt_context())
+    {
+      return -EPERM;
+    }
+  if (session->fault)
+    {
+      return -EUCLEAN;
+    }
+  if (!session->started || !session->clock_owned ||
+      !session->clock_current_enabled)
+    {
+      return -EINVAL;
+    }
+
+  ret = rpivid_device_read_clock(session, &enabled);
+  if (ret == 0 && !enabled)
+    {
+      ret = -EUCLEAN;
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_device_set_clock(session, false);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_device_set_clock(session, true);
+    }
+  if (ret == 0)
+    {
+      ret = session->ops->read_identity(session->context,
+                                        &session->hardware);
+    }
+  if (ret == 0)
+    {
+      ret = rpivid_device_read_clock(session, &enabled);
+      if (ret == 0 && !enabled)
+        {
+          ret = -EUCLEAN;
+        }
+    }
+  if (ret < 0)
+    {
+      return rpivid_device_fault(session, ret);
+    }
+
   return 0;
 }
 

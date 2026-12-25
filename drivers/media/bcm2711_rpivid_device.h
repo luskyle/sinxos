@@ -38,6 +38,8 @@ int bcm2711_rpivid_device_initialize(
   struct bcm2711_rpivid_device_s *session,
   const struct bcm2711_rpivid_device_ops_s *ops, void *context);
 int bcm2711_rpivid_device_start(struct bcm2711_rpivid_device_s *session);
+int bcm2711_rpivid_device_cycle_clock(
+  struct bcm2711_rpivid_device_s *session);
 int bcm2711_rpivid_device_restore(struct bcm2711_rpivid_device_s *session);
 int bcm2711_rpivid_device_close(struct bcm2711_rpivid_device_s *session);
 int bcm2711_rpivid_device_recover_close(

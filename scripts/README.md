@@ -60,7 +60,7 @@ SHA-256；版本变更须同时核实并更新摘要，不匹配时构建失败�
 | `--v3d-mmu-test` | 真机专用，隐含 `--v3d`，占用 IRQ106，使用静态 4 MiB 页表/scratch 验证 MMU 映射、flush/TLB 和恢复，输出 `V3DMMUTEST` |
 | `--v3d-queue-test` | 真机专用，隐含 `--v3d`，依次执行 NOP render、4×4 R32F TFU 拷贝逐字校验和单条 QPU no-op CSD（含 cache clean），验证 FRDONE/TFUC/CSDDONE 和失败恢复，输出 `V3DQUEUETEST` |
 | `--rpivid-test` | 真机专用，只读校验 RPiVid DTB 资源、HEVC clock11 和 ICTRL/RPI_VERSION，不写硬件，输出 `RPIVIDTEST` |
-| `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
+| `--rpivid-session-test` | 真机专用，显式 claim HEVC clock11、按需开启后关闭再开启、读身份并恢复原状态，输出 `RPIVIDSESSIONTEST`；不写 RPiVid 寄存器 |
 | `--rpivid-irq-test` | 真机专用，在 clock11/身份事务内独占 GIC IRQ130，校验 ICTRL mask/clear/enable 回读并恢复设备状态，输出 `RPIVIDIRQTEST`；不产生中断或提交解码 |
 | `--rpivid-command-test` | 真机专用构建，验证 RPiVid 命令 FIFO 的白名单、封存/缓存清理、phase-1 DMA 规划和原生 DTB 绑定，输出 `RPIVIDCMDTEST`；不访问 MMIO 或启动解码 |
 | `--rpivid-decode-test` | 真机专用，内嵌105字节x265 64×64 IDR，启用完整clock/IRQ/DMA/phase-1/phase-2与15秒PM看门狗，2秒有界轮询并核对COL128黑帧，输出`RPIVIDDECODETEST`；不能用于QEMU，尚未真机验收 |
@@ -282,8 +282,9 @@ clock/power/reset，不请求 IRQ，不写寄存器。
 
 `--rpivid-session-test` 输出到 `_build/raspi4b-cli-rpivid-session-test/`，
 在只读探测资源上增加 firmware clock-state 所有权。若 clock11 原关闭，仅在
-事务内开启并在结束或失败恢复时还原；不提交解码作业、不请求或触发 IRQ、
-不写 RPiVid 寄存器，输出 `RPIVIDSESSIONTEST PASS/SKIP/FAIL`。
+事务内开启；随后实际关闭并重新开启 clock11、重读身份，并在结束或失败恢复
+时还原原状态；不提交解码作业、不请求或触发 IRQ、不写 RPiVid 寄存器，输出
+`RPIVIDSESSIONTEST PASS/SKIP/FAIL`。
 
 `--rpivid-irq-test` 输出到 `_build/raspi4b-cli-rpivid-irq-test/`，组合
 clock11/身份事务和 `RASPI4B_RPIVID_IRQ`。仅在 clock11 已启用时读取并核对

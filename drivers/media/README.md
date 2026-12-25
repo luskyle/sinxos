@@ -229,8 +229,9 @@ clock owner.
 The Pi 4B `RASPI4B_RPIVID_DEVICE` adapter binds this machine to
 `firmware_clock_state_session_s` for clock11 and the exact native RPiVid
 read-only callback. `--rpivid-session-test` prints `RPIVIDSESSIONTEST` with
-whether clock11 had to be turned on, the read identity and recovery result.
-It submits no decoder job and never writes an RPiVid register.
+whether clock11 had to be turned on, whether the explicit disable/re-enable
+cycle completed, the read identity and recovery result. It submits no decoder
+job and never writes an RPiVid register.
 
 The clock-session evidence image contains 856 unique source files. ELF/raw
 SHA-256 values are

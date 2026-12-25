@@ -20,6 +20,7 @@ struct raspi4b_rpivid_device_test_result_s
 {
   struct bcm2711_rpivid_identity_s identity;
   bool clocked_on;
+  bool clock_cycled;
   bool restored;
   int recovery_error;
 };
@@ -27,6 +28,8 @@ struct raspi4b_rpivid_device_test_result_s
 int raspi4b_rpivid_device_initialize(
   struct raspi4b_rpivid_device_s *session);
 int raspi4b_rpivid_device_start(struct raspi4b_rpivid_device_s *session);
+int raspi4b_rpivid_device_cycle_clock(
+  struct raspi4b_rpivid_device_s *session);
 int raspi4b_rpivid_device_restore(struct raspi4b_rpivid_device_s *session);
 int raspi4b_rpivid_device_close(struct raspi4b_rpivid_device_s *session);
 int raspi4b_rpivid_device_recover_close(

@@ -972,7 +972,9 @@ SD只读自检真机验收（2026-12-24）：`--sd-read-test`在Pi 4B通过`SDRE
 
 RPiVid只读探测真机验收（2026-12-24）：`--rpivid-test`在Pi 4B通过`RPIVIDTEST PASS version=0x00000202 ictrl=0x88800044 active1=0 active2=0 clock=1/1`，只读识别后原SD/CRC恢复；复位、IRQ、作业调度与HEVC输出仍未验收，`hardware_verified=false`。
 
-RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B通过（clocked=0、restored=1、identity version=0x202），firmware clock11所有权与恢复生效，原SD/CRC恢复；clock关闭/开启路径、IRQ130、复位与HEVC输出仍未验收，`hardware_verified=false`。
+RPiVid时钟会话真机验收（2026-12-24）：`--rpivid-session-test`在Pi 4B通过（clocked=0、restored=1、identity version=0x202），firmware clock11所有权与恢复生效，原SD/CRC恢复；当时尚未覆盖clock关闭/开启路径、IRQ130、复位与HEVC输出，`hardware_verified=false`。后续新增的显式clock11 cycle已单独上板验收；IRQ130、复位与HEVC输出仍未验收。
+
+RPiVid clock11 显式关闭再开启真机验收（2026-12-25）：`--rpivid-session-test`在Pi 4B通过`RPIVIDSESSIONTEST PASS error=0 clocked=0 cycled=1 version=0x00000202 ictrl=0x88800044 restored=1 recovery_error=0`，完成clock11真实关闭/开启、身份重读和原状态恢复；未写RPiVid寄存器、未提交IRQ/DMA/HEVC作业，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-clockcycle-hw-20261225-arm64`；IRQ/缓冲、HEVC输出和渲染仍未验收，`hardware_verified=false`。
 
 RPiVid IRQ130真机验收（2026-12-24）：`--rpivid-irq-test`在Pi 4B通过（独占GIC IRQ130、W1C清latch回读、屏蔽/恢复顺序、restored=1），原SD/CRC恢复；真实owned源中断交付与HEVC解码输出仍未验收，`hardware_verified=false`。
 

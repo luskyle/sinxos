@@ -166,6 +166,13 @@ int raspi4b_rpivid_device_start(struct raspi4b_rpivid_device_s *session)
                                       &session->device);
 }
 
+int raspi4b_rpivid_device_cycle_clock(
+  struct raspi4b_rpivid_device_s *session)
+{
+  return bcm2711_rpivid_device_cycle_clock(session == NULL ? NULL :
+                                            &session->device);
+}
+
 int raspi4b_rpivid_device_restore(struct raspi4b_rpivid_device_s *session)
 {
   return bcm2711_rpivid_device_restore(session == NULL ? NULL :
@@ -222,6 +229,11 @@ int raspi4b_rpivid_device_selftest(
   ret = raspi4b_rpivid_device_start(&session);
   if (ret == 0)
     {
+      ret = raspi4b_rpivid_device_cycle_clock(&session);
+    }
+  if (ret == 0)
+    {
+      local.clock_cycled = true;
       local.identity = session.device.hardware;
       cleanup = raspi4b_rpivid_device_close(&session);
     }

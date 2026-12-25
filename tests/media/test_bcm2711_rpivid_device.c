@@ -11,10 +11,14 @@
 struct fake_device_s
 {
   bool enabled;
+  bool original_enabled;
   bool acquired;
   bool restore_called;
   bool recover_called;
   bool change_after_identity;
+  bool disable_after_cycle_identity;
+  bool wrong_clock_read;
+  bool in_irq;
   int acquire_error;
   int set_error;
   int restore_error;
@@ -23,7 +27,6 @@ struct fake_device_s
   unsigned int state_calls;
   unsigned int set_calls;
   unsigned int identity_calls;
-  bool in_irq;
 };
 
 static struct fake_device_s *g_fake;
@@ -39,7 +42,8 @@ static int fake_clock_state(void *context, bool *enabled)
 
   assert(fake == g_fake && enabled != NULL);
   fake->state_calls++;
-  *enabled = fake->enabled;
+  *enabled = fake->wrong_clock_read ? !fake->enabled : fake->enabled;
+  fake->wrong_clock_read = false;
   return 0;
 }
 
@@ -80,7 +84,7 @@ static int fake_clock_restore(void *context)
     {
       return fake->restore_error;
     }
-  fake->enabled = false;
+  fake->enabled = fake->original_enabled;
   fake->acquired = false;
   return 0;
 }
@@ -95,7 +99,7 @@ static int fake_clock_recover(void *context)
     {
       return fake->recover_error;
     }
-  fake->enabled = false;
+  fake->enabled = fake->original_enabled;
   fake->acquired = false;
   return 0;
 }
@@ -112,6 +116,10 @@ static int fake_identity(void *context,
       return fake->identity_error;
     }
   if (fake->change_after_identity)
+    {
+      fake->enabled = false;
+    }
+  if (fake->disable_after_cycle_identity && fake->identity_calls == 2u)
     {
       fake->enabled = false;
     }
@@ -135,6 +143,7 @@ static void reset_fake(struct fake_device_s *fake, bool enabled)
 {
   memset(fake, 0, sizeof(*fake));
   fake->enabled = enabled;
+  fake->original_enabled = enabled;
   g_fake = fake;
 }
 
@@ -226,12 +235,64 @@ int main(void)
   assert(bcm2711_rpivid_device_recover_close(&session) == 0);
 
   assert(init_device(&session, &fake, true) == 0);
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EINVAL &&
+         fake.set_calls == 0 && !session.fault);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == 0 &&
+         fake.enabled && fake.set_calls == 2 && fake.identity_calls == 2 &&
+         session.clock_current_enabled && !session.fault);
+  assert(bcm2711_rpivid_device_close(&session) == 0 &&
+         session.identity == NULL && !fake.acquired);
+
+  assert(init_device(&session, &fake, false) == 0);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == 0 &&
+         fake.enabled && fake.set_calls == 3 && fake.identity_calls == 2);
+  assert(bcm2711_rpivid_device_close(&session) == 0 &&
+         session.identity == NULL && !fake.enabled && !fake.acquired);
+
+  assert(init_device(&session, &fake, true) == 0);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  fake.wrong_clock_read = true;
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EUCLEAN &&
+         session.fault && fake.set_calls == 0 && session.clock_owned);
+  assert(bcm2711_rpivid_device_recover_close(&session) == 0 &&
+         fake.recover_called && fake.enabled && !fake.acquired);
+
+  assert(init_device(&session, &fake, true) == 0);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  fake.set_error = -EIO;
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EIO &&
+         session.fault && session.clock_owned);
+  fake.set_error = 0;
+  assert(bcm2711_rpivid_device_recover_close(&session) == 0 &&
+         fake.enabled && !fake.acquired);
+
+  assert(init_device(&session, &fake, true) == 0);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  fake.identity_error = -EIO;
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EIO &&
+         session.fault && fake.enabled);
+  fake.identity_error = 0;
+  assert(bcm2711_rpivid_device_recover_close(&session) == 0 &&
+         fake.enabled && !fake.acquired);
+
+  assert(init_device(&session, &fake, true) == 0);
+  assert(bcm2711_rpivid_device_start(&session) == 0);
+  fake.disable_after_cycle_identity = true;
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EUCLEAN &&
+         session.fault && !fake.enabled);
+  assert(bcm2711_rpivid_device_recover_close(&session) == 0 &&
+         fake.enabled && !fake.acquired);
+
+  assert(init_device(&session, &fake, true) == 0);
   assert(bcm2711_rpivid_device_start(&session) == 0);
   assert(bcm2711_rpivid_device_restore(&session) == 0 &&
          !session.clock_owned && !session.started && fake.restore_called);
   assert(init_device(&session, &fake, true) == 0);
   assert(bcm2711_rpivid_device_start(&session) == 0);
   fake.in_irq = true;
+  assert(bcm2711_rpivid_device_cycle_clock(&session) == -EPERM);
   assert(bcm2711_rpivid_device_restore(&session) == -EPERM);
   assert(bcm2711_rpivid_device_close(&session) == -EPERM);
   assert(bcm2711_rpivid_device_recover_close(&session) == -EPERM);

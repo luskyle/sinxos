@@ -27,7 +27,7 @@
 | `raspi4b_v3d_cache` | 默认关闭的 V3D 4.2 缓存动作适配：限定 core0 `L2TCACTL`/`SLCACTL`，支持失效与 TFU/CSD 可见性所需的有界回写，核对 firmware domain1/clock5，写后 DSB |
 | `raspi4b_v3d_queue` | 默认关闭的 V3D 队列适配：允许 core0 CLE/TFU/CSD 精确寄存器窗口，绑定活动 MMU/IRQ/cache；`RASPI4B_V3D_QUEUE_SELFTEST` 依次执行 render NOP、4×4 R32F TFU 拷贝逐字校验、单条 QPU no-op CSD 与 cache clean，失败时停 IRQ→reset→确认→恢复，输出 `V3DQUEUETEST` |
 | `raspi4b_rpivid_resources` / `raspi4b_rpivid` | 默认关闭的 RPiVid 资源与只读探测：验证 `/scb/codec@7eb10000`、intc/hevc、IRQ130、clock11，在 clock 保持开启时读取 ICTRL/RPI_VERSION；`RASPI4B_RPIVID_SELFTEST` 输出 `RPIVIDTEST`，无写路径 |
-| `raspi4b_rpivid_device` | 默认关闭的 RPiVid 时钟事务：绑定 firmware clock11 state owner，按需开启、读身份并恢复原状态；`RASPI4B_RPIVID_DEVICE_SELFTEST` 输出 `RPIVIDSESSIONTEST`，无 RPiVid MMIO 写 |
+| `raspi4b_rpivid_device` | 默认关闭的 RPiVid 时钟事务：绑定 firmware clock11 state owner，按需开启、显式关闭再开启、读身份并恢复原状态；`RASPI4B_RPIVID_DEVICE_SELFTEST` 输出 `RPIVIDSESSIONTEST`，无 RPiVid MMIO 写 |
 | `raspi4b_rpivid_irq` | 默认关闭的 RPiVid 独占 IRQ130 适配：只接受精确 intc `0xfeb10000/0x1000`、clock11 前置启用和独占 GIC 绑定；先屏蔽并 W1C 清 owned latch，再启用 active1/active2，最后开 GIC，关闭时先关 GIC；`RASPI4B_RPIVID_IRQ_SELFTEST` 输出 `RPIVIDIRQTEST`，不伪造中断或提交解码 |
 | `raspi4b_rpivid_command` | 默认关闭的 RPiVid phase-1 命令缓冲适配：需要 64 字节对齐 DMA 内存，退栈前补零并 `up_clean_dcache`/DSB；自检还计算 I/QP26 概率向量、追加直接 DMA 位流四条命令并解析固定 SPS/PPS/slice 并生成60条IDR作业命令并准备80写phase-2输出计划并持有六区内核堆DMA工作区并预备phase1→phase2完整作业；核心作业构造器与runner同时支持最多17行的WPP、多slice行对齐/dependent WPP、PPS平面tile及tile多slice网格，主机WPP/多slice/dependent WPP/tile/tile多slice夹具分别规划100/152/136/84/240条，本适配自检仍固定60条；`RASPI4B_RPIVID_COMMAND_SELFTEST` 输出 `RPIVIDCMDTEST`，不访问 MMIO |
 | `raspi4b_rpivid_decode_test` | 默认关闭的真机专用解码诊断：启动clock11/IRQ130、分配真实工作区、提交内嵌x265 IDR的60+80阶段作业，2秒轮询、核对COL128黑帧Y16/C128，正常时完整恢复并停15秒PM看门狗；无法确认停机时保留工作区和看门狗等待复位，输出`RPIVIDDECODETEST`；尚未在真机执行 |
