@@ -4165,6 +4165,8 @@ RPiVid P/B解码作业真机验收（2026-12-25）：当前提交重建的P/B诊
 
 RPiVid dependent WPP与tile解码真机验收（2026-12-25）：当前提交重建的两个诊断镜像经U-Boot XMODEM-1K 加载到Pi 4B RAM，SD启动文件未改写；测试前后MBR/system CRC32保持`2d26bb8d`/`bff4c85f`并恢复原SD启动。dependent WPP输出`commands=136/136 irq=1/1`且完成16384亮度/8192色度样本校验；tile输出`commands=240/240 irq=1/1`且完成同量样本校验。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-tile-hw-20261225-arm64`。验收仅覆盖指定x265夹具；任意HEVC码流、混合多slice/tile组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`。
 
+RPiVid命令/phase-1当前提交复验（2026-12-25）：在完成共享scratch与栈路径修复、蓝牙恢复改动后，重建`--rpivid-command-test`并通过U-Boot XMODEM-1K加载到Pi 4B RAM，SD文件未修改，测试前后MBR/system CRC32保持`2d26bb8d`/`bff4c85f`并恢复原SD启动。输出`RPIVIDCMDTEST PASS error=0 commands=27 bytes=216 padded=256 sealed=1 rejected=1/1/1 plan=1 prob=1 packet=1 sps=1 pps=1 slice=1 job=1 phase2=1 buffers=1 runner=1 native=1 reset=1 recovery_error=0`。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-current-hw-20261225-arm64`。此复验仅确认命令/phase-1以及恢复路径，不扩大真机HEVC码流或渲染范围。
+
 RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 ... plan=1 ... runner=1 native=1 reset=1 recovery_error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。真实HEVC解码输出、作业执行与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RPiVid IDR解码作业真机验收（2026-12-25）：修复自检把
