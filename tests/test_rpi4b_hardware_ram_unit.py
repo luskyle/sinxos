@@ -20,6 +20,7 @@ class FakeGuest:
         self.diagnostic = "NETTEST PASS"
         self.loader_help = "loadx - load binary file over serial line (xmodem mode)"
         self.events = []
+        self.shell_responses = []
 
     def ok(self, command: str, expected: str) -> None:
         assert command == f"echo {expected}"
@@ -39,6 +40,9 @@ class FakeGuest:
         return self.image_crc
 
     def command(self, command: str, marker: bytes = UBOOT) -> str:
+        if marker == SHELL:
+            self.events.append(command)
+            return self.shell_responses.pop(0)
         assert marker == UBOOT
         self.events.append(command)
         if command == "mmc dev 0":
@@ -156,6 +160,17 @@ class RamBootTests(unittest.TestCase):
                     "192.168.1.3", "255.255.255.0", ["NETTEST PASS"],
                     "SD READY", 2, serial_image=Path("unique.img"))
         self.assertNotIn("reset", self.guest.events)
+
+    def test_shell_commands_run_after_diagnostic(self) -> None:
+        self.guest.shell_responses = ["FB open error=0",
+                                      "FB close error=0"]
+        run(self.guest, "unique.img", b"image", "192.168.1.2",
+            "192.168.1.3", "255.255.255.0", ["NETTEST PASS"],
+            "SD READY", 2, shell_commands=["fb open", "fb close"])
+        self.assertLess(self.guest.events.index("fb open"),
+                        self.guest.events.index("fb close"))
+        self.assertLess(self.guest.events.index("fb close"),
+                        self.guest.events.index("echo SINXOS_RAM_OK"))
 
     def test_missing_serial_loader_restores_without_transfer(self) -> None:
         self.guest.loader_help = "Unknown command 'loadx'"

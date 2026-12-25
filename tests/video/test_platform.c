@@ -43,7 +43,7 @@ static unsigned int clean_calls;
 static uintptr_t clean_start, clean_end;
 static size_t cache_line = 64;
 static bool submitted, response_read;
-static uint32_t configured_bus = FB_BUS;
+static uint32_t configured_bus = FB_PHYSICAL;
 static uint32_t configured_size, configured_pitch;
 static unsigned int configure_calls, release_calls;
 static bool configure_fail, release_fail;
@@ -214,7 +214,7 @@ static void open_fixture(void)
   submitted = false;
   response_read = false;
   cache_line = 64;
-  configured_bus = FB_BUS;
+  configured_bus = FB_PHYSICAL;
   configured_size = configured_pitch = 0;
   configure_calls = release_calls = 0;
   configure_fail = false;

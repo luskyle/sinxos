@@ -64,6 +64,35 @@ static void raspi4b_heap_message(const char *text)
   ferr("%s", text);
 #  endif
 }
+
+#  ifdef CONFIG_RASPI4B_FRAMEBUFFER_EARLY
+static void raspi4b_heap_error(int error)
+{
+  char digits[12];
+  unsigned int value;
+  char *end = digits + sizeof(digits);
+
+  if (error < 0)
+    {
+      raspi4b_heap_message("-");
+      value = (unsigned int)(-(error + 1)) + 1u;
+    }
+  else
+    {
+      value = (unsigned int)error;
+    }
+
+  *--end = '\0';
+  do
+    {
+      *--end = (char)('0' + value % 10u);
+      value /= 10u;
+    }
+  while (value != 0 && end > digits);
+
+  raspi4b_heap_message(end);
+}
+#  endif
 #endif
 
 /****************************************************************************
@@ -202,13 +231,31 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
         fdt_get(), fdt_get_size(), bcm2835_mailbox_buffer_address(), start,
         end, CONFIG_RAM_START, CONFIG_RAM_END, &framebuffer_end);
 
-      if (fbret < 0 || framebuffer_end <= start || framebuffer_end >= end)
+      if (fbret == 0 && (framebuffer_end <= start || framebuffer_end >= end))
         {
-          raspi4b_heap_message("heap: early framebuffer reservation failed\r\n");
+          raspi4b_heap_message(
+            "heap: invalid early framebuffer reservation result\r\n");
           PANIC();
         }
 
-      end = framebuffer_end;
+      if (fbret == -EUCLEAN)
+        {
+          raspi4b_heap_message(
+            "heap: early framebuffer release is uncertain\r\n");
+          PANIC();
+        }
+
+      if (fbret < 0)
+        {
+          raspi4b_heap_message(
+            "heap: early framebuffer reservation failed: ");
+          raspi4b_heap_error(fbret);
+          raspi4b_heap_message("; continuing without framebuffer\r\n");
+        }
+      else
+        {
+          end = framebuffer_end;
+        }
     }
 #  endif
 

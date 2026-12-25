@@ -30,8 +30,9 @@ struct raspi4b_framebuffer_early_record_s
  * path, atomically configures a 640x480 RGB32 firmware framebuffer, verifies
  * the returned DMA range is wholly inside the candidate heap and mapped RAM,
  * keeps that allocation owned by firmware, and returns its physical start as
- * the new heap end. Failure releases the allocation; uncertain release is an
- * error. No caller-selected address or late heap carving is used.
+ * the new heap end. Failure releases the allocation; a return of -EUCLEAN
+ * means release itself was uncertain. No caller-selected address or late
+ * heap carving is used.
  */
 int raspi4b_framebuffer_early_reserve(const void *fdt, unsigned int fdt_size,
                                      uintptr_t mailbox_buffer,

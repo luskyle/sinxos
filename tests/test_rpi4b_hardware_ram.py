@@ -66,7 +66,8 @@ def run(guest: Guest, filename: str, image: bytes, server: str, client: str,
         reset_marker: str | None = None,
         recover_unexpected_reset: bool = False,
         uart_irq_test: bool = False, tftp_port: int = 69,
-        serial_image: Path | None = None) -> None:
+        serial_image: Path | None = None,
+        shell_commands: list[str] | None = None) -> None:
     require(1 <= tftp_port <= 65535, "TFTP port must be between 1 and 65535")
     state = "unknown"
     before = None
@@ -183,6 +184,8 @@ def run(guest: Guest, filename: str, image: bytes, server: str, client: str,
                 "Restore refused: diagnostic safety marker missing; leave board powered on")
         for marker in expected:
             require(marker in output, f"Missing diagnostic output: {marker}")
+        for shell_command in shell_commands or []:
+            guest.command(shell_command)
         guest.ok("echo SINXOS_RAM_OK", "SINXOS_RAM_OK")
     finally:
         if state == "diagnostic":
@@ -229,6 +232,8 @@ def main() -> None:
                         help="interrupt an unexpected diagnostic reset, check SD CRCs and restore boot; the test still fails")
     parser.add_argument("--uart-irq-test", action="store_true",
                         help="send 32 guarded 128-byte PL011 RX challenge bursts")
+    parser.add_argument("--shell-command", action="append", default=[],
+                        help="run one shell command after the diagnostic shell starts")
     args = parser.parse_args()
 
     if not args.allow_reboot:
@@ -270,7 +275,8 @@ def main() -> None:
                     str(args.client), str(network.netmask), args.expect,
                     args.restored_expect, args.attempts, args.restore_only_after,
                     args.expect_reset_after, args.recover_on_reset,
-                    args.uart_irq_test, serial_image=args.image.resolve())
+                    args.uart_irq_test, serial_image=args.image.resolve(),
+                    shell_commands=args.shell_command)
             finally:
                 guest.close()
             return
@@ -288,7 +294,8 @@ def main() -> None:
                     str(args.client), str(network.netmask), args.expect,
                     args.restored_expect, args.attempts, args.restore_only_after,
                     args.expect_reset_after, args.recover_on_reset,
-                    args.uart_irq_test, args.tftp_port)
+                    args.uart_irq_test, args.tftp_port,
+                    shell_commands=args.shell_command)
             finally:
                 guest.close()
         finally:

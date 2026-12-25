@@ -24,6 +24,32 @@ static bool power_of_two(uint32_t value)
   return value && (value & (value - 1u)) == 0;
 }
 
+static int normalize_dma_address(uint32_t address, uint32_t *result)
+{
+  uint32_t physical;
+
+  /* The firmware property interface has returned physical addresses and
+   * VideoCore aliases using either the 0x40000000 or 0xc0000000 prefix.
+   * Convert all accepted forms to the Raspberry Pi 4 peripheral DMA alias.
+   * A 0x80000000-prefixed address is not an allocation result.
+   */
+
+  if (address == 0 || (address & 0xc0000000u) == 0x80000000u ||
+      result == NULL)
+    {
+      return -EIO;
+    }
+
+  physical = address & 0x3fffffffu;
+  if (physical == 0)
+    {
+      return -EIO;
+    }
+
+  *result = 0xc0000000u | physical;
+  return 0;
+}
+
 int bcm2835_framebuffer_validate(
     const struct bcm2835_framebuffer_config_s *config)
 {
@@ -163,9 +189,16 @@ int bcm2835_framebuffer_configure(uintptr_t mailbox_base,
       return -EIO;
     }
 
+  uint32_t bus_address;
+
+  if (normalize_dma_address(allocation[0], &bus_address) < 0)
+    {
+      return -EIO;
+    }
+
   struct bcm2835_framebuffer_info_s result =
   {
-    .bus_address = allocation[0], .size_bytes = allocation[1],
+    .bus_address = bus_address, .size_bytes = allocation[1],
     .pitch_bytes = pitch,
     .physical_width = physical[0], .physical_height = physical[1],
     .virtual_width = virtual[0], .virtual_height = virtual[1],

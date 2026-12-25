@@ -62,7 +62,7 @@ void putreg32(uint32_t value,unsigned long a)
              b[19]==1&&b[23]==2&&b[27]==4096);
       event(EV_CONFIG);b[1]=current->configure_fail?0:OK;
       b[4]=b[9]=OK|8;b[14]=b[18]=b[22]=OK|4;b[26]=OK|8;
-      b[27]=0xc1000000;b[28]=96;return;
+      b[27]=0x01000000;b[28]=96;return;
     }
   if(b[2]==0x40008)
     {

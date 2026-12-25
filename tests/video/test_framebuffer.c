@@ -67,7 +67,10 @@ void putreg32(uint32_t value,unsigned long address)
   b[1]=mode==1?0:OK;b[4]=OK|8;b[9]=mode==2?8:(OK|8);
   b[14]=b[18]=b[22]=OK|4;b[26]=OK|8;
   if(mode==3)b[5]=799;
-  b[27]=mode==4?0xc1000001u:0xc1000000u;
+  b[27]=mode==4?0xc1000001u:
+        mode==18?0x01000000u:
+        mode==19?0x41000000u:
+        mode==20?0x80000000u:0xc1000000u;
   b[28]=mode==5?1000:mode==15?0x200000:1536000;
 }
 
@@ -105,7 +108,7 @@ int main(int argc,char **argv)
              submits==4);
       return 0;
     }
-  if(mode==0||mode==10||mode==11)
+  if(mode==0||mode==10||mode==11||mode==18||mode==19)
     {
       assert(ret==0&&info.bus_address==0xc1000000&&info.size_bytes==1536000&&
              info.pitch_bytes==3200&&info.physical_width==800&&info.physical_height==480&&
