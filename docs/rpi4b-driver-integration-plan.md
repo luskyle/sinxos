@@ -4158,3 +4158,18 @@ AUX共享中断板级适配（2026-12-24）：新增`raspi4b_aux_irq_board.c/.h`
 AUX UART共享中断槽位适配（2026-12-24）：新增`raspi4b_aux_uart_irq.c/.h`和只读`bcm2835_aux_uart_rx_pending`，将已配置UART挂为共享AUX分发器bit0（pending/handle/quiesce），attach拒绝RX已启用者；主机测试、完整蓝牙回归及`--bt-cli` ARM64构建通过。尚无板级槽位装配或真机AUX中断验收，`hardware_verified=false`。
 
 RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 ... plan=1 ... runner=1 native=1 reset=1 recovery_error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。真实HEVC解码输出、作业执行与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+RPiVid IDR解码作业真机验收（2026-12-25）：修复自检把
+`bcm2711_rpivid_hevc_job_poll()` 的成功返回码 `1` 当作错误的问题后，
+`--rpivid-decode-test` 在 Pi 4B 输出 `RPIVIDDECODETEST PASS error=0
+decoded=1 verified=1 restored=1 watchdog=1/0 luma=4096/4096
+chroma=2048/2048 commands=60/60 irq=1/1 recovery_error=0`。真实RPiVid硬件
+完成内嵌64×64 x265 IDR作业，两路active完成中断各到达1次，4096个亮度样本
+（Y=16）与2048个色度样本（C=128）全部校验通过，15秒PM看门狗正常停止，
+硬件状态恢复并重启原SD系统；MBR/system CRC32保持
+`2d26bb8d`/`bff4c85f`。同一轮还修正了dependent、tile两个自检变体
+复制自同一返回码误判的问题，并新增构建配置门禁。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-decode-hw-20261225-arm64`。
+本轮只验收64×64 x265 IDR作业与真实完成路径；dependent/tile/P/B真机
+解码、任意HEVC码流、参考帧和渲染仍待验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

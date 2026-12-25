@@ -1647,6 +1647,16 @@ if grep -Fxq 'CONFIG_RASPI4B_RPIVID_DECODE_SELFTEST=y' "${qemu_config}" ||
   printf 'RPiVid decode diagnostic accepted QEMU.\n' >&2
   exit 1
 fi
+for diagnostic in raspi4b_rpivid_decode_test.c \
+                raspi4b_rpivid_dependent_decode_test.c \
+                raspi4b_rpivid_tile_decode_test.c; do
+  if ! grep -Fq 'else if (ret == 1)' \
+       "${ROOT_DIR}/bsp/arm64/raspi4b/src/${diagnostic}"; then
+    printf 'RPiVid decode diagnostic does not normalize job completion: %s\n' \
+      "${diagnostic}" >&2
+    exit 1
+  fi
+done
 
 "${TEST_ROOT}/scripts/build_rpi4b_cli.sh" --rpivid-dependent-decode-test \
   >"${TMP_DIR}/rpivid-dependent-decode-test.log" 2>&1

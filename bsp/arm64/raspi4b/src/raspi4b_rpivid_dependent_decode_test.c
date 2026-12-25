@@ -325,6 +325,10 @@ int raspi4b_rpivid_dependent_decode_selftest(
         {
           ret = bcm2711_rpivid_hevc_job_timeout(&runner);
         }
+      else if (ret == 1)
+        {
+          ret = 0;
+        }
     }
 
   if (runner.identity != NULL)
