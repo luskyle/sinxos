@@ -4183,3 +4183,11 @@ chroma=2048/2048 commands=60/60 irq=1/1 recovery_error=0`。真实RPiVid硬件
 本轮只验收64×64 x265 IDR作业与真实完成路径；dependent/tile/P/B真机
 解码、任意HEVC码流、参考帧和渲染仍待验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+Framebuffer早期预留调查（2026-12-25）：真机首次`--framebuffer-cli`在早期
+framebuffer预留阶段PANIC，失败日志已归档；原因为内部代码把firmware返回地址
+错误地假定为已经是`0xc0000000`别名。修复统一接受physical、`0x40000000`和
+`0xc0000000`编码并转换为Pi 4外设DMA alias；已安全release时记录具体错误并
+继续进入无framebuffer shell，只有release不确定才停止。完整video回归、
+配置隔离和ARM64构建通过；板卡需先物理断电，修复镜像尚未真机验证。
+`hardware_verified=false`，全部20类硬件目标仍未完成。

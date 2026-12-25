@@ -371,3 +371,12 @@ incomplete callback rejection. Physical display timing/HPD/page flip/vsync and
 DSI/KMS remain unimplemented (`hardware_verified=false`).
 
 Framebuffer显式shell阶段（2026-12-24）：新增默认关闭的`RASPI4B_FRAMEBUFFER_CLI`与`--framebuffer-cli`专用构建。`fb status|open|fill RGB32HEX|color R,G,B[,A]|blank mode|close`只打开已注册的`/dev/fb0`，通过真实framebuffer ioctl读取宽高、pitch、bpp、长度及`FBIOGET_VSCREENINFO`位域；`fill`以1024字节分块沿真实write路径填满帧缓冲，由设备层逐次flush，`color`只按设备报告的RGB/RGBA位域转换8位分量，alpha字段存在时必须显式给出alpha，拒绝未知格式、越界分量和偏移；`blank`只调用设备公开的`FBIOSET_BLANK`路径，不猜颜色偏移、不修改显示模式。完整video回归（新增framebuffer shell单元、12项shell反向控制和既有HVS/HDMI/DSI/frame设备测试）、配置隔离、清洁`--framebuffer-cli`857步和默认844步ARM64构建、启用镜像含fb命令与framebuffer入口、默认镜像无相关符号通过；证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-fb-color-cli-20261224-arm64`。尚无真实HDMI/DSI显示、HPD/DDC、物理像素、颜色布局、刷新/VSync或热插拔验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+Firmware DMA地址归一化阶段（2026-12-25）：`bcm2835_framebuffer_configure()`
+现在接受firmware property mailbox返回的物理地址、`0x40000000 + physical`
+VideoCore alias和`0xc0000000 + physical` DMA alias，并统一发布为Pi 4外设
+`0xc0000000 + physical`地址；零物理地址和`0x80000000`高位混淆拒绝。
+完整video回归新增三种合法返回形式与非法形式、overlay/platform/bus路径和
+构建配置隔离测试通过。真机首次`--framebuffer-cli`在早期保留处PANIC，
+修复后镜像尚未上板，framebuffer设备/物理显示验收仍为
+`hardware_verified=false`。

@@ -11855,3 +11855,26 @@ irq=1/1 recovery_error=0`。证据位于
 本轮只验收这两个指定x265夹具及真实完成路径；任意HEVC码流、混合多slice/tile组合、
 渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`，全部20类硬件目标
 仍未完成。
+
+Pi 4B framebuffer firmware地址与实际早期预留调查（2026-12-25）：`--framebuffer-cli`
+RAM镜像首次启动在`up_allocate_heap`中打印
+`heap: dynamic DTB reservations are not allocated` 和
+`heap: early framebuffer reservation failed` 后PANIC，未进入shell；原SD启动文件
+没有被写入。核对Raspberry Pi firmware wiki、Raspberry Pi Linux 6.6/6.12
+`bcm2708_fb`实现和裸机实现后，确认property mailbox可能返回物理地址
+`0x00000000 + physical`、VideoCore alias `0x40000000 + physical` 或
+`0xc0000000 + physical`，不能把返回值直接当作已是`0xc0000000` DMA别名。
+`bcm2835_framebuffer_configure()`现统一规范化为Pi 4外设DMA alias，并拒绝
+`0x80000000`高位混淆和零物理地址；固件的`0x40000000`/`0xc0000000`
+地址形式均被测试覆盖。早期预留失败时：已确认release成功则输出具体负errno并
+继续启动（无framebuffer），release结果不确定才PANIC；成功截断堆仍需完整范围、
+对齐和RAM校验。完整`tests/video/run_tests.sh`、Pi 4B构建配置隔离测试和
+`--framebuffer-cli` ARM64专用镜像构建通过，镜像SHA-256为
+`592b328b126d8beb945d9524f25f58d14c56edf5a3f4407e5515787743d8c959`
+（`sinxos-init`）和
+`3fa72f888f222014127d03552389bd85b477e22695721711c3aa99fabc444a20`
+（`sinxos-rpi4b.img`）。上述首次失败日志已归档到
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-framebuffer-early-fail-20261225-arm64`。
+当前板卡仍因旧镜像PANIC需要物理断电，修复镜像尚未上板；真实早期堆截断、
+`/dev/fb0` VFS、fb shell、HDMI/DSI物理像素、HPD/DDC/VSync/page flip仍未
+验收，`hardware_verified=false`，全部20类硬件目标仍未完成。

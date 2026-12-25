@@ -4776,3 +4776,12 @@ UART modem等待与中断计数阶段（2026-12-24）：`uart wait cts`在已打
 `mov x12,#0x4030; sub sp,sp,x12` 的 16432 字节栈帧必须被拒并输出
 `stack frame too large`，32 字节栈帧必须通过。它只验证门禁脚本自身，
 不替代真实镜像检查。
+
+Framebuffer早期预留失败诊断与地址归一化（2026-12-25）：
+`test_framebuffer.c`新增physical、`0x40000000` alias和`0x80000000`
+非法形式的回归，`test_platform.c`与`test_bus.c`改为让fixture返回firmware
+物理地址并核对归一化后的DMA地址。`test_rpi4b_hardware_ram.py`新增可重复
+`--shell-command`，在诊断shell出现后、恢复SD安全标记前执行显式命令；
+`test_rpi4b_hardware_ram_unit.py`验证命令顺序与恢复屏障。完整video回归、
+构建配置隔离和`--framebuffer-cli` ARM64镜像构建通过；真机首次运行PANIC
+记录已归档，修复后的真机命令序列尚未执行，`hardware_verified=false`。
