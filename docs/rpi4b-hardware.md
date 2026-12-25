@@ -11810,3 +11810,19 @@ chroma=2048/2048 commands=60/60 irq=1/1 recovery_error=0`。真实RPiVid硬件
 本轮只验收64×64 x265 IDR作业与真实完成路径；dependent/tile/P/B真机
 解码、任意HEVC码流、参考帧和渲染仍待验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+RPiVid P/B解码作业真机验收（2026-12-25）：使用当前提交重新构建的
+`--rpivid-p-decode-test`和`--rpivid-b-decode-test`镜像，通过 U-Boot
+XMODEM-1K 加载到 RAM，未覆盖 SD 启动文件。两轮均在原 MBR/system CRC32
+`2d26bb8d`/`bff4c85f` 检查后运行并恢复原 SD 启动。P 帧输出
+`RPIVIDPDECODETEST PASS error=0 idr=1 p=1 ref=1 restored=1 watchdog=1/0
+idr_luma=4096/4096 p_luma=4096/4096 ref_luma=4096/4096
+idr_chroma=2048/2048 p_chroma=2048/2048 ref_chroma=2048/2048
+commands=60/68 phase2=80 dpb=2 irq=2/2 recovery_error=0`；B 帧输出
+`RPIVIDBDECODETEST PASS error=0 idr=1 p=1 b=1 order=1 restored=1 watchdog=1/0
+luma=4096/4096/4096 chroma=2048/2048/2048 commands=60/68/76 phase2=80
+dpb=4 irq=3/3 recovery_error=0`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pb-hw-20261225-arm64`。
+这次只验收指定的 64×64 x265 P/B 作业及参考保留；任意HEVC码流、多slice/tile
+组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`，
+全部20类硬件目标仍未完成。

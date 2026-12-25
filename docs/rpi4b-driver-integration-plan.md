@@ -4161,6 +4161,8 @@ AUX UART中断生命周期适配（2026-12-25）：`raspi4b_aux_uart_irq`增加�
 
 BT AUX IRQ板级收包接入（2026-12-25）：BT bus新增可选receive后端，按UART配置→receive prepare/attach→BT_ON→receive start顺序初始化，读取从中断环弹出，关闭先stop并保留失败供recover；未配置时维持原轮询路径。板级在`RASPI4B_AUX_IRQ`启用时创建共享AUX dispatcher、UART slot适配器和收包桥接，关闭先停止bus再释放共享GIC。主机回调/失败恢复测试、完整蓝牙回归、`RASPI4B_AUX_IRQ`配置隔离及真实`--bt-cli` ARM64构建通过；尚无真机AUX UART中断收发、HCI下载或蓝牙设备验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
+RPiVid P/B解码作业真机验收（2026-12-25）：当前提交重建的P/B诊断镜像通过 U-Boot XMODEM-1K 加载到 Pi 4B RAM，SD启动文件未改写，两轮测试前后的 MBR/system CRC32 保持`2d26bb8d`/`bff4c85f`并恢复原SD启动。P帧通过`commands=60/68 phase2=80 dpb=2 irq=2/2`及IDR/P/ref亮度色度样本校验；B帧通过`order=1 commands=60/68/76 phase2=80 dpb=4 irq=3/3`及三帧亮度色度样本校验。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pb-hw-20261225-arm64`。仅验收指定64×64 x265 P/B作业；任意HEVC码流、多slice/tile组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`。
+
 RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 ... plan=1 ... runner=1 native=1 reset=1 recovery_error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。真实HEVC解码输出、作业执行与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RPiVid IDR解码作业真机验收（2026-12-25）：修复自检把
