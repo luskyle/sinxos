@@ -292,6 +292,12 @@ void up_allocate_heap(void **heap_start, size_t *heap_size)
               raspi4b_heap_hex(probe.ram_start);
               raspi4b_heap_message("..");
               raspi4b_heap_hex(probe.ram_end);
+              raspi4b_heap_message(" within_heap=");
+              raspi4b_heap_message(probe.within_heap ? "1" : "0");
+              raspi4b_heap_message(" within_ram=");
+              raspi4b_heap_message(probe.within_ram ? "1" : "0");
+              raspi4b_heap_message(" aligned=");
+              raspi4b_heap_message(probe.aligned ? "1" : "0");
             }
           else
             {

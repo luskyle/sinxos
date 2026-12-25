@@ -33,6 +33,9 @@ struct raspi4b_framebuffer_early_probe_s
   uintptr_t ram_start;
   uintptr_t ram_end;
   uintptr_t physical;
+  bool within_heap;
+  bool within_ram;
+  bool aligned;
 };
 
 /* Read-only-side diagnostic variant: request the exact same firmware

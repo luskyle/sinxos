@@ -76,7 +76,14 @@ int raspi4b_framebuffer_early_probe(const void *fdt, unsigned int fdt_size,
     .heap_end = heap_end,
     .ram_start = ram_start,
     .ram_end = ram_end,
-    .physical = (uintptr_t)physical
+    .physical = (uintptr_t)physical,
+    .within_heap = physical > heap_start && physical < heap_end &&
+                   info.size_bytes <= heap_end - physical &&
+                   physical <= UINTPTR_MAX,
+    .within_ram = physical >= ram_start && physical < ram_end &&
+                  info.size_bytes <= ram_end - physical &&
+                  physical <= UINTPTR_MAX,
+    .aligned = (physical & (config.alignment - 1u)) == 0
   };
 
   ret = bcm2835_framebuffer_release(mailbox_base, mailbox_bus_address);

@@ -703,7 +703,8 @@ static void early_probe(void)
          result.info.size_bytes == EARLY_FB_BYTES &&
          result.heap_start == HEAP_START &&
          result.heap_end == EARLY_HEAP_END &&
-         result.ram_start == RAM_START && result.ram_end == RAM_END);
+         result.ram_start == RAM_START && result.ram_end == RAM_END &&
+         result.within_heap && result.within_ram && result.aligned);
   assert(configure_fail == 0);
 
   open_fixture();
@@ -713,7 +714,18 @@ static void early_probe(void)
                                          EARLY_HEAP_END, RAM_START, RAM_END,
                                          &result) == 0);
   assert(configure_calls == 1 && release_calls == 1 &&
-         result.physical == EARLY_HEAP_END);
+         result.physical == EARLY_HEAP_END &&
+         !result.within_heap && result.within_ram && result.aligned);
+
+  open_fixture();
+  configured_bus = RASPI4B_FRAMEBUFFER_DMA_BASE + RAM_END;
+  assert(raspi4b_framebuffer_early_probe(active, active_size,
+                                         MAILBOX_BUFFER, HEAP_START,
+                                         EARLY_HEAP_END, RAM_START, RAM_END,
+                                         &result) == 0);
+  assert(configure_calls == 1 && release_calls == 1 &&
+         result.physical == RAM_END && !result.within_heap &&
+         !result.within_ram);
 
   open_fixture();
   configure_fail = true;
