@@ -9,6 +9,7 @@
 #include "sinxos/arch/irq.h"
 #include "drivers/serial/bcm2835_aux_uart.h"
 #include "bsp/arm64/raspi4b/src/raspi4b_aux_uart_irq.h"
+#include "bsp/arm64/raspi4b/src/raspi4b_bt_aux_irq.h"
 
 #define IO 0x00u
 #define IER 0x04u
@@ -33,6 +34,7 @@ struct gic_model_s
   int (*handler)(int irq, void *context, void *argument);
   void *argument;
   int attach_error;
+  int detach_error;
   unsigned int attach_calls, detach_calls;
   bool attached, enabled;
 };
@@ -69,7 +71,9 @@ static int gic_detach(void *ctx, xcpt_t h, void *a)
 {
   (void)ctx;
   assert(h == gic.handler && a == gic.argument);
-  gic.detach_calls++; gic.attached = false;
+  gic.detach_calls++;
+  if (gic.detach_error < 0) return gic.detach_error;
+  gic.attached = false;
   return 0;
 }
 static void gic_enable(void *ctx) { (void)ctx; gic.enabled = true; }
@@ -124,6 +128,7 @@ static void reset(void)
   memset(&owner, 0, sizeof(owner));
   memset(&slot_handler, 0, sizeof(slot_handler));
   gic.attach_error = 0;
+  gic.detach_error = 0;
   interrupt_ctx = false;
   aux.regs[LCR / 4] = 3;
   aux.regs[BAUD / 4] = 0x1234;
@@ -152,6 +157,8 @@ int main(void)
 {
   struct bcm2835_aux_uart_s uart;
   struct raspi4b_aux_uart_irq_s session;
+  struct raspi4b_bt_aux_irq_s bridge;
+  struct raspi4b_bt_receive_s receive;
 
   /* The attach path validates its arguments. */
   reset();
@@ -159,6 +166,25 @@ int main(void)
   assert(raspi4b_aux_uart_irq_attach(&session, NULL, &owner) == -EINVAL);
   assert(raspi4b_aux_uart_irq_attach(&session, &uart, NULL) == -EINVAL);
   assert(raspi4b_aux_uart_irq_detach(NULL) == -ENODEV);
+
+  /* The BT bridge can retry detach after stop succeeded. */
+  reset(); init_both(&uart, &session);
+  memset(&bridge, 0, sizeof(bridge));
+  memset(&receive, 0, sizeof(receive));
+  assert(raspi4b_bt_aux_irq_initialize(
+           &bridge, &owner, &session, now_us, NULL) == 0);
+  assert(raspi4b_bt_aux_irq_receive(&bridge, &receive) == 0 &&
+         receive.initialize != NULL && receive.start != NULL &&
+         receive.read != NULL && receive.stop != NULL);
+  assert(receive.initialize(receive.context, &uart) == 0);
+  assert(receive.start(receive.context) == 0);
+  gic.detach_error = -EIO;
+  assert(receive.stop(receive.context) == -EIO && bridge.fault);
+  gic.detach_error = 0;
+  assert(raspi4b_bt_aux_irq_recover_close(&bridge) == -EUCLEAN);
+  assert(raspi4b_aux_irq_recover_close(&owner) == 0);
+  assert(raspi4b_bt_aux_irq_recover_close(&bridge) == 0 &&
+         bridge.identity == NULL);
 
   /* A running UART with RX interrupts enabled is rejected. */
   reset(); init_both(&uart, &session);

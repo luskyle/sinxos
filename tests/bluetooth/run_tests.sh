@@ -582,6 +582,7 @@ gcc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
   "${root}/tests/bluetooth/test_aux_uart_irq_bound.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_uart_irq.c" \
   "${root}/bsp/arm64/raspi4b/src/raspi4b_aux_irq.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_bt_aux_irq.c" \
   "${root}/drivers/serial/bcm2835_aux_uart.c" \
   -o "${aux_uart_bound_binary}"
 "${aux_uart_bound_binary}"

@@ -199,19 +199,24 @@ int raspi4b_aux_uart_irq_recover_close(
       session->last_error = ret;
       return ret;
     }
-  ret = raspi4b_aux_irq_disable(session->dispatcher);
-  if (ret < 0)
+  if (session->dispatcher->identity != NULL &&
+      session->dispatcher->fault)
     {
       session->fault = true;
-      session->last_error = ret;
-      return ret;
+      session->last_error = -EUCLEAN;
+      return -EUCLEAN;
     }
-  ret = raspi4b_aux_uart_irq_detach(session);
-  if (ret < 0)
+  if (session->dispatcher->identity != NULL &&
+      session->dispatcher->active != 0)
     {
-      session->fault = true;
-      session->last_error = ret;
-      return ret;
+      ret = raspi4b_aux_irq_detach(session->dispatcher,
+                                   RASPI4B_AUX_IRQ_UART);
+      if (ret < 0)
+        {
+          session->fault = true;
+          session->last_error = ret;
+          return ret;
+        }
     }
   memset(session, 0, sizeof(*session));
   return 0;

@@ -16,7 +16,10 @@ struct raspi4b_bt_aux_irq_s
   uint64_t (*now_us)(void *context);
   void *now_context;
   bool ready;
+  bool initialized;
   bool started;
+  bool stopped;
+  bool detached;
   bool fault;
   int last_error;
 };

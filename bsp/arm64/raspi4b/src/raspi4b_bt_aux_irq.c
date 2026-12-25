@@ -28,7 +28,7 @@ static int bridge_initialize(void *context,
     {
       return -EINVAL;
     }
-  if (bridge->started || bridge->fault)
+  if (bridge->initialized || bridge->fault)
     {
       return bridge->fault ? -EUCLEAN : -EBUSY;
     }
@@ -42,7 +42,9 @@ static int bridge_initialize(void *context,
   if (ret < 0)
     {
       bridge->last_error = ret;
+      return ret;
     }
+  bridge->initialized = true;
   return ret;
 }
 
@@ -104,19 +106,31 @@ static int bridge_stop(void *context)
     {
       return -ENODEV;
     }
-  if (!bridge->started)
+  if (!bridge->initialized)
     {
       return -EINVAL;
     }
-  ret = raspi4b_aux_uart_irq_stop(bridge->uart_irq);
+  if (!bridge->stopped)
+    {
+      ret = raspi4b_aux_uart_irq_stop(bridge->uart_irq);
+      if (ret < 0)
+        {
+          bridge->fault = true;
+          bridge->last_error = ret;
+          return ret;
+        }
+      bridge->stopped = true;
+    }
+  bridge->started = false;
+  ret = raspi4b_aux_uart_irq_detach(bridge->uart_irq);
   if (ret < 0)
     {
       bridge->fault = true;
       bridge->last_error = ret;
       return ret;
     }
-  bridge->started = false;
-  return raspi4b_aux_uart_irq_detach(bridge->uart_irq);
+  bridge->detached = true;
+  return 0;
 }
 
 int raspi4b_bt_aux_irq_initialize(
@@ -168,6 +182,12 @@ int raspi4b_bt_aux_irq_close(struct raspi4b_bt_aux_irq_s *bridge)
     {
       return -EBUSY;
     }
+  if (bridge->uart_irq == NULL)
+    {
+      bridge->fault = true;
+      bridge->last_error = -EINVAL;
+      return -EINVAL;
+    }
   if (bridge->uart_irq->identity != NULL)
     {
       ret = raspi4b_aux_uart_irq_recover_close(bridge->uart_irq);
@@ -191,12 +211,21 @@ int raspi4b_bt_aux_irq_recover_close(
     {
       return -ENODEV;
     }
-  ret = raspi4b_aux_uart_irq_recover_close(bridge->uart_irq);
-  if (ret < 0)
+  if (bridge->uart_irq == NULL)
     {
       bridge->fault = true;
-      bridge->last_error = ret;
-      return ret;
+      bridge->last_error = -EINVAL;
+      return -EINVAL;
+    }
+  if (bridge->uart_irq->identity != NULL)
+    {
+      ret = raspi4b_aux_uart_irq_recover_close(bridge->uart_irq);
+      if (ret < 0)
+        {
+          bridge->fault = true;
+          bridge->last_error = ret;
+          return ret;
+        }
     }
   memset(bridge, 0, sizeof(*bridge));
   return 0;
