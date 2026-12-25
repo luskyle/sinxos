@@ -4163,6 +4163,8 @@ BT AUX IRQ板级收包接入（2026-12-25）：BT bus新增可选receive后端�
 
 RPiVid P/B解码作业真机验收（2026-12-25）：当前提交重建的P/B诊断镜像通过 U-Boot XMODEM-1K 加载到 Pi 4B RAM，SD启动文件未改写，两轮测试前后的 MBR/system CRC32 保持`2d26bb8d`/`bff4c85f`并恢复原SD启动。P帧通过`commands=60/68 phase2=80 dpb=2 irq=2/2`及IDR/P/ref亮度色度样本校验；B帧通过`order=1 commands=60/68/76 phase2=80 dpb=4 irq=3/3`及三帧亮度色度样本校验。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-pb-hw-20261225-arm64`。仅验收指定64×64 x265 P/B作业；任意HEVC码流、多slice/tile组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`。
 
+RPiVid dependent WPP与tile解码真机验收（2026-12-25）：当前提交重建的两个诊断镜像经U-Boot XMODEM-1K 加载到Pi 4B RAM，SD启动文件未改写；测试前后MBR/system CRC32保持`2d26bb8d`/`bff4c85f`并恢复原SD启动。dependent WPP输出`commands=136/136 irq=1/1`且完成16384亮度/8192色度样本校验；tile输出`commands=240/240 irq=1/1`且完成同量样本校验。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-tile-hw-20261225-arm64`。验收仅覆盖指定x265夹具；任意HEVC码流、混合多slice/tile组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`。
+
 RPiVid命令/phase-1自检真机验收（2026-12-25）：修复identity复制与栈溢出后`--rpivid-command-test`在Pi 4B通过`RPIVIDCMDTEST PASS error=0 ... plan=1 ... runner=1 native=1 reset=1 recovery_error=0`，原SD/CRC恢复。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-command-hw-20261225-arm64`。真实HEVC解码输出、作业执行与渲染仍未验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
 
 RPiVid IDR解码作业真机验收（2026-12-25）：修复自检把

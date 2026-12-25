@@ -11826,3 +11826,18 @@ dpb=4 irq=3/3 recovery_error=0`。证据位于
 这次只验收指定的 64×64 x265 P/B 作业及参考保留；任意HEVC码流、多slice/tile
 组合、渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`，
 全部20类硬件目标仍未完成。
+
+RPiVid dependent WPP与tile解码真机验收（2026-12-25）：用当前提交重建的
+`--rpivid-dependent-decode-test`和`--rpivid-tile-decode-test`镜像，经
+U-Boot XMODEM-1K 加载到 Pi 4B RAM，未覆盖SD启动文件；两轮均在启动前
+检查原 MBR/system CRC32 `2d26bb8d`/`bff4c85f`，结束后恢复原SD启动。
+Dependent WPP输出`RPIVIDDEPDECODETEST PASS error=0 decoded=1 verified=1
+restored=1 watchdog=1/0 luma=16384/16384 chroma=8192/8192
+commands=136/136 irq=1/1 recovery_error=0`；tile输出
+`RPIVIDTILEDECODETEST PASS error=0 decoded=1 verified=1 restored=1
+watchdog=1/0 luma=16384/16384 chroma=8192/8192 commands=240/240
+irq=1/1 recovery_error=0`。证据位于
+`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpivid-dependent-tile-hw-20261225-arm64`。
+本轮只验收这两个指定x265夹具及真实完成路径；任意HEVC码流、混合多slice/tile组合、
+渲染、V3D输出和长期稳定性仍未验收，`hardware_verified=false`，全部20类硬件目标
+仍未完成。
