@@ -439,16 +439,10 @@ int raspi4b_bt_device_recover_close(struct raspi4b_bt_device_s *device)
     {
       return -EUCLEAN;
     }
-  int ret = raspi4b_bt_bus_recover_close(&device->bus);
-  if (ret < 0)
-    {
-      device->fault = true;
-      return ret;
-    }
 #ifdef CONFIG_RASPI4B_AUX_IRQ
   if (device->aux_irq.identity != NULL)
     {
-      ret = raspi4b_aux_irq_recover_close(&device->aux_irq);
+      int ret = raspi4b_aux_irq_recover_close(&device->aux_irq);
       if (ret < 0)
         {
           device->fault = true;
@@ -456,6 +450,12 @@ int raspi4b_bt_device_recover_close(struct raspi4b_bt_device_s *device)
         }
     }
 #endif
+  int ret = raspi4b_bt_bus_recover_close(&device->bus);
+  if (ret < 0)
+    {
+      device->fault = true;
+      return ret;
+    }
   memset(device, 0, sizeof(*device));
   g_bt_device_claimed = false;
   return 0;

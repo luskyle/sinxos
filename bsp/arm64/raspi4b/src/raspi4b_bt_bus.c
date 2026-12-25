@@ -124,7 +124,9 @@ static int close_resources(struct raspi4b_bt_bus_s *bus, bool recover)
   bus->ready = false;
   if (bus->receive.stop != NULL)
     {
-      ret = bus->receive.stop(bus->receive.context);
+      ret = recover && bus->receive.recover != NULL ?
+        bus->receive.recover(bus->receive.context) :
+        bus->receive.stop(bus->receive.context);
       if (ret < 0)
         {
           bus->cleanup_error = ret;
@@ -354,7 +356,9 @@ int raspi4b_bt_bus_initialize(struct raspi4b_bt_bus_s *bus,
       (config->receive.initialize == NULL) !=
       (config->receive.read == NULL) ||
       (config->receive.initialize == NULL) !=
-      (config->receive.stop == NULL))
+      (config->receive.stop == NULL) ||
+      (config->receive.initialize == NULL) !=
+      (config->receive.recover == NULL))
     {
       return -EINVAL;
     }

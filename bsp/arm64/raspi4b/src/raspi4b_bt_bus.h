@@ -57,6 +57,7 @@ struct raspi4b_bt_receive_s
   int (*read)(void *context, uint8_t *bytes, size_t count,
               unsigned int timeout_us);
   int (*stop)(void *context);
+  int (*recover)(void *context);
   void *context;
 };
 

@@ -122,6 +122,12 @@ static int bridge_stop(void *context)
       bridge->stopped = true;
     }
   bridge->started = false;
+  if (bridge->dispatcher != NULL &&
+      bridge->dispatcher->identity == NULL)
+    {
+      bridge->detached = true;
+      return 0;
+    }
   ret = raspi4b_aux_uart_irq_detach(bridge->uart_irq);
   if (ret < 0)
     {
@@ -129,6 +135,28 @@ static int bridge_stop(void *context)
       bridge->last_error = ret;
       return ret;
     }
+  bridge->detached = true;
+  return 0;
+}
+
+static int bridge_recover(void *context)
+{
+  struct raspi4b_bt_aux_irq_s *bridge = context;
+  int ret;
+
+  if (!valid(bridge) || bridge->uart_irq == NULL)
+    {
+      return -ENODEV;
+    }
+  ret = raspi4b_aux_uart_irq_recover_close(bridge->uart_irq);
+  if (ret < 0)
+    {
+      bridge->fault = true;
+      bridge->last_error = ret;
+      return ret;
+    }
+  bridge->started = false;
+  bridge->stopped = true;
   bridge->detached = true;
   return 0;
 }
@@ -166,6 +194,7 @@ int raspi4b_bt_aux_irq_receive(
   receive->start = bridge_start;
   receive->read = bridge_read;
   receive->stop = bridge_stop;
+  receive->recover = bridge_recover;
   receive->context = bridge;
   return 0;
 }

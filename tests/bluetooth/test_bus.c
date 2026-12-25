@@ -442,6 +442,14 @@ static int model_receive_stop(void *context)
   return g_receive_fail_stop ? -EIO : 0;
 }
 
+static int model_receive_recover(void *context)
+{
+  struct raspi4b_bt_bus_s *bus = context;
+  assert(bus == g_receive_bus && (g_receive_calls & 3u) == 3u);
+  g_receive_calls |= 16u;
+  return 0;
+}
+
 static void closed(struct fixture_s *f)
 {
   struct model_s *m = &f->model;
@@ -483,7 +491,7 @@ static void optional_receive(void)
   g_receive_fail_stop = 0;
   f.config.receive = (struct raspi4b_bt_receive_s)
     {model_receive_initialize, model_receive_start, model_receive_read,
-     model_receive_stop, &f.bus};
+     model_receive_stop, model_receive_recover, &f.bus};
   initialized(&f);
   assert(g_receive_calls == 3u);
   assert(!raspi4b_bt_bus_read(&f.bus, rx, sizeof(rx), 100));
@@ -499,12 +507,13 @@ static void optional_receive(void)
   g_receive_fail_stop = 1;
   f.config.receive = (struct raspi4b_bt_receive_s)
     {model_receive_initialize, model_receive_start, model_receive_read,
-     model_receive_stop, &f.bus};
+     model_receive_stop, model_receive_recover, &f.bus};
   initialized(&f);
   assert(raspi4b_bt_bus_close(&f.bus) == -EUCLEAN && f.bus.fault &&
          f.bus.receive.stop != NULL);
   g_receive_fail_stop = 0;
   assert(!raspi4b_bt_bus_recover_close(&f.bus));
+  assert((g_receive_calls & 16u) != 0);
   closed(&f);
 }
 
