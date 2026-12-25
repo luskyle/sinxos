@@ -16,5 +16,6 @@ uint64_t test_read_csselr_el1(void);
 uint64_t test_read_ccsidr_el1(void);
 uint64_t test_read_cntfrq_el0(void);
 uint64_t test_read_cntvct_el0(void);
+uint64_t test_read_ttbr0_el1(void);
 void test_write_csselr_el1(uint64_t value);
 void test_isb(void);

@@ -365,6 +365,7 @@ int raspi4b_pcie_bringup_owned(
   uint32_t bar1_before = 0;
   uint32_t bar1_assigned;
   unsigned int stage = 1;
+  unsigned int msi_offset = 0;
   unsigned int i;
   int stop_ret;
   bool wdt_started = false;
@@ -553,7 +554,6 @@ int raspi4b_pcie_bringup_owned(
     struct raspi4b_pcie_cfg16_context_s cfg =
       { &pcie, PCIE_BRIDGE_BUS, PCIE_BRIDGE_DEVFN };
     struct pcie_intx_state_s intx;
-    unsigned int msi_offset = 0;
     ret = pcie_capability_enumerate(raspi4b_pcie_cfg16_read, &cfg,
                                     &capabilities);
     local.capability_error = ret < 0 ? (uint32_t)-ret : 0;
@@ -579,31 +579,6 @@ int raspi4b_pcie_bringup_owned(
         local.intx_error = ret < 0 ? (uint32_t)-ret : 0;
         local.intx_ready = ret == 0 ? 1u : 0u;
       }
-#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
-    if (ret == 0 && msi_offset != 0)
-      {
-        struct raspi4b_pcie_msi_board_s board;
-        int board_ret;
-
-        memset(&board, 0, sizeof(board));
-        board_ret = raspi4b_pcie_msi_board_initialize(
-          &board, &pcie, fdt_get(), fdt_get_size(), PCIE_BRIDGE_BUS,
-          PCIE_BRIDGE_DEVFN, msi_offset, 0, raspi4b_pcie_msi_probe_handler,
-          NULL);
-        local.msi_board_error = board_ret;
-        local.msi_board_ready = board_ret == 0 && board.ready ? 1u : 0u;
-        local.msi_board_irq = board.gic_irq;
-        local.msi_board_vector = board.session.vector;
-        if (board_ret == 0)
-          {
-            board_ret = raspi4b_pcie_msi_board_close(&board);
-            if (board_ret < 0)
-              {
-                local.msi_board_error = board_ret;
-              }
-          }
-      }
-#endif
     ret = 0;
   }
 
@@ -627,6 +602,41 @@ int raspi4b_pcie_bringup_owned(
 
       ret = 0;
     }
+
+#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD
+  if (msi_offset != 0)
+    {
+      struct raspi4b_pcie_msi_board_s board;
+      int board_ret;
+
+      /* Constructing the session binds the device endpoint and reserves a
+       * vector, so it must run only after the controller MSI receiver has
+       * been initialized, enabled and masked. The adapter is closed again
+       * immediately; this diagnostic path does not start an MSI vector.
+       * If receiver initialization failed, the adapter initialization
+       * rejects the unready receiver without touching hardware and reports
+       * that error in msi_board_error.
+       */
+
+      memset(&board, 0, sizeof(board));
+      board_ret = raspi4b_pcie_msi_board_initialize(
+        &board, &pcie, fdt_get(), fdt_get_size(), PCIE_BRIDGE_BUS,
+        PCIE_BRIDGE_DEVFN, msi_offset, 0, raspi4b_pcie_msi_probe_handler,
+        NULL);
+      local.msi_board_error = board_ret;
+      local.msi_board_ready = board_ret == 0 && board.ready ? 1u : 0u;
+      local.msi_board_irq = board.gic_irq;
+      local.msi_board_vector = board.session.vector;
+      if (board_ret == 0)
+        {
+          board_ret = raspi4b_pcie_msi_board_close(&board);
+          if (board_ret < 0)
+            {
+              local.msi_board_error = board_ret;
+            }
+        }
+    }
+#endif
 
   ret = pcie_brcmstb_read_cfg32(&pcie, PCIE_BRIDGE_BUS,
                                 PCIE_BRIDGE_DEVFN, 0x10u, &value);

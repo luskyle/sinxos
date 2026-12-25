@@ -39,6 +39,38 @@ gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -g \
   "${root}/libs/libc/fdt/dtc/libfdt/fdt_check.c" -o "${binary}"
 "${binary}"
 
+gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -g \
+  -fsanitize=address,undefined -fno-omit-frame-pointer \
+  -DCONFIG_DEVICEIO_BASEADDR=0xfe000000u \
+  -DCONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=1 \
+  -DCONFIG_RASPI4B_PCIE_MSI_BOARD=1 \
+  -DRASPI4B_PCIE_MMIO_BASE=0xfd500000u \
+  -DRASPI4B_PCIE_MMIO_SIZE=0x10000u \
+  -DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull \
+  -DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u \
+  -I"${root}/tests/genet/include" -I"${root}/tests/clock/include" \
+  -I"${root}" -I"${root}/drivers/pci" \
+  -I"${root}/bsp/arm64/raspi4b/src" \
+  -I"${root}/libs/libc/fdt/dtc/libfdt" \
+  "${root}/tests/pcie/test_raspi4b_pcie_bringup_msi_order.c" \
+  "${root}/bsp/arm64/raspi4b/src/raspi4b_pcie.c" \
+  "${root}/drivers/pci/pcie_capabilities.c" \
+  "${root}/drivers/pci/pcie_intx_state.c" \
+  "${root}/drivers/pci/pcie_msi_endpoint.c" \
+  "${root}/drivers/pci/pcie_msi_session.c" \
+  "${root}/libs/libc/fdt/dt_access.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_ro.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_wip.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_sw.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_rw.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_strerror.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_empty_tree.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_addresses.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_overlay.c" \
+  "${root}/libs/libc/fdt/dtc/libfdt/fdt_check.c" -o "${binary}"
+"${binary}"
+
 gcc -std=c11 -Wall -Wextra -Werror -g \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"${root}/tests/genet/include" -I"${root}" \
@@ -315,4 +347,143 @@ with tempfile.TemporaryDirectory(prefix='sinxos-pcie-msi-board-') as work:
         if result.returncode == 0:
             raise SystemExit(f'PCIe MSI board mutation not rejected: {name}')
 print(f'Pi 4B PCIe MSI board reverse controls rejected: {len(mutations)}')
+PY3
+
+python3 - "${root}" <<'PY3'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'bsp/arm64/raspi4b/src/raspi4b_pcie.c').read_text()
+mutations = {
+    'pcie-bringup-constructs-msi-board-before-receiver': (
+        '  if (resources.msi_controller)\n'
+        '    {\n'
+        '      uint32_t observed = 0;\n',
+        '#ifdef CONFIG_RASPI4B_PCIE_MSI_BOARD\n'
+        '  if (msi_offset != 0)\n'
+        '    {\n'
+        '      struct raspi4b_pcie_msi_board_s early;\n'
+        '      int early_ret;\n'
+        '      memset(&early, 0, sizeof(early));\n'
+        '      early_ret = raspi4b_pcie_msi_board_initialize(\n'
+        '        &early, &pcie, fdt_get(), fdt_get_size(), PCIE_BRIDGE_BUS,\n'
+        '        PCIE_BRIDGE_DEVFN, msi_offset, 0,\n'
+        '        raspi4b_pcie_msi_probe_handler, NULL);\n'
+        '      local.msi_board_error = early_ret;\n'
+        '    }\n'
+        '#endif\n'
+        '\n'
+        '  if (resources.msi_controller)\n'
+        '    {\n'
+        '      uint32_t observed = 0;\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-pcie-bringup-order-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing PCIe bring-up mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra',
+             '-Werror', '-g', '-fsanitize=address,undefined',
+             '-fno-omit-frame-pointer',
+             '-DCONFIG_DEVICEIO_BASEADDR=0xfe000000u',
+             '-DCONFIG_RASPI4B_PCIE_BRINGUP_SELFTEST=1',
+             '-DCONFIG_RASPI4B_PCIE_MSI_BOARD=1',
+             '-DRASPI4B_PCIE_MMIO_BASE=0xfd500000u',
+             '-DRASPI4B_PCIE_MMIO_SIZE=0x10000u',
+             '-DRASPI4B_PCIE_CPU_WINDOW_BASE=0x600000000ull',
+             '-DRASPI4B_PCIE_CPU_WINDOW_SIZE=0x10000u',
+             '-I', str(root / 'tests/genet/include'),
+             '-I', str(root / 'tests/clock/include'),
+             '-I', str(root), '-I', str(root / 'drivers/pci'),
+             '-I', str(root / 'bsp/arm64/raspi4b/src'),
+             '-I', str(root / 'libs/libc/fdt/dtc/libfdt'),
+             str(root / 'tests/pcie/test_raspi4b_pcie_bringup_msi_order.c'),
+             str(changed),
+             str(root / 'drivers/pci/pcie_capabilities.c'),
+             str(root / 'drivers/pci/pcie_intx_state.c'),
+             str(root / 'drivers/pci/pcie_msi_endpoint.c'),
+             str(root / 'drivers/pci/pcie_msi_session.c'),
+             str(root / 'libs/libc/fdt/dt_access.c'),
+             *[str(root / 'libs/libc/fdt/dtc/libfdt' / n) for n in (
+                 'fdt.c', 'fdt_ro.c', 'fdt_wip.c', 'fdt_sw.c',
+                 'fdt_rw.c', 'fdt_strerror.c', 'fdt_empty_tree.c',
+                 'fdt_addresses.c', 'fdt_overlay.c', 'fdt_check.c')],
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'PCIe bring-up mutation compile failed: {name}')
+        result = subprocess.run([str(binary)], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        if result.returncode == 0:
+            raise SystemExit(f'PCIe bring-up mutation not rejected: {name}')
+print('Pi 4B PCIe bring-up MSI ordering reverse controls rejected: '
+      f'{len(mutations)}')
+PY3
+
+python3 - "${root}" <<'PY3'
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(sys.argv[1])
+source = (root / 'drivers/pci/pcie_msi_endpoint.c').read_text()
+mutations = {
+    'msi-endpoint-64bit-rejects-capability': (
+        '  if ((control & PCI_MSI_PER_VECTOR_MASK) != 0)\n',
+        '  if ((control & (PCI_MSI_64BIT_CONTROL |\n'
+        '                  PCI_MSI_PER_VECTOR_MASK)) != 0)\n',
+    ),
+    'msi-endpoint-64bit-skips-upper-zero': (
+        '  if (endpoint->address64)\n'
+        '    {\n'
+        '      endpoint->active[2] = 0;\n'
+        '    }\n',
+        '',
+    ),
+    'msi-endpoint-64bit-writes-data-at-32bit-offset': (
+        '  data_index = endpoint->address64 ? 3u : 2u;\n',
+        '  data_index = 2u;\n',
+    ),
+    'msi-endpoint-64bit-restores-only-32bits': (
+        '  uint32_t expected[4];\n'
+        '  uint32_t observed[4];\n'
+        '  unsigned int count = layout_words(endpoint);\n',
+        '  uint32_t expected[4];\n'
+        '  uint32_t observed[4];\n'
+        '  unsigned int count = 3u;\n',
+    ),
+}
+with tempfile.TemporaryDirectory(prefix='sinxos-pcie-msi-endpoint-') as work:
+    for name, (old, new) in mutations.items():
+        if source.count(old) != 1:
+            raise SystemExit(f'missing MSI endpoint mutation anchor: {name}')
+        changed = pathlib.Path(work) / f'{name}.c'
+        binary = pathlib.Path(work) / name
+        changed.write_text(source.replace(old, new, 1))
+        build = subprocess.run(
+            ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-g',
+             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
+             '-I', str(root / 'tests/genet/include'), '-I', str(root),
+             '-I', str(root / 'drivers/pci'),
+             str(root / 'tests/pcie/test_msi_endpoint.c'), str(changed),
+             '-o', str(binary)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if build.returncode != 0:
+            sys.stdout.buffer.write(build.stdout)
+            raise SystemExit(f'MSI endpoint mutation compile failed: {name}')
+        result = subprocess.run([str(binary)], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        if result.returncode == 0:
+            raise SystemExit(f'MSI endpoint mutation not rejected: {name}')
+print('PCI MSI endpoint 64-bit reverse controls rejected: '
+      f'{len(mutations)}')
 PY3

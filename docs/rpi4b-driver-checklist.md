@@ -987,3 +987,5 @@ Framebuffer原始响应诊断阶段（2026-12-25）：保持普通configure/rele
 DMA scatter-gather阶段（2026-12-25）：新增`bcm2835_dma_memcpy_sg()`连续32字节控制块链表、三段校验，覆盖普通/Lite长度、源/目的别名、控制块重叠、缓存清理/目的失效、轮询与完成事件路径和失败复位；DMA主机回归及9份反向控制通过。`--dma-test`增加80字节三段真机诊断并成功构建ARM64镜像，板卡仍不可达，尚无真机证据；`hardware_verified=false`，全硬件目标仍未完成。
 
 PCIe MSI板级适配器阶段（2026-12-25）：新增`raspi4b_pcie_msi_board_*`，从运行时DTB校验第二路PCIe MSI中断，把显式MSI会话接到真实`irq_attach_exclusive`、enable、disable和detach；构造不访问硬件，start/stop、失败recover和close均保留错误或资源。新增主机组合测试、3份反向控制及`--pcie-msi-test`显式诊断构建，`PCIEBRINGUP`在启用该配置时仅构造并立即关闭适配器，不启动MSI或启用端点；镜像含适配器符号和诊断字符串，未解析符号为0。板卡当前不可达，尚无真实VL805 MSI请求、GIC投递或硬件验收，`hardware_verified=false`，全部20类硬件目标仍未完成。
+
+PCIe MSI初始化顺序与64位能力阶段（2026-12-25）：修正`PCIEBRINGUP`在MSI接收器尚未初始化前构造板级会话导致`-EINVAL`的顺序缺陷，改为先初始化并遮蔽控制器MSI接收器，再构造并立即关闭适配器；MSI端点新增64位capability布局支持，显式写Message Address Upper为0，回滚与关闭恢复原始Upper Address及全部字段，仍拒绝per-vector mask。新增`test_raspi4b_pcie_bringup_msi_order.c`直接运行真实bring-up并验证调用顺序，新增64位端点成功/恢复/失败/读回用例及5份反向控制。完整PCIe、USB回归通过；尚无真机VL805 MSI请求或GIC投递，`hardware_verified=false`，全部20类硬件目标仍未完成。
