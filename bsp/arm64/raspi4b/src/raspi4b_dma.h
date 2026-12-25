@@ -41,6 +41,9 @@ struct raspi4b_dma_test_result_s
   uint32_t cb_source;
   uint32_t cb_destination;
   uint32_t cb_length;
+  unsigned int chain_blocks;
+  unsigned int chain_bytes;
+  uint32_t chain_next;
   uint32_t controller_enable;
   uint32_t controller_int_status;
   unsigned int irq;

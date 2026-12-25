@@ -58,6 +58,15 @@ struct bcm2835_dma_cb_s
   uint32_t reserved[2];
 } __attribute__((aligned(32)));
 
+struct bcm2835_dma_segment_s
+{
+  void *destination;
+  uint32_t destination_dma;
+  const void *source;
+  uint32_t source_dma;
+  size_t length;
+};
+
 /* The board validates the controller window and channel ownership. The
  * legacy first controller maps channels 0..10 at base + channel * 0x100;
  * the BCM2711 second controller window starts at logical channel 11.
@@ -104,6 +113,21 @@ int bcm2835_dma_memcpy_start(struct bcm2835_dma_channel_s *channel,
 int bcm2835_dma_memcpy_wait(struct bcm2835_dma_channel_s *channel,
                             void *destination, size_t length,
                             unsigned int timeout_us);
+
+/* Submit a bounded memory-to-memory scatter/gather chain using caller-owned
+ * 32-byte control blocks. Source and destination mappings may be disjoint;
+ * overlapping writable destination ranges, source/destination aliases and
+ * control-block overlaps are rejected before programming the channel. Every
+ * segment must fit one control block for the selected channel. Caches are
+ * cleaned for all sources, destinations and control blocks before launch. On
+ * completion every destination range is invalidated. Timeout or register
+ * errors reset and return the channel to idle. */
+int bcm2835_dma_memcpy_sg(struct bcm2835_dma_channel_s *channel,
+                          const struct bcm2835_dma_segment_s *segments,
+                          unsigned int count,
+                          struct bcm2835_dma_cb_s *control_blocks,
+                          uint32_t first_control_block_dma,
+                          unsigned int timeout_us);
 
 int bcm2835_dma_mem_to_peripheral(struct bcm2835_dma_channel_s *channel,
                                   const void *source, uint32_t source_dma,

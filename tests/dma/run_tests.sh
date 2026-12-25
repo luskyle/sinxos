@@ -49,6 +49,34 @@ mutations = {
         '  flags = 0;\n'
         '  putreg32(control_block_dma, channel->base + DMA_ADDR);\n',
     ),
+    'dma-sg-links-final-block': (
+        '      control_blocks[i].next = i + 1u == count ? 0u :\n',
+        '      control_blocks[i].next = i + 1u == count ? first_control_block_dma :\n',
+    ),
+    'dma-sg-enables-each-block-irq': (
+        '      if (i + 1u == count)\n'
+        '        {\n'
+        '          control_blocks[i].info |= DMA_TI_INT_EN;\n'
+        '        }\n',
+        '      control_blocks[i].info |= DMA_TI_INT_EN;\n',
+    ),
+    'dma-sg-skips-destination-invalidate': (
+        '          for (unsigned int i = 0; i < count; i++)\n'
+        '            {\n'
+        '              up_invalidate_dcache(\n'
+        '                (uintptr_t)segments[i].destination,\n'
+        '                (uintptr_t)segments[i].destination + segments[i].length);\n'
+        '            }\n'
+        '          return 0;\n',
+        '          return 0;\n',
+    ),
+    'dma-sg-accepts-overlapping-destinations': (
+        '              dma_ranges_overlap(segments[i].destination_dma,\n'
+        '                                 segments[i].length,\n'
+        '                                 segments[j].destination_dma,\n'
+        '                                 segments[j].length))\n',
+        '              0)\n',
+    ),
 }
 with tempfile.TemporaryDirectory(prefix='sinxos-bcm2835-dma-') as work:
     for name, (old, new) in mutations.items():

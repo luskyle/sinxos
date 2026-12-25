@@ -4794,3 +4794,5 @@ mailbox与构建配置隔离测试通过；真机配置已执行但清理不确�
 需物理断电后复验，尚不能标记全硬件完成。
 
 Framebuffer原始响应诊断回归（2026-12-25）：`test_properties.c`验证详细接口在成功、外层失败、tag长度错误和超时下保留原始字段；`test_framebuffer.c`验证配置/几何失败与release详细快照；`test_platform.c`验证早期预留失败快照和清理结果。完整video、mailbox与构建配置隔离测试通过；该诊断只增加主机证据，不替代GLOBAL_EN物理断电后的真机验收。
+
+DMA scatter-gather回归（2026-12-25）：`test_dma.c`验证三段控制块链、普通与Lite长度、控制块/源/目的重叠、轮询超时与寄存器错误复位、完成事件锁和目的缓存失效；`run_tests.sh`新增4份反向控制。`--dma-test`镜像包含同一段80字节真机校验，尚未获得真机证据。

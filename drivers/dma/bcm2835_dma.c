@@ -503,6 +503,204 @@ int bcm2835_dma_memcpy_wait(struct bcm2835_dma_channel_s *channel,
   return ret;
 }
 
+int bcm2835_dma_memcpy_sg(struct bcm2835_dma_channel_s *channel,
+                          const struct bcm2835_dma_segment_s *segments,
+                          unsigned int count,
+                          struct bcm2835_dma_cb_s *control_blocks,
+                          uint32_t first_control_block_dma,
+                          unsigned int timeout_us)
+{
+  uint32_t control;
+  uint32_t address;
+  uint64_t segment_bytes;
+  uint64_t control_block_bytes;
+  unsigned int elapsed;
+  size_t max_length;
+  unsigned long flags;
+  bool idle;
+  int reset_ret;
+  int ret;
+
+  ret = dma_check(channel);
+  if (ret < 0)
+    {
+      return ret;
+    }
+
+  if (segments == NULL || count == 0 || control_blocks == NULL ||
+      first_control_block_dma == 0 || timeout_us == 0 ||
+      ((uintptr_t)control_blocks & 31u) != 0 ||
+      (first_control_block_dma & 31u) != 0)
+    {
+      return -EINVAL;
+    }
+
+  segment_bytes = (uint64_t)count * sizeof(*segments);
+  control_block_bytes = (uint64_t)count * sizeof(*control_blocks);
+  if (segment_bytes > UINTPTR_MAX || control_block_bytes > UINTPTR_MAX ||
+      segment_bytes > UINT32_MAX || control_block_bytes > UINT32_MAX ||
+      (uintptr_t)segments > UINTPTR_MAX - (size_t)segment_bytes ||
+      (uintptr_t)control_blocks >
+        UINTPTR_MAX - (size_t)control_block_bytes ||
+      (uint64_t)first_control_block_dma + control_block_bytes - 1u >
+        UINT32_MAX ||
+      ((uintptr_t)segments < (uintptr_t)control_blocks +
+        control_block_bytes &&
+       (uintptr_t)control_blocks <
+        (uintptr_t)segments + segment_bytes))
+    {
+      return -EINVAL;
+    }
+
+  max_length = channel->lite ? DMA_LITE_MAX_LENGTH : DMA_FULL_MAX_LENGTH;
+  for (unsigned int i = 0; i < count; i++)
+    {
+      if (segments[i].source == NULL ||
+          segments[i].destination == NULL || segments[i].source_dma == 0 ||
+          segments[i].destination_dma == 0 || segments[i].length == 0 ||
+          segments[i].length > max_length ||
+          (uint64_t)segments[i].source_dma + segments[i].length - 1u >
+            UINT32_MAX ||
+          (uint64_t)segments[i].destination_dma + segments[i].length - 1u >
+            UINT32_MAX ||
+          dma_ranges_overlap(segments[i].source_dma, segments[i].length,
+                             first_control_block_dma,
+                             control_block_bytes) ||
+          dma_ranges_overlap(segments[i].destination_dma,
+                             segments[i].length, first_control_block_dma,
+                             control_block_bytes) ||
+          dma_ranges_overlap(segments[i].source_dma, segments[i].length,
+                             segments[i].destination_dma,
+                             segments[i].length))
+        {
+          return -EINVAL;
+        }
+
+      for (unsigned int j = 0; j < i; j++)
+        {
+          if (dma_ranges_overlap(segments[i].source_dma,
+                                 segments[i].length,
+                                 segments[j].destination_dma,
+                                 segments[j].length) ||
+              dma_ranges_overlap(segments[i].destination_dma,
+                                 segments[i].length,
+                                 segments[j].source_dma,
+                                 segments[j].length) ||
+              dma_ranges_overlap(segments[i].destination_dma,
+                                 segments[i].length,
+                                 segments[j].destination_dma,
+                                 segments[j].length))
+            {
+              return -EINVAL;
+            }
+        }
+    }
+
+  ret = bcm2835_dma_channel_is_idle(channel, &idle);
+  if (ret < 0)
+    {
+      return ret;
+    }
+  if (!idle)
+    {
+      return -EBUSY;
+    }
+
+  memset(control_blocks, 0, count * sizeof(*control_blocks));
+  for (unsigned int i = 0; i < count; i++)
+    {
+      control_blocks[i].info = DMA_TI_WAIT_RESP |
+                               DMA_TI_D_INC | DMA_TI_S_INC;
+      if (i + 1u == count)
+        {
+          control_blocks[i].info |= DMA_TI_INT_EN;
+        }
+      control_blocks[i].source = segments[i].source_dma;
+      control_blocks[i].destination = segments[i].destination_dma;
+      control_blocks[i].length = (uint32_t)segments[i].length;
+      control_blocks[i].next = i + 1u == count ? 0u :
+        first_control_block_dma + (i + 1u) * sizeof(*control_blocks);
+    }
+
+  for (unsigned int i = 0; i < count; i++)
+    {
+      up_flush_dcache((uintptr_t)segments[i].source,
+                      (uintptr_t)segments[i].source +
+                        segments[i].length);
+      up_flush_dcache((uintptr_t)segments[i].destination,
+                      (uintptr_t)segments[i].destination +
+                        segments[i].length);
+    }
+  up_flush_dcache((uintptr_t)control_blocks,
+                  (uintptr_t)control_blocks +
+                    (size_t)control_block_bytes);
+
+  if (channel->event.lock != NULL)
+    {
+      flags = channel->event.lock(channel->event.context);
+      putreg32(first_control_block_dma, channel->base + DMA_ADDR);
+      ARM64_DSB();
+      channel->irq_pending = false;
+      channel->irq_complete = false;
+      channel->irq_error = 0;
+      putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
+      channel->event.unlock(channel->event.context, flags);
+      ret = dma_wait_irq_card(channel, timeout_us);
+      if (ret == 0)
+        {
+          for (unsigned int i = 0; i < count; i++)
+            {
+              up_invalidate_dcache(
+                (uintptr_t)segments[i].destination,
+                (uintptr_t)segments[i].destination + segments[i].length);
+            }
+        }
+      return ret;
+    }
+
+  putreg32(first_control_block_dma, channel->base + DMA_ADDR);
+  ARM64_DSB();
+  putreg32(DMA_CS_ACTIVE, channel->base + DMA_CS);
+
+  ret = -ETIMEDOUT;
+  for (elapsed = 0; elapsed < timeout_us; elapsed += DMA_POLL_US)
+    {
+      control = getreg32(channel->base + DMA_CS);
+      address = getreg32(channel->base + DMA_ADDR);
+      channel->last_cs = control;
+      channel->last_addr = address;
+      if (control == UINT32_MAX || address == UINT32_MAX)
+        {
+          ret = -EIO;
+          break;
+        }
+      if ((control & DMA_CS_ERR) != 0)
+        {
+          ret = -EIO;
+          break;
+        }
+      if ((control & DMA_CS_INT) != 0 && address == 0)
+        {
+          putreg32(DMA_CS_INT | DMA_CS_ACTIVE, channel->base + DMA_CS);
+          for (unsigned int i = 0; i < count; i++)
+            {
+              up_invalidate_dcache(
+                (uintptr_t)segments[i].destination,
+                (uintptr_t)segments[i].destination + segments[i].length);
+            }
+          return 0;
+        }
+      up_udelay(DMA_POLL_US);
+    }
+
+  reset_ret = bcm2835_dma_channel_reset(channel);
+  if (reset_ret < 0 && ret == 0)
+    {
+      ret = reset_ret;
+    }
+  return ret;
+}
+
 int bcm2835_dma_memcpy(struct bcm2835_dma_channel_s *channel,
                        void *destination, uint32_t destination_dma,
                        const void *source, uint32_t source_dma,

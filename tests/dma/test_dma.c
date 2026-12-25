@@ -266,6 +266,128 @@ int main(void)
   assert(flushes == 3 && invalidates == 1);
   assert(regs[0x00u / 4] == 0x5u && regs[0x04u / 4] == 0);
 
+  {
+    struct bcm2835_dma_cb_s chain[3];
+    struct bcm2835_dma_segment_s segments[3] =
+      {
+        {destination, 0xc0000100, source, 0xc0000200, 32},
+        {destination + 64, 0xc0000140, source + 64, 0xc0000240, 48},
+        {destination + 128, 0xc0000180, source + 128, 0xc0000280, 16}
+      };
+    unsigned int before = flushes;
+    unsigned int invalidations = invalidates;
+
+    assert(bcm2835_dma_memcpy_sg(NULL, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    assert(bcm2835_dma_memcpy_sg(&channel, NULL, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 0, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, NULL,
+                                 0xc0000300, 1000) == -EINVAL);
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000301, 1000) == -EINVAL);
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 0) == -EINVAL);
+    regs[0x04u / 4] = 0x1234u;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EBUSY);
+    regs[0x04u / 4] = 0;
+    segments[1].source_dma = 0;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[1].source_dma = 0xc0000240;
+    segments[1].destination_dma = segments[0].source_dma;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[1].destination_dma = segments[0].destination_dma;
+    segments[1].destination_dma = 0xc0000220;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[1].destination_dma = 0xc0000140;
+
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == 0);
+    assert(chain[0].info == 0x118u && chain[0].source == 0xc0000200 &&
+           chain[0].destination == 0xc0000100 && chain[0].length == 32 &&
+           chain[0].next == 0xc0000320u);
+    assert(chain[1].info == 0x118u && chain[1].next == 0xc0000340u &&
+           chain[1].length == 48);
+    assert(chain[2].info == 0x119u && chain[2].next == 0);
+    assert(flushes == before + 7u);
+    assert(invalidates == invalidations + 3u);
+    assert(regs[0x00u / 4] == 0x5u && regs[0x04u / 4] == 0);
+
+    regs[0x00u / 4] = 0;
+    regs[0x04u / 4] = 0;
+    active_cs_reads = 100000;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 100) == -ETIMEDOUT);
+    active_cs_reads = 0;
+
+    segments[0].destination_dma = 0xc0000300;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[0].destination_dma = 0xc0000100;
+
+    segments[2].destination_dma = segments[1].destination_dma;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[2].destination_dma = 0xc0000180;
+
+    segments[2].source_dma = segments[0].destination_dma;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[2].source_dma = 0xc0000280;
+
+    segments[2].destination_dma = 0xc0000300;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    segments[2].destination_dma = 0xc0000180;
+
+    memset(&channel, 0, sizeof(channel));
+    assert(bcm2835_dma_channel_initialize(&channel, BASE, WINDOW, 0,
+                                          false) == 0);
+    segments[0].length = 0x1000u;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    channel.lite = true;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+    channel.lite = false;
+    segments[0].length = 32;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 0xffffffffu, chain,
+                                 0xc0000300, 1000) == -EINVAL);
+
+    memset(&channel, 0, sizeof(channel));
+    assert(bcm2835_dma_channel_initialize(&channel, BASE, WINDOW, 0,
+                                          false) == 0);
+    regs[0x04u / 4] = 0x1234u;
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EBUSY);
+    regs[0x04u / 4] = 0;
+  }
+
+  regs[0x00u / 4] = 0;
+  regs[0x04u / 4] = 0;
+  error_mode = 3;
+  {
+    struct bcm2835_dma_cb_s chain[3];
+    struct bcm2835_dma_segment_s segments[3] =
+      {
+        {destination, 0xc0000100, source, 0xc0000200, 32},
+        {destination + 64, 0xc0000140, source + 64, 0xc0000240, 48},
+        {destination + 128, 0xc0000180, source + 128, 0xc0000280, 16}
+      };
+    unsigned int before = resets;
+    unsigned int invalidations = invalidates;
+
+    assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                 0xc0000300, 1000) == -EIO);
+    assert(resets > before && invalidates == invalidations);
+  }
+  error_mode = 0;
+
   regs[0x00u / 4] = 1u;
   regs[0x04u / 4] = 0;
   error_mode = 1;
@@ -404,6 +526,32 @@ int main(void)
     regs[0x04u / 4] = 0;
     assert(bcm2835_dma_channel_interrupt(&channel) == 0);
     assert(bcm2835_dma_memcpy_wait(&channel, destination, 64, 100) == 0);
+    {
+      struct bcm2835_dma_cb_s chain[3];
+      struct bcm2835_dma_segment_s segments[3] =
+        {
+          {destination, 0xc0000100, source, 0xc0000200, 32},
+          {destination + 64, 0xc0000140, source + 64, 0xc0000240, 48},
+          {destination + 128, 0xc0000180, source + 128, 0xc0000280, 16}
+        };
+
+      regs[0x00u / 4] = 0;
+      regs[0x04u / 4] = 0;
+      wait_result = -ECANCELED;
+      complete_on_wait = 0;
+      channel.irq_pending = false;
+      channel.irq_complete = false;
+      assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                   0xc0000300, 100) == -ECANCELED);
+      wait_result = 0;
+      complete_on_wait = 1;
+      complete_addr_zero = 1;
+      regs[0x00u / 4] = 0;
+      regs[0x04u / 4] = 0;
+      assert(bcm2835_dma_memcpy_sg(&channel, segments, 3, chain,
+                                   0xc0000300, 100) == 0);
+      complete_on_wait = 0;
+    }
     assert(bcm2835_dma_memcpy_wait(NULL, destination, 64, 100) == -EINVAL);
     assert(bcm2835_dma_memcpy_start(&channel, NULL, 0xc0000100,
                                     source, 0xc0000200, 64, &cb,

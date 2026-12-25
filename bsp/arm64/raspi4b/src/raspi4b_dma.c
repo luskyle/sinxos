@@ -306,6 +306,8 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
   struct raspi4b_dma_resources_s resources;
   struct bcm2835_dma_channel_s channel;
   struct bcm2835_dma_cb_s *control_block;
+  struct bcm2835_dma_cb_s *chain;
+  struct bcm2835_dma_segment_s segments[3];
   unsigned char *source;
   unsigned char *destination;
   unsigned int i;
@@ -314,6 +316,7 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
   uint32_t source_dma;
   uint32_t destination_dma;
   uint32_t control_dma;
+  uint32_t chain_dma;
   bool idle;
   int ret;
 
@@ -334,11 +337,14 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
   source = kmm_memalign(64, 1024);
   destination = kmm_memalign(64, 1024);
   control_block = kmm_memalign(64, sizeof(*control_block));
-  if (source == NULL || destination == NULL || control_block == NULL)
+  chain = kmm_memalign(64, 3u * sizeof(*chain));
+  if (source == NULL || destination == NULL || control_block == NULL ||
+      chain == NULL)
     {
       kmm_free(source);
       kmm_free(destination);
       kmm_free(control_block);
+      kmm_free(chain);
       return -ENOMEM;
     }
 
@@ -411,6 +417,13 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
       goto out;
     }
 
+  ret = raspi4b_dma_translate_ram(fdt, fdt_size, (uintptr_t)chain,
+                                 3u * sizeof(*chain), &chain_dma);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
   for (i = 0; i < 1024; i++)
     {
       source[i] = (unsigned char)(i * 37u + copies * 11u + 0x5au);
@@ -477,6 +490,65 @@ int raspi4b_dma_selftest(const void *fdt, unsigned int fdt_size,
     }
 
   copies++;
+
+  for (i = 0; i < 3; i++)
+    {
+      size_t offset = (size_t)i * 32u;
+      size_t length = i == 2 ? 16u : 32u;
+      unsigned char *chain_source = source + 512u + offset;
+      unsigned char *chain_destination = destination + 512u + offset;
+
+      for (size_t j = 0; j < length; j++)
+        {
+          chain_source[j] = (unsigned char)(0x31u + i * 17u + j);
+        }
+
+      segments[i] = (struct bcm2835_dma_segment_s)
+      {
+        .destination = chain_destination,
+        .destination_dma = destination_dma + (uint32_t)(chain_destination -
+                                                        destination),
+        .source = chain_source,
+        .source_dma = source_dma + (uint32_t)(chain_source - source),
+        .length = length
+      };
+    }
+
+  result->stage = 11;
+  memset(destination + 512u, 0, 80u);
+  ret = bcm2835_dma_memcpy_sg(&channel, segments, 3u, chain, chain_dma,
+                              100000u);
+  if (ret < 0)
+    {
+      goto out;
+    }
+
+  result->stage = 12;
+  for (i = 0; i < 3; i++)
+    {
+      size_t length = segments[i].length;
+      for (size_t j = 0; j < length; j++)
+        {
+          if (((unsigned char *)segments[i].destination)[j] !=
+              ((const unsigned char *)segments[i].source)[j])
+            {
+              result->mismatch_index =
+                (uint32_t)((unsigned char *)segments[i].destination -
+                           destination) + (uint32_t)j;
+              result->mismatch_actual =
+                ((unsigned char *)segments[i].destination)[j];
+              result->mismatch_expected =
+                ((const unsigned char *)segments[i].source)[j];
+              ret = -EIO;
+              goto out;
+            }
+        }
+    }
+
+  copies++;
+  result->chain_blocks = 3u;
+  result->chain_bytes = 80u;
+  result->chain_next = chain[0].next;
   result->channel = channel_id;
   result->lite = channel.lite;
   result->copies = copies;
@@ -508,6 +580,7 @@ out:
     }
 
   kmm_free(control_block);
+  kmm_free(chain);
   kmm_free(destination);
   kmm_free(source);
   return ret;

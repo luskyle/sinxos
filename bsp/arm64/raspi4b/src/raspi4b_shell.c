@@ -988,11 +988,13 @@ int sinxos_shell_main(int argc, char *argv[])
                           dma.irq_detached ? 1u : 0u);
 #else
         length = snprintf(result, sizeof(result),
-                          "DMATEST PASS error=0 channel=%u lite=%d bytes=%u copies=%u src_dma=0x%08x dst_dma=0x%08x\n",
+                          "DMATEST PASS error=0 channel=%u lite=%d bytes=%u copies=%u src_dma=0x%08x dst_dma=0x%08x sg_blocks=%u sg_bytes=%u sg_next=0x%08x\n",
                           dma.channel, dma.lite ? 1 : 0,
                           (unsigned int)dma.bytes, dma.copies,
                           (unsigned int)dma.source_dma,
-                          (unsigned int)dma.destination_dma);
+                          (unsigned int)dma.destination_dma,
+                          dma.chain_blocks, dma.chain_bytes,
+                          (unsigned int)dma.chain_next);
 #endif
       }
     else
