@@ -117,11 +117,20 @@
   sysfs 绑定文件或打开 `/dev/bus/usb`，因此 `A0 01 01 A2` /
   `A0 01 00 A1` 的实际动作与反馈尚未验证。
 
-解除该阻塞后可这样复测（需 root 权限）：
+该服务的 unit 设置了 `Restart=always`，单次 `stop` 只能生效约 30 秒，
+之后 systemd 会重新拉起 brltty；重新插拔模块时 udev 规则也会再次触发
+它。解除阻塞需要 mask 掉该服务（需 root 权限）：
 
 ```sh
-systemctl stop brltty-udev.service
-# 重新插拔模块，确认 /dev/ttyUSB0 出现
+sudo systemctl mask --now brltty-udev.service
+sudo systemctl mask --now brltty.service
+# 重新插拔模块，确认 /dev/ttyUSB0 出现且 ch341 保持绑定
+ls -l /dev/ttyUSB0
+```
+
+确认设备节点稳定后按下面的脚本复测：
+
+```sh
 python3 - <<'PY'
 import serial
 port = serial.Serial("/dev/ttyUSB0", 9600, timeout=1)
