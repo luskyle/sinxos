@@ -35,6 +35,22 @@ Raspberry Pi 4B 的官方
 | 2 | GND | 地 | 接继电器干接点 |
 | 3 | `RUN` | 接 PMIC PG2 的板级复位网络 | 保持悬空 |
 
+![Pi 4B 板上的 J2 三焊盘：左侧 RUN(pin3)，中间 GND(pin2)，右侧方形 GLOBAL_EN(pin1)](images/rpi4-j2-header-pins.jpg)
+
+在板子正面、SD 卡座和丝印 `RUN`/`GLOBAL_EN` 下方，可以看到标着 `J2`
+的一组三个焊盘。从正面看**从左到右依次是**：
+
+| 焊盘位置 | 形状 | J2 引脚 | 网络 |
+| --- | --- | --- | --- |
+| 最左 | 圆形 | pin 3 | `RUN` |
+| 中间 | 圆形 | pin 2 | `GND` |
+| 最右 | **方形**（pin 1 标记） | pin 1 | `GLOBAL_EN` |
+
+丝印上的 `RUN` 用一条短竖线指向最左焊盘，`GLOBAL_EN` 指向最右焊盘，
+中间的圆焊盘是 GND。方形焊盘是 J2 的 pin 1，也就是 `GLOBAL_EN`。
+
+![官方精简原理图中的 J2：pin1 GLOBAL_EN，pin2 GND，pin3 RUN](images/rpi4-j2-header-schematic.png)
+
 原理图在同一区域标注了 `RUN is 3V3, GLOBAL_EN is 5V`。继电器干接点
 不注入电平，只负责把 J2 pin 1 与 pin 2 接通；不要把 3.3 V、5 V 或任意
 控制输出接到 `GLOBAL_EN` 上。
