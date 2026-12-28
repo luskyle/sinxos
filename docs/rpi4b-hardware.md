@@ -11929,3 +11929,12 @@ HDMI/DSI物理像素、HPD/DDC/VSYNC/page flip仍未验收，
 `hardware_verified=false`，全部20类硬件目标仍未完成。
 
 PCIe MSI板级适配器阶段（2026-12-25）：新增`raspi4b_pcie_msi_board_initialize/start/stop/recover/close`，从活动Pi 4B DTB读取第二路`msi`中断并绑定真实GIC attach/enable/disable/detach回调。初始化只验证资源；start/stop按MSI会话顺序处理，失败保留fault并显式recover，close拒绝活动对象。PCIe主机组合回归、3份反向控制、配置隔离和`--pcie-msi-test` ARM64构建通过；启用镜像包含5个板级MSI符号及`PCIEBRINGUP MSIBOARD`诊断，未解析符号为0。该诊断只构造并立即关闭适配器，不启动MSI、不写端点Enable；当前板卡不可达，尚无VL805 MSI请求或GIC真机投递，`hardware_verified=false`。
+
+Pi 4B 启动失败边界观测（2026-12-28）：现场对照时，板卡不经过 USB
+继电器，只连接串口并手动上电，串口仍没有输出，板卡未进入启动流程。
+这与继电器脉冲后的观测结果相同，因此当前启动失败不能归因于继电器。
+该观测只说明手动上电和继电器上电两条路径都未观察到启动，不能据此
+定位故障在 SD 卡、供电或板卡。此前记录的同日继电器冷启动进入 shell
+是该板在另一时刻成功启动的一次观测；当前失败状态不能沿用那次结果作为
+已通过验收，framebuffer、DMA 和 PCIe MSI 等真机项目仍保持
+`hardware_verified=false`。
