@@ -11,6 +11,7 @@
 | `build_rpi4b_cli.sh` | 构建树莓派 4B CLI 的内核 ELF 和裸内核镜像 |
 | `run_rpi4b_cli.sh` | 在 QEMU 中交互启动 CLI，或使用 `--smoke` 验证基本交互 |
 | `create_rpi4b_sd_image.py` | 将已有启动文件制作成包含系统区和数据区的 SD 卡整盘镜像 |
+| `rpi4b_relay_reset.py` | 通过 CH340 USB 串口继电器给 Pi 4B 发一次有界断电脉冲 |
 
 ## 构建 CLI
 

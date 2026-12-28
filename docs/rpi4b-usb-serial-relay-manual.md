@@ -106,20 +106,29 @@
 
 ## 当前测试状态
 
-2026-12-28 首次将模块插入本机测试时，系统已识别 CH340 串口
-（`1a86:7523`，产品字符串 `USB Serial`），但尚未完成指令实测：
+2026-12-28 在本机完成协议实测。系统识别到 CH340
+（`1a86:7523`，产品字符串 `USB Serial`），设备节点为 `/dev/ttyUSB0`。
+串口按 9600 8N1 打开后，下面这些指令都按说明书作出了预期响应：
 
-- 系统现有的 `brltty-udev.service` 以 root 运行，其 udev 规则把
-  `1a86/7523/*` 当作盲文显示器，认领接口后 `ch341` 立即被断开，
-  内核日志出现 `usbfs: interface 0 claimed by ch341 while 'brltty'
-  sets config #1`。
-- 当前会话没有 root 权限，也不在 `dialout` 组，无法停止该服务、写
-  sysfs 绑定文件或打开 `/dev/bus/usb`，因此 `A0 01 01 A2` /
-  `A0 01 00 A1` 的实际动作与反馈尚未验证。
+| 发送（HEX） | 观测结果 |
+| --- | --- |
+| `A0 01 05 A6`（查询状态） | 初始返回 `A0 01 00 A1`（第 1 路关） |
+| `A0 01 01 A2`（打开，不反馈） | 无返回，随后查询返回 `A0 01 01 A2`（开） |
+| `A0 01 00 A1`（关闭，不反馈） | 无返回，随后查询返回 `A0 01 00 A1`（关） |
+| `A0 01 03 A4`（带反馈打开） | 模块返回 `A0 01 01 A2` |
+| `A0 01 02 A3`（带反馈关闭） | 模块返回 `A0 01 00 A1` |
+| `A0 01 04 A5`（取反） | 返回当前状态，并在 `01`/`00` 之间切换 |
+| `A0 02 05 A7`（地址 2 查询） | 返回 `A0 02 00 A2`，证明地址字段与校验都生效 |
+| `A0 01 01 A3`（故意写错校验） | 模块不响应，说明校验被验证 |
 
-该服务的 unit 设置了 `Restart=always`，单次 `stop` 只能生效约 30 秒，
-之后 systemd 会重新拉起 brltty；重新插拔模块时 udev 规则也会再次触发
-它。解除阻塞需要 mask 掉该服务（需 root 权限）：
+结论：模块的串口链路、命令格式、地址、状态查询、带反馈与取反操作、
+校验码都正常，可以用于自动复位方案。
+
+实测期间系统上的 `brltty-udev.service` 曾把 `1a86/7523/*` 误判为盲文
+显示器并抢走接口（内核日志 `usbfs: interface 0 claimed by ch341 while
+'brltty' sets config #1`），导致 `/dev/ttyUSB0` 被断开。该 unit 设置了
+`Restart=always`，单次 `stop` 只生效约 30 秒，systemd 会重新拉起它；
+重新插拔也会再次触发。使用前需要 mask 掉该服务（需 root 权限）：
 
 ```sh
 sudo systemctl mask --now brltty-udev.service
@@ -128,20 +137,16 @@ sudo systemctl mask --now brltty.service
 ls -l /dev/ttyUSB0
 ```
 
-确认设备节点稳定后按下面的脚本复测：
+mask 之后 /dev/ttyUSB0 会稳定出现，可用仓库脚本执行一次有界脉冲：
 
 ```sh
-python3 - <<'PY'
-import serial
-port = serial.Serial("/dev/ttyUSB0", 9600, timeout=1)
-port.write(bytes.fromhex("A0 01 05 A6"))
-print(port.read(4).hex())
-port.write(bytes.fromhex("A0 01 01 A2"))
-port.write(bytes.fromhex("A0 01 00 A1"))
-port.close()
-PY
+./scripts/rpi4b_relay_reset.py --port /dev/ttyUSB0 --pulse-ms 1000
 ```
 
-在复用现有自动复位方案前，至少还要确认：接线脱离板卡时触点能可靠
-吸合与释放、发送后 1 秒内能收到或观察到预期动作、以及模块掉电时
-触点回到开路状态。
+脚本会先查询状态、发送打开、等待脉冲时间后发送关闭并再次查询确认已
+释放；`--dry-run` 只打印将要发送的三条帧，不打开串口。脉冲时长限制在
+100–2000 ms，异常路径也会补发关闭命令。
+
+尚未完成的部分是接上板卡后的物理验证：在复用现有自动复位方案前，
+还要确认继电器接在 `GLOBAL_EN`/`GND` 时触点确实能拉低该网络、断开
+后板卡重新上电，以及模块掉电时触点回到开路状态。
