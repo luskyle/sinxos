@@ -60,3 +60,5 @@ ARM64 构建记录继续单独保存，不替代上述真机证据。
 Framebuffer早期预留阶段（2026-12-25）：RAM加载的`--framebuffer-cli`首次因真实DTB链路误判返回`-19`，随后修正为`fb -> firmware -> mbox`并进入configure；固件零长度release不带成功位导致第二次PANIC。代码、主机回归和镜像已修正，第三次因板卡未恢复未加载。此项仍为未验收，需一次GLOBAL_EN物理断电后执行，`hardware_verified=false`。
 
 Framebuffer原始响应诊断阶段（2026-12-25）：板卡对上一提交镜像仍在早期release处PANIC；新镜像在失败现场输出configure、几何查询和release的原始tag状态、长度、消息大小、终止符及firmware返回地址/大小，不追加mailbox请求。需一次GLOBAL_EN完整物理断电后复验；真实早期堆截断、`/dev/fb0`及物理显示仍未验收，`hardware_verified=false`。
+
+USB继电器自动复位验收（2026-12-28）：单路CH340 USB继电器按`COM→J2 pin 1(GLOBAL_EN)`、`NO→J2 pin 2(GND)`、`NC`与`RUN`悬空接线，主机脚本发一次1秒脉冲（`A0 01 01 A2`→`A0 01 00 A1`）。脉冲后约3秒CP2102串口（115200 8N1）输出完整冷启动日志：`RPI 4 Model B (0xd03114)`、`PCIe BRCM: link up, 5.0 Gbps x1`、`Starting kernel`、`SinxOS Raspberry Pi 4B shell ready`、`SD: FAT root mounted read-write`并出现`sinxos-rpi4b>`提示符，发送`help`能正常响应。证据位于`/media/luskyle/DATA/sinxos-evidence-archive/sinxos-rpi4b-relay-reset-20261228-arm64`（`console.log` SHA-256 `11902391826ca151070851b820bd4191e9618f018965cb0b6c66981944fb0c4d`、`verification.txt`）。这仅证明自动复位路径可用，不改变各驱动项的`hardware_verified=false`状态。

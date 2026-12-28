@@ -6,9 +6,9 @@
 `GLOBAL_EN` 拉到 GND，使电源管理芯片关闭并重新完成上电时序。
 它不等同于正常关机，也不是操作系统内部的软件串口复位。
 
-模块本身的串口协议已在主机侧实测通过（见
-[USB 串口继电器模块使用说明](rpi4b-usb-serial-relay-manual.md)）；
-接上板卡、对 `GLOBAL_EN` 做整板断电重启的物理验证尚未完成。
+模块的串口协议已在主机侧实测通过（见
+[USB 串口继电器模块使用说明](rpi4b-usb-serial-relay-manual.md)），
+并已在 Pi 4B 上完成一次整板断电重启的真机验收（见后文“真机验收”）。
 
 ## 适用限制
 
@@ -138,12 +138,30 @@ Raspberry Pi 自身同时供电并控制继电器，板卡进入断电状态后 
    继电器释放后重新上电并出现启动日志。若只是程序重启或只有串口断开，
    则接线或控制入口不符合本方案。
 
-当前文档不声明完成过上述真机验收。需要在该板上完成一次触点闭合、
-一次释放和一次从串口确认重新启动后，再把结果、板卡修订版、继电器
-型号和脉冲参数记录到
-[真机验收矩阵](rpi4b-hardware-acceptance-matrix.md)。
+## 真机验收
 
-主机侧现在可用仓库脚本执行有界脉冲：
+2026-12-28 在板卡上完成一次完整的继电器断电重启验收。对象是一块
+Pi 4B（Firmware `boardrev d03114`，U-Boot `2025.01-rc3`），继电器为
+单路 CH340 USB 串口继电器，接线按上文 `COM→GLOBAL_EN`、`NO→GND`、
+`NC` 与 `RUN` 悬空。主机侧用脚本发一次 1 秒脉冲：
+
+```sh
+./scripts/rpi4b_relay_reset.py --port /dev/ttyUSB0 --pulse-ms 1000
+```
+
+脉冲后约 3 秒在 CP2102 串口（115200 8N1）上收到完整冷启动日志：
+固件 `start4x.elf` 启动、`config.txt`/DTB 读取、U-Boot
+`RPI 4 Model B (0xd03114)`、`PCIe BRCM: link up, 5.0 Gbps x1`、
+`Starting kernel ...`，随后进入
+`SinxOS Raspberry Pi 4B shell ready`、`SD: FAT root mounted read-write`、
+`DTB: registered (61440 bytes)` 并出现 `sinxos-rpi4b>` 提示符。
+发送 `help` 能正常列出命令，说明板卡已从断电重启恢复到可交互 shell。
+
+验收记录：继电器在 `A0 01 01 A2` 后吸合、`A0 01 00 A1` 后释放
+（脉冲期间状态查询返回 `A0 01 01 A2`），板卡整机掉电并重新完成上电
+时序。基板修订版 `d03114` (`2ABCB-RPI4B`)。
+
+主机侧脚本执行有界脉冲：
 
 ```sh
 ./scripts/rpi4b_relay_reset.py --port /dev/ttyUSB0 --pulse-ms 1000
